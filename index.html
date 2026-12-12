@@ -372,7 +372,12 @@ function dupAsk(title,cards,cb){$('#ov2')?.remove();ACB=cb;ACN=null;const o=docu
  o.innerHTML=`<div class="md" role="alertdialog" style="max-width:440px"><h3 style="font-size:19px;line-height:1.4">⚠️ ${esc(title)}</h3><p class="rd" style="margin-top:-6px">${cards.length>1?'فيه '+cards.length+' قيود مسجلة بنفس البيانات:':'فيه قيد مسجل بنفس البيانات:'}</p><div class="dups">${cards.join('')}</div><p style="font-weight:700;margin:12px 0 0">تبي تحفظ على كل حال؟</p><div class="mact"><button class="btn pri" data-act="askok">موافق</button><button class="btn" data-act="askno">إلغاء</button></div></div>`;
  document.body.appendChild(o)}
 const dupI=(items,r,skip)=>items.filter(x=>x.id!==skip&&x.date===r.date&&x.type===r.type&&Math.round(+x.amount*100)===Math.round(+r.amount*100));
-const dupCard=x=>`<div class="dupc"><div><b>${dshow(x.date)}</b> · <b class="${x.type==='in'?'cin':'cout'}">${x.type==='in'?'دخل':'مصروف'}</b> · <b class="num">${fmt(x.amount)}</b></div><div>التصنيف: ${esc(x.cat||'بدون تصنيف')}</div>${x.note?`<div>الملاحظة: ${esc(x.note)}</div>`:''}<div class="rd">أضافه: ${esc(x.by||'—')}${x.editedBy?' · عدّله: '+esc(x.editedBy):''}</div></div>`;
+const LEDK=['personal','office','contracting'];
+const locName=k=>k.startsWith('p:')?'مشروع: '+(getL(k)?.name||'')+(getL(k)?.closed?' (مقفل)':''):SEC[k];
+const canK=k=>can(k.startsWith('p:')?'projects':k);
+const dupAll=(r,skip)=>{const o=[];LEDK.forEach(k=>{const L=S.ledgers[k];if(L)dupI(L.items,r,skip).forEach(x=>o.push({...x,_k:k}))});S.projects.forEach(p=>dupI(p.items,r,skip).forEach(x=>o.push({...x,_k:'p:'+p.id})));return o};
+const locLine=x=>x._k?(canK(x._k)?`<div class="cout" style="font-weight:800">مسجلة في: ${esc(locName(x._k))}</div>`:'<div class="cout" style="font-weight:800">مسجلة في صفحة ثانية</div>'):'';
+const dupCard=x=>x._k&&!canK(x._k)?`<div class="dupc"><div><b>${dshow(x.date)}</b> · <b class="${x.type==='in'?'cin':'cout'}">${x.type==='in'?'دخل':'مصروف'}</b> · <b class="num">${fmt(x.amount)}</b></div>${locLine(x)}</div>`:`<div class="dupc">${locLine(x)}<div><b>${dshow(x.date)}</b> · <b class="${x.type==='in'?'cin':'cout'}">${x.type==='in'?'دخل':'مصروف'}</b> · <b class="num">${fmt(x.amount)}</b></div><div>التصنيف: ${esc(x.cat||'بدون تصنيف')}</div>${x.note?`<div>الملاحظة: ${esc(x.note)}</div>`:''}<div class="rd">أضافه: ${esc(x.by||'—')}${x.editedBy?' · عدّله: '+esc(x.editedBy):''}</div></div>`;
 const dupA=(r,skip)=>S.assets.items.filter(x=>x.id!==skip&&(x.name||'').trim()===r.name&&Math.round(+x.value*100)===Math.round(+r.value*100));
 const dupACard=x=>`<div class="dupc"><div><b>${esc(x.name)}</b> · القيمة <b class="num">${fmt(x.value)}</b> · العدد <b class="num">${fmt(x.count)}</b></div><div>التصنيف: ${esc(x.cat||'بدون تصنيف')}${x.pdate?' · تاريخ الشراء: '+dshow(x.pdate):''}</div>${x.note?`<div>الملاحظة: ${esc(x.note)}</div>`:''}<div class="rd">أضافه: ${esc(x.by||'—')}${x.editedBy?' · عدّله: '+esc(x.editedBy):''}</div></div>`;
 const withDup=(d,title,cards,go)=>d.length?dupAsk(title,cards,go):go();
@@ -831,7 +836,7 @@ const A={
   if(c==='__new'){c=$('#e_cn').value.trim();if(!c)return toast('اكتب اسم التصنيف')}
   const rec={type:M.type,amount:Math.round(a*100)/100,date:$('#e_d').value,cat:c,note:$('#e_n').value.trim()};
   const isNewCat=c&&!L.cats.includes(c),id=M.id;
-  const d=dupI(L.items,rec,id);
+  const d=dupAll(rec,id);
   withDup(d,'يوجد قيد مشابه مسجّل مسبقاً',d.map(dupCard),()=>conf(!!id,`${id?'حفظ التعديل:':'إضافة'} ${rec.type==='in'?'دخل':'مصروف'} بمبلغ ${fmt(rec.amount)}${c?' — '+c:''}؟`,id?'حفظ التعديل':'إضافة',()=>{
    if(isNewCat&&!L.cats.includes(c))L.cats.push(c);
    if(id)Object.assign(L.items.find(x=>x.id===id),rec,{editedBy:me.name});
@@ -998,12 +1003,12 @@ $('#xf').addEventListener('change',async e=>{
  const L=getL(M.k),rows=res.rows;if(!rows.length)return toast('ما فيه مبالغ في الملف');
  const newCats=[...new Set(rows.map(r=>r.cat).filter(c=>c&&!L.cats.includes(c)))];
  const t=sums(rows);M.rows=rows;M.newCats=newCats;
- const dupIdx=[];rows.forEach((r,i)=>{if(dupI(L.items,r).length||rows.slice(0,i).some(q=>q.date===r.date&&q.type===r.type&&q.amount===r.amount))dupIdx.push(i)});M.dupIdx=dupIdx;
+ const dupIdx=[];rows.forEach((r,i)=>{if(dupAll(r).length||rows.slice(0,i).some(q=>q.date===r.date&&q.type===r.type&&q.amount===r.amount))dupIdx.push(i)});M.dupIdx=dupIdx;
  modal(`<h3>استيراد إلى ${esc(titleOf(M.k))}</h3>
  <p>الملف: <b>${esc(file.name)}</b><br>عدد الحركات: <b>${rows.length}</b><br>دخل: <b class="num cin">${fmt(t.i)}</b> · مصروف: <b class="num cout">${fmt(t.o)}</b></p>
  ${newCats.length?`<p class="rd">تصنيفات جديدة بتنضاف (${newCats.length}): ${newCats.map(esc).join('، ')}</p>`:''}
  ${rows.some(r=>!r.date)?'<p class="cout" style="font-size:14px">تنبيه: فيه حركات بدون تاريخ.</p>':''}
- ${dupIdx.length?`<p class="cout" style="font-weight:800;margin-bottom:2px">⚠️ فيه ${dupIdx.length} حركة مكررة (نفس التاريخ والمبلغ والنوع مسجلة من قبل أو مكررة في الملف)</p><p class="rd" style="margin:0">علّم على اللي تبي تحفظها، والباقي بيتم تجاهله:</p><div class="dupl">${dupIdx.map(i=>{const r=rows[i],ex=dupI(L.items,r)[0];return `<label class="chk"><input type="checkbox" class="dupk" value="${i}"><span>${dshow(r.date)} · ${r.type==='in'?'دخل':'مصروف'} · <b class="num">${fmt(r.amount)}</b>${r.cat?' · '+esc(r.cat):''}${ex?`<br><span class="rd">الموجود: ${esc(ex.cat||'بدون تصنيف')}${ex.note?' — '+esc(ex.note):''}${ex.by?' (أضافه '+esc(ex.by)+')':''}</span>`:'<br><span class="rd">مكررة داخل الملف</span>'}</span></label>`}).join('')}</div>`:''}
+ ${dupIdx.length?`<p class="cout" style="font-weight:800;margin-bottom:2px">⚠️ فيه ${dupIdx.length} حركة مكررة (نفس التاريخ والمبلغ والنوع مسجلة من قبل في أي صفحة أو مكررة في الملف)</p><p class="rd" style="margin:0">علّم على اللي تبي تحفظها، والباقي بيتم تجاهله:</p><div class="dupl">${dupIdx.map(i=>{const r=rows[i],ex=dupAll(r)[0],exOk=ex&&canK(ex._k);return `<label class="chk"><input type="checkbox" class="dupk" value="${i}"><span>${dshow(r.date)} · ${r.type==='in'?'دخل':'مصروف'} · <b class="num">${fmt(r.amount)}</b>${r.cat?' · '+esc(r.cat):''}${ex?(exOk?`<br><span class="cout" style="font-weight:800">مسجلة في: ${esc(locName(ex._k))}</span><br><span class="rd">الموجود: ${esc(ex.cat||'بدون تصنيف')}${ex.note?' — '+esc(ex.note):''}${ex.by?' (أضافه '+esc(ex.by)+')':''}</span>`:'<br><span class="cout" style="font-weight:800">مسجلة في صفحة ثانية</span>'):'<br><span class="rd">مكررة داخل الملف</span>'}</span></label>`}).join('')}</div>`:''}
  <div class="prev"><table><tr><th>التاريخ</th><th>النوع</th><th>المبلغ</th><th>التصنيف</th></tr>${rows.slice(0,8).map(r=>`<tr><td>${dshow(r.date)}</td><td>${r.type==='in'?'دخل':'مصروف'}</td><td class="num">${fmt(r.amount)}</td><td>${esc(r.cat)}</td></tr>`).join('')}</table></div>
  <div class="mact"><button class="btn pri" data-act="impok">استيراد</button><button class="btn" data-act="close">إلغاء</button></div>`);
 });
