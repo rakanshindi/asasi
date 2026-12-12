@@ -59,17 +59,20 @@ form label input,.fld input,.fld select,.fld textarea{margin-top:4px;color:var(-
 
 <style>
 .hello{color:var(--mute);margin:0 0 4px}
-.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:16px}
-.card{background:var(--card);border-radius:18px;overflow:hidden;border:1px solid var(--line);display:flex;flex-direction:column}
-.cmain{background:none;border:0;text-align:start;padding:22px 20px 16px;display:grid;gap:4px;flex:1}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:12px}
+.card{background:var(--card);border-radius:15px;overflow:hidden;border:1px solid var(--line);display:flex;flex-direction:column}
+.cmain{background:none;border:0;text-align:start;padding:14px 14px 10px;display:grid;gap:2px;flex:1}
 .cmain:hover{background:var(--card2)}
-.ic{width:58px;height:58px;border-radius:16px;display:grid;place-items:center;margin-bottom:8px;color:#fff}
-.ic svg{width:30px;height:30px}
+.ichd{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.ic{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;color:#fff;flex:none}
+.ic svg{width:22px;height:22px}
+.tap{font-size:12px;font-weight:700;color:var(--mute);background:var(--card2);border-radius:20px;padding:3px 10px}
 .c-personal .ic{background:#3c6e8f}.c-projects .ic{background:var(--gold)}.c-office .ic{background:var(--pri)}.c-contracting .ic{background:#8a5a3c}.c-assets .ic{background:#6b5b8a}
-.cn{font-size:24px;font-weight:800}
-.cnet{font-size:30px;font-weight:800;line-height:1.1;justify-self:start}
-.csub{font-size:14px;color:var(--mute)}
-.qa{display:flex;gap:8px;padding:12px 16px 16px;flex-wrap:wrap}
+.cn{font-size:19px;font-weight:800}
+.cnet{font-size:23px;font-weight:800;line-height:1.1;justify-self:start}
+.csub{font-size:13px;color:var(--mute)}
+.qa{display:flex;gap:6px;padding:8px 12px 12px;flex-wrap:wrap}
+.qa .btn{min-height:38px;padding:6px 10px;font-size:14px}
 .qa .btn{flex:1}
 </style>
 
@@ -141,6 +144,10 @@ form label input,.fld input,.fld select,.fld textarea{margin-top:4px;color:var(-
 .catrow{display:flex;gap:6px;align-items:center;margin-bottom:6px}
 .catrow input{min-height:40px;padding:6px 10px}
 .catrow small{color:var(--mute);white-space:nowrap;font-size:12px}
+.dups{display:grid;gap:8px;max-height:45vh;overflow:auto}
+.dupc{background:var(--outBg);border-radius:10px;padding:10px 12px;font-size:14px;display:grid;gap:3px}
+.dupl{display:grid;gap:6px;max-height:220px;overflow:auto;margin:8px 0}
+.dupl .chk{font-size:13px;font-weight:600;background:var(--outBg)}
 .prev{font-size:13px;max-height:200px;overflow:auto;border:1px solid var(--line);border-radius:10px;margin:10px 0}
 .prev table{width:100%;border-collapse:collapse}.prev td,.prev th{padding:5px 8px;border-bottom:1px solid var(--line);text-align:start}
 .md.wide{max-width:640px}
@@ -230,9 +237,9 @@ const sums=items=>items.reduce((a,x)=>{x.type==='in'?a.i+=+x.amount:a.o+=+x.amou
 /* ========== حالة الواجهة ========== */
 let view={name:me?'home':'login'},booting=CLOUD,ltab='in',lmsg=null,M={};
 const F={};const LIM={};const EXP={};
-const shown=k=>EXP[k]||4;
+const shown=k=>k==='pr'?(EXP.pr?1e9:20):(EXP[k]||4);
 const cut=(k,a)=>a.slice(0,shown(k));
-const expB=(k,n)=>n>4?`<button class="more" data-act="exp" data-x="${k}" data-n="${n}">${n>shown(k)?`عرض 5 أكثر ▼ <span class="rd">(باقي ${n-shown(k)})</span>`:'إخفاء ▲'}</button>`:'';
+const expB=(k,n)=>k==='pr'?(n>20?`<button class="more" data-act="exp" data-x="pr" data-n="${n}">${EXP.pr?'إخفاء ▲':`عرض باقي المشاريع ▼ <span class="rd">(${n-20})</span>`}</button>`:''):n>4?`<button class="more" data-act="exp" data-x="${k}" data-n="${n}">${n>shown(k)?`عرض 5 أكثر ▼ <span class="rd">(باقي ${n-shown(k)})</span>`:'إخفاء ▲'}</button>`:'';
 function go(name,arg){view={name,arg};render();scrollTo(0,0)}
 let tt;function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('show'),2200)}
 
@@ -276,12 +283,12 @@ function homeHTML(){
   let t,qa;
   if(s==='projects'){const all=S.projects.flatMap(p=>p.items);t=sums(all);
    qa=`<button class="btn pri" data-act="newproj">+ مشروع جديد</button>`;
-   return `<div class="card c-projects"><button class="cmain" data-act="go" data-v="projects"><span class="ic">${ICON.projects}</span><span class="cn">المشاريع</span><span class="cnet num ${t.n<0?'cout':''}">${fmt(t.n)}</span><span class="csub">${S.projects.length} مشروع · دخل <span class="num">${fmt(t.i)}</span> · مصروف <span class="num">${fmt(t.o)}</span></span></button><div class="qa">${qa}</div></div>`}
+   return `<div class="card c-projects"><button class="cmain" data-act="go" data-v="projects"><span class="ichd"><span class="ic">${ICON.projects}</span><span class="tap">اضغط للعرض</span></span><span class="cn">المشاريع</span><span class="cnet num ${t.n<0?'cout':''}">${fmt(t.n)}</span><span class="csub">${S.projects.length} مشروع · دخل <span class="num">${fmt(t.i)}</span> · مصروف <span class="num">${fmt(t.o)}</span></span></button><div class="qa">${qa}</div></div>`}
   t=sums(S.ledgers[s].items);
-  return `<div class="card c-${s}"><button class="cmain" data-act="go" data-v="ledger" data-k="${s}"><span class="ic">${ICON[s]}</span><span class="cn">${SEC[s]}</span><span class="cnet num ${t.n<0?'cout':''}">${fmt(t.n)}</span><span class="csub">دخل <span class="num">${fmt(t.i)}</span> · مصروف <span class="num">${fmt(t.o)}</span></span></button><div class="qa"><button class="btn in" data-act="add" data-k="${s}" data-type="in">+ دخل</button><button class="btn out" data-act="add" data-k="${s}" data-type="out">+ مصروف</button></div></div>`;
+  return `<div class="card c-${s}"><button class="cmain" data-act="go" data-v="ledger" data-k="${s}"><span class="ichd"><span class="ic">${ICON[s]}</span><span class="tap">اضغط للعرض</span></span><span class="cn">${SEC[s]}</span><span class="cnet num ${t.n<0?'cout':''}">${fmt(t.n)}</span><span class="csub">دخل <span class="num">${fmt(t.i)}</span> · مصروف <span class="num">${fmt(t.o)}</span></span></button><div class="qa"><button class="btn in" data-act="add" data-k="${s}" data-type="in">+ دخل</button><button class="btn out" data-act="add" data-k="${s}" data-type="out">+ مصروف</button></div></div>`;
  };
  const list=SECS.filter(can);
- const acard=()=>{const t=aSum(S.assets.items);return `<div class="card c-assets"><button class="cmain" data-act="go" data-v="assets" data-k="assets"><span class="ic">${ICON.assets}</span><span class="cn">أصول الشركة</span><span class="cnet num">${fmt(t.v)}</span><span class="csub">${S.assets.items.length} أصل · العدد الكلي <span class="num">${fmt(t.n)}</span></span></button><div class="qa"><button class="btn pri" data-act="aadd">+ إضافة أصل</button></div></div>`};
+ const acard=()=>{const t=aSum(S.assets.items);return `<div class="card c-assets"><button class="cmain" data-act="go" data-v="assets" data-k="assets"><span class="ichd"><span class="ic">${ICON.assets}</span><span class="tap">اضغط للعرض</span></span><span class="cn">أصول الشركة</span><span class="cnet num">${fmt(t.v)}</span><span class="csub">${S.assets.items.length} أصل · العدد الكلي <span class="num">${fmt(t.n)}</span></span></button><div class="qa"><button class="btn pri" data-act="aadd">+ إضافة أصل</button></div></div>`};
  let kr='';
  if(isAdmin()){const all=sums([...S.ledgers.personal.items,...S.ledgers.office.items,...S.ledgers.contracting.items,...S.projects.flatMap(p=>p.items)]),sl=salesT(),av=aSum(S.assets.items).v,inc=all.i+sl,exp=all.o+av;
   kr=`<div class="krow"><div>الدخل<b class="num cin">${fmt(inc)}</b></div><div>المصروف<b class="num cout">${fmt(exp)}</b></div><div>مبيعات الأصول<b class="num">${fmt(sl)}</b></div><div>قيمة الأصول<b class="num">${fmt(av)}</b></div><div class="fin">المتبقي النهائي<b class="num">${fmt(inc-exp)}</b></div></div>`}
@@ -360,6 +367,15 @@ function ask(msg,ok,cb,danger,onNo){$('#ov2')?.remove();ACB=cb;ACN=onNo||null;co
 /* تأكيدين لأي تعديل أو حذف */
 function ask2(msg,ok,cb,onNo){ask(msg,ok,()=>ask('تأكيد نهائي: '+msg,'تأكيد نهائي',cb,1,onNo),1,onNo)}
 const conf=(two,msg,ok,cb,onNo)=>two?ask2(msg,ok,cb,onNo):ask(msg,ok,cb,0,onNo);
+/* تنبيه التكرار: يعرض القيود المشابهة، موافق = يكمل، إلغاء = يرجع */
+function dupAsk(title,cards,cb){$('#ov2')?.remove();ACB=cb;ACN=null;const o=document.createElement('div');o.className='ov';o.id='ov2';o.style.zIndex=26;
+ o.innerHTML=`<div class="md" role="alertdialog" style="max-width:440px"><h3 style="font-size:19px;line-height:1.4">⚠️ ${esc(title)}</h3><p class="rd" style="margin-top:-6px">${cards.length>1?'فيه '+cards.length+' قيود مسجلة بنفس البيانات:':'فيه قيد مسجل بنفس البيانات:'}</p><div class="dups">${cards.join('')}</div><p style="font-weight:700;margin:12px 0 0">تبي تحفظ على كل حال؟</p><div class="mact"><button class="btn pri" data-act="askok">موافق</button><button class="btn" data-act="askno">إلغاء</button></div></div>`;
+ document.body.appendChild(o)}
+const dupI=(items,r,skip)=>items.filter(x=>x.id!==skip&&x.date===r.date&&x.type===r.type&&Math.round(+x.amount*100)===Math.round(+r.amount*100));
+const dupCard=x=>`<div class="dupc"><div><b>${dshow(x.date)}</b> · <b class="${x.type==='in'?'cin':'cout'}">${x.type==='in'?'دخل':'مصروف'}</b> · <b class="num">${fmt(x.amount)}</b></div><div>التصنيف: ${esc(x.cat||'بدون تصنيف')}</div>${x.note?`<div>الملاحظة: ${esc(x.note)}</div>`:''}<div class="rd">أضافه: ${esc(x.by||'—')}${x.editedBy?' · عدّله: '+esc(x.editedBy):''}</div></div>`;
+const dupA=(r,skip)=>S.assets.items.filter(x=>x.id!==skip&&(x.name||'').trim()===r.name&&Math.round(+x.value*100)===Math.round(+r.value*100));
+const dupACard=x=>`<div class="dupc"><div><b>${esc(x.name)}</b> · القيمة <b class="num">${fmt(x.value)}</b> · العدد <b class="num">${fmt(x.count)}</b></div><div>التصنيف: ${esc(x.cat||'بدون تصنيف')}${x.pdate?' · تاريخ الشراء: '+dshow(x.pdate):''}</div>${x.note?`<div>الملاحظة: ${esc(x.note)}</div>`:''}<div class="rd">أضافه: ${esc(x.by||'—')}${x.editedBy?' · عدّله: '+esc(x.editedBy):''}</div></div>`;
+const withDup=(d,title,cards,go)=>d.length?dupAsk(title,cards,go):go();
 function askNo(){$('#ov2')?.remove();const f=ACN;ACN=ACB=null;f&&f()}
 
 function entryModal(k,type,id){
@@ -815,11 +831,12 @@ const A={
   if(c==='__new'){c=$('#e_cn').value.trim();if(!c)return toast('اكتب اسم التصنيف')}
   const rec={type:M.type,amount:Math.round(a*100)/100,date:$('#e_d').value,cat:c,note:$('#e_n').value.trim()};
   const isNewCat=c&&!L.cats.includes(c),id=M.id;
-  conf(!!id,`${id?'حفظ التعديل:':'إضافة'} ${rec.type==='in'?'دخل':'مصروف'} بمبلغ ${fmt(rec.amount)}${c?' — '+c:''}؟`,id?'حفظ التعديل':'إضافة',()=>{
+  const d=dupI(L.items,rec,id);
+  withDup(d,'يوجد قيد مشابه مسجّل مسبقاً',d.map(dupCard),()=>conf(!!id,`${id?'حفظ التعديل:':'إضافة'} ${rec.type==='in'?'دخل':'مصروف'} بمبلغ ${fmt(rec.amount)}${c?' — '+c:''}؟`,id?'حفظ التعديل':'إضافة',()=>{
    if(isNewCat&&!L.cats.includes(c))L.cats.push(c);
    if(id)Object.assign(L.items.find(x=>x.id===id),rec,{editedBy:me.name});
    else L.items.push({id:uid(),...rec,by:me.name,at:Date.now()});
-   save();closeM();render();toast('تم الحفظ')});
+   save();closeM();render();toast('تم الحفظ')}));
  },
  close:closeM,
  xexp:()=>exportPage(),
@@ -836,7 +853,7 @@ const A={
  catdel:d=>{const k=M.k,L=getL(k),c=L.cats[+d.i],n=L.items.filter(x=>x.cat===c).length;
   ask2(n?`حذف تصنيف "${c}"؟ (${n} حركة بتصير بدون تصنيف)`:`حذف تصنيف "${c}"؟`,'حذف',()=>{L.cats.splice(+d.i,1);L.items.forEach(x=>{if(x.cat===c)x.cat=''});save();catsModal(k)})},
  import:()=>{if(!window.XLSX)return toast('مكتبة الإكسل ما تحملت، تأكد من الإنترنت');M={k:view.arg};$('#xf').value='';$('#xf').click()},
- impok:()=>{const L=getL(M.k),rows=M.rows,nc=M.newCats;ask2(`استيراد ${rows.length} حركة إلى ${titleOf(M.k)}؟`,'استيراد',()=>{nc.forEach(c=>{if(!L.cats.includes(c))L.cats.push(c)});rows.forEach(r=>L.items.push({id:uid(),...r,by:me.name,at:Date.now()}));save();closeM();render();toast('تم استيراد '+rows.length+' حركة')})},
+ impok:()=>{const L=getL(M.k),keep=new Set([...document.querySelectorAll('.dupk:checked')].map(e=>+e.value)),rows=M.rows.filter((r,i)=>!M.dupIdx.includes(i)||keep.has(i));if(!rows.length)return toast('ما فيه حركات للاستيراد');const nc=M.newCats.filter(c=>rows.some(r=>r.cat===c));ask2(`استيراد ${rows.length} حركة إلى ${titleOf(M.k)}؟`,'استيراد',()=>{nc.forEach(c=>{if(!L.cats.includes(c))L.cats.push(c)});rows.forEach(r=>L.items.push({id:uid(),...r,by:me.name,at:Date.now()}));save();closeM();render();toast('تم استيراد '+rows.length+' حركة')})},
  newproj:()=>projModal(),
  renproj:()=>projModal(view.arg.slice(2)),
  closeproj:()=>{const p=getL(view.arg);ask(`إقفال مشروع "${p.name}"؟ بيصير للعرض فقط وما تنضاف عليه حركات.`,'إقفال',()=>{p.closed=true;p.closedAt=today();save();render();toast('تم إقفال المشروع')})},
@@ -870,9 +887,10 @@ const A={
  pedit:d=>{PE=d.id;payModal()},
  pcancel:()=>{PE=null;payModal()},
  prec:d=>{const p=curP(),c=ctr(p),i=c.payments.findIndex(y=>y.id===d.id),y=c.payments[i];if(y.status==='received')return;
-  ask(`تأكيد استلام الدفعة ${i+1} بمبلغ ${fmt(pAmt(p,y))}؟ بتنضاف كدخل في المشروع.`,'تم الاستلام',()=>{
+  const dp=dupI(p.items,{date:today(),type:'in',amount:pAmt(p,y)});
+  withDup(dp,'يوجد دخل بنفس المبلغ والتاريخ في المشروع',dp.map(dupCard),()=>ask(`تأكيد استلام الدفعة ${i+1} بمبلغ ${fmt(pAmt(p,y))}؟ بتنضاف كدخل في المشروع.`,'تم الاستلام',()=>{
    const it={id:uid(),type:'in',amount:pAmt(p,y),date:today(),cat:PCAT,note:'الدفعة '+(i+1)+(y.note?' — '+y.note:''),payId:y.id,by:me.name,at:Date.now()};
-   if(!p.cats.includes(PCAT))p.cats.push(PCAT);p.items.push(it);y.status='received';y.itemId=it.id;save();payModal();toast('تم الاستلام وانضافت كدخل')})},
+   if(!p.cats.includes(PCAT))p.cats.push(PCAT);p.items.push(it);y.status='received';y.itemId=it.id;save();payModal();toast('تم الاستلام وانضافت كدخل')}))},
  pwait:d=>{const p=curP(),c=ctr(p),i=c.payments.findIndex(y=>y.id===d.id),y=c.payments[i];if(y.status!=='received')return;
   ask(`إرجاع الدفعة ${i+1} إلى "في انتظار الدفعة"؟ بتنحذف حركة الدخل حقتها.`,'نعم، أرجعها',()=>{
    p.items=p.items.filter(x=>x.id!==y.itemId);y.status='pending';y.itemId=null;save();payModal();toast('رجعت في انتظار الدفعة')},1)},
@@ -891,10 +909,11 @@ const A={
   if(!n)return toast('اكتب اسم الأصل');if(!(v>0))return toast('اكتب القيمة');if(!(cn>0))return toast('اكتب العدد');
   let c=$('#e_c').value;if(c==='__new'){c=$('#e_cn').value.trim();if(!c)return toast('اكتب اسم التصنيف')}
   const rec={name:n,pdate:$('#a_d').value,value:Math.round(v*100)/100,count:cn,cat:c,note:$('#a_no').value.trim()};
-  conf(!!id,`${id?'حفظ تعديل':'إضافة'} "${n}" بقيمة ${fmt(rec.value)} وعدد ${fmt(cn)}؟`,id?'حفظ التعديل':'إضافة',()=>{
+  const d=dupA(rec,id);
+  withDup(d,'يوجد أصل مشابه مسجّل مسبقاً',d.map(dupACard),()=>conf(!!id,`${id?'حفظ تعديل':'إضافة'} "${n}" بقيمة ${fmt(rec.value)} وعدد ${fmt(cn)}؟`,id?'حفظ التعديل':'إضافة',()=>{
    if(c&&!A.cats.includes(c))A.cats.push(c);
    if(id)Object.assign(A.items.find(x=>x.id===id),rec,{editedBy:me.name});else A.items.push({id:uid(),...rec,by:me.name,at:Date.now()});
-   save();closeM();render();toast('تم الحفظ')})},
+   save();closeM();render();toast('تم الحفظ')}))},
  adel:d=>{const x=S.assets.items.find(i=>i.id===d.id);ask2(`حذف الأصل "${x.name}"؟`,'حذف',()=>{S.assets.items=S.assets.items.filter(i=>i.id!==d.id);save();closeM();render();toast('تم الحذف')})},
  asell:d=>sellModal(d.id),
  sellok:()=>{const q=toNum($('#s_q').value),pr=toNum($('#s_p').value),sid=M.saleId,x=S.assets.items.find(i=>i.id===M.sid),b=sBase();
@@ -979,10 +998,12 @@ $('#xf').addEventListener('change',async e=>{
  const L=getL(M.k),rows=res.rows;if(!rows.length)return toast('ما فيه مبالغ في الملف');
  const newCats=[...new Set(rows.map(r=>r.cat).filter(c=>c&&!L.cats.includes(c)))];
  const t=sums(rows);M.rows=rows;M.newCats=newCats;
+ const dupIdx=[];rows.forEach((r,i)=>{if(dupI(L.items,r).length||rows.slice(0,i).some(q=>q.date===r.date&&q.type===r.type&&q.amount===r.amount))dupIdx.push(i)});M.dupIdx=dupIdx;
  modal(`<h3>استيراد إلى ${esc(titleOf(M.k))}</h3>
  <p>الملف: <b>${esc(file.name)}</b><br>عدد الحركات: <b>${rows.length}</b><br>دخل: <b class="num cin">${fmt(t.i)}</b> · مصروف: <b class="num cout">${fmt(t.o)}</b></p>
  ${newCats.length?`<p class="rd">تصنيفات جديدة بتنضاف (${newCats.length}): ${newCats.map(esc).join('، ')}</p>`:''}
  ${rows.some(r=>!r.date)?'<p class="cout" style="font-size:14px">تنبيه: فيه حركات بدون تاريخ.</p>':''}
+ ${dupIdx.length?`<p class="cout" style="font-weight:800;margin-bottom:2px">⚠️ فيه ${dupIdx.length} حركة مكررة (نفس التاريخ والمبلغ والنوع مسجلة من قبل أو مكررة في الملف)</p><p class="rd" style="margin:0">علّم على اللي تبي تحفظها، والباقي بيتم تجاهله:</p><div class="dupl">${dupIdx.map(i=>{const r=rows[i],ex=dupI(L.items,r)[0];return `<label class="chk"><input type="checkbox" class="dupk" value="${i}"><span>${dshow(r.date)} · ${r.type==='in'?'دخل':'مصروف'} · <b class="num">${fmt(r.amount)}</b>${r.cat?' · '+esc(r.cat):''}${ex?`<br><span class="rd">الموجود: ${esc(ex.cat||'بدون تصنيف')}${ex.note?' — '+esc(ex.note):''}${ex.by?' (أضافه '+esc(ex.by)+')':''}</span>`:'<br><span class="rd">مكررة داخل الملف</span>'}</span></label>`}).join('')}</div>`:''}
  <div class="prev"><table><tr><th>التاريخ</th><th>النوع</th><th>المبلغ</th><th>التصنيف</th></tr>${rows.slice(0,8).map(r=>`<tr><td>${dshow(r.date)}</td><td>${r.type==='in'?'دخل':'مصروف'}</td><td class="num">${fmt(r.amount)}</td><td>${esc(r.cat)}</td></tr>`).join('')}</table></div>
  <div class="mact"><button class="btn pri" data-act="impok">استيراد</button><button class="btn" data-act="close">إلغاء</button></div>`);
 });
