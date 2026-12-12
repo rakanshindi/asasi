@@ -1,0 +1,48 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signed() { return request.auth != null; }
+    function owner() { return signed() && request.auth.token.email == 'rakanms.office@gmail.com'; }
+    function hasDoc() { return signed() && exists(/databases/$(database)/documents/users/$(request.auth.uid)); }
+    function me() { return get(/databases/$(database)/documents/users/$(request.auth.uid)).data; }
+    function active() { return owner() || (hasDoc() && me().status == 'active'); }
+    function admin() { return owner() || (hasDoc() && me().status == 'active' && me().role == 'admin'); }
+    function can(s) { return admin() || (active() && me().perms.get(s, 0) == 1); }
+
+    match /users/{uid} {
+      allow read: if admin() || (signed() && request.auth.uid == uid);
+      allow create: if admin() || (signed() && request.auth.uid == uid
+                      && request.resource.data.status == 'pending'
+                      && request.resource.data.role == 'emp');
+      allow update, delete: if admin();
+    }
+    match /entries/{id} {
+      allow read: if can(resource.data.sec);
+      allow create, update: if can(request.resource.data.sec);
+      allow delete: if admin();
+    }
+    match /projects/{id} {
+      allow read, create, update: if can('projects');
+      allow delete: if admin();
+    }
+    match /files/{id} {
+      allow read, create, update: if can('projects');
+      allow delete: if admin();
+      match /c/{n} {
+        allow read, create, update: if can('projects');
+        allow delete: if admin();
+      }
+    }
+    match /assets/{id} {
+      allow read, create, update: if can('assets');
+      allow delete: if admin();
+    }
+    match /sales/{id} {
+      allow read, create, update: if can('assets');
+      allow delete: if admin();
+    }
+    match /meta/{id} {
+      allow read, write: if active();
+    }
+  }
+}
