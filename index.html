@@ -939,6 +939,7 @@ document.addEventListener('submit',e=>{
  e.preventDefault();
  if(CLOUD&&e.target.id==='f_login'){const btn=e.target.querySelector('button');btn.disabled=true;lmsg=null;auth.signInWithEmailAndPassword($('#l_u').value.trim(),$('#l_p').value).catch(er=>{lmsg=['err',authErr(er)];render()});return}
  if(CLOUD&&e.target.id==='f_reg'){const n=$('#r_n').value.trim(),em=$('#r_u').value.trim(),pw=$('#r_p').value;
+  if(em.toLowerCase()===OWNER){auth.createUserWithEmailAndPassword(em,pw).catch(er=>{lmsg=['err',authErr(er)];render()});return}
   (async()=>{try{const sec=firebase.apps.find(a=>a.name==='sec')||firebase.initializeApp(FB_CFG,'sec');const cr=await sec.auth().createUserWithEmailAndPassword(em,pw);
    await sec.firestore().collection('users').doc(cr.user.uid).set({name:n,email:em,role:'emp',perms:{},status:'pending'});await sec.auth().signOut();
    ltab='in';lmsg=['ok','تم التسجيل. حسابك بانتظار اعتماد المدير'];render()}catch(er){lmsg=['err',authErr(er)];render()}})();return}
