@@ -65,7 +65,7 @@ form label input,.fld input,.fld select,.fld textarea{margin-top:4px;color:var(-
 .cmain:hover{background:var(--card2)}
 .ic{width:58px;height:58px;border-radius:16px;display:grid;place-items:center;margin-bottom:8px;color:#fff}
 .ic svg{width:30px;height:30px}
-.c-personal .ic{background:#3c6e8f}.c-projects .ic{background:var(--gold)}.c-office .ic{background:var(--pri)}.c-assets .ic{background:#6b5b8a}
+.c-personal .ic{background:#3c6e8f}.c-projects .ic{background:var(--gold)}.c-office .ic{background:var(--pri)}.c-contracting .ic{background:#8a5a3c}.c-assets .ic{background:#6b5b8a}
 .cn{font-size:24px;font-weight:800}
 .cnet{font-size:30px;font-weight:800;line-height:1.1;justify-self:start}
 .csub{font-size:14px;color:var(--mute)}
@@ -195,21 +195,23 @@ const ICON={
  personal:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>',
  projects:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 21V9l6-4v16M9 21V3l12 5v13M3 21h18M13 10h4M13 14h4M13 18h4"/></svg>',
  assets:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/></svg>',
+ contracting:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M3 21h18M5 21V11l7-5 7 5v10M9 21v-6h6v6"/><path d="M12 3v3"/></svg>',
  office:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18"/></svg>',
  edit:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>',
  del:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>'
 };
-const SEC={personal:'شخصي',projects:'المشاريع',office:'المكتب',assets:'أصول الشركة'};const SECS=Object.keys(SEC);
+const SEC={personal:'شخصي',projects:'المشاريع',office:'المكتب',contracting:'المقاولات',assets:'أصول الشركة'};const SECS=Object.keys(SEC);
 
 /* ========== الحفظ (مؤقت على الجهاز — يتبدل بـ Firebase لاحقاً) ========== */
-function seed(){return{users:[{id:uid(),name:'راكان',username:'admin',pass:'1234',role:'admin',perms:{personal:1,projects:1,office:1,assets:1},status:'active'}],ledgers:{personal:{cats:[],items:[]},office:{cats:[],items:[]}},projects:[]}}
+function seed(){return{users:[{id:uid(),name:'راكان',username:'admin',pass:'1234',role:'admin',perms:{personal:1,projects:1,office:1,contracting:1,assets:1},status:'active'}],ledgers:{personal:{cats:[],items:[]},office:{cats:[],items:[]}},projects:[]}}
 /* الوضع: على GitHub = Firebase (سحابي)، وفي صفحة التجربة = حفظ محلي */
 const CLOUD=/\.github\.io$/.test(location.hostname)||/[?&]cloud=1/.test(location.search);
 const OWNER='rakanms.office@gmail.com';
 const FB_CFG={apiKey:"AIzaSyBrsnBnMvFZBOrsSexqh99PBJ4GdcPndKg",authDomain:"asasi-8e7ec.firebaseapp.com",projectId:"asasi-8e7ec",storageBucket:"asasi-8e7ec.firebasestorage.app",messagingSenderId:"677247406141",appId:"1:677247406141:web:c546fa15fd9709a55c9a54"};
 let S=null;if(!CLOUD){try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}}
-if(CLOUD)S={users:[],ledgers:{personal:{cats:[],items:[]},office:{cats:[],items:[]}},projects:[],assets:{cats:[],items:[],sales:[]}};
+if(CLOUD)S={users:[],ledgers:{personal:{cats:[],items:[]},office:{cats:[],items:[]},contracting:{cats:[],items:[]}},projects:[],assets:{cats:[],items:[],sales:[]}};
 if(!S||!S.users)S=seed();
+if(!S.ledgers.contracting)S.ledgers.contracting={cats:[],items:[]};
 if(!S.assets)S.assets={cats:[],items:[]};
 if(!S.assets.sales)S.assets.sales=[];
 function save(){if(CLOUD)return cloudSave();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('تعذر الحفظ على هذا الجهاز')}}
@@ -281,7 +283,7 @@ function homeHTML(){
  const list=SECS.filter(can);
  const acard=()=>{const t=aSum(S.assets.items);return `<div class="card c-assets"><button class="cmain" data-act="go" data-v="assets" data-k="assets"><span class="ic">${ICON.assets}</span><span class="cn">أصول الشركة</span><span class="cnet num">${fmt(t.v)}</span><span class="csub">${S.assets.items.length} أصل · العدد الكلي <span class="num">${fmt(t.n)}</span></span></button><div class="qa"><button class="btn pri" data-act="aadd">+ إضافة أصل</button></div></div>`};
  let kr='';
- if(isAdmin()){const all=sums([...S.ledgers.personal.items,...S.ledgers.office.items,...S.projects.flatMap(p=>p.items)]),sl=salesT(),av=aSum(S.assets.items).v,inc=all.i+sl,exp=all.o+av;
+ if(isAdmin()){const all=sums([...S.ledgers.personal.items,...S.ledgers.office.items,...S.ledgers.contracting.items,...S.projects.flatMap(p=>p.items)]),sl=salesT(),av=aSum(S.assets.items).v,inc=all.i+sl,exp=all.o+av;
   kr=`<div class="krow"><div>الدخل<b class="num cin">${fmt(inc)}</b></div><div>المصروف<b class="num cout">${fmt(exp)}</b></div><div>مبيعات الأصول<b class="num">${fmt(sl)}</b></div><div>قيمة الأصول<b class="num">${fmt(av)}</b></div><div class="fin">المتبقي النهائي<b class="num">${fmt(inc-exp)}</b></div></div>`}
  return `${kr}<p class="hello">أهلاً ${esc(me.name)}</p><div class="phead"><h2>الرئيسية</h2>${isAdmin()?'<button class="btn xl" data-act="xall">تصدير إكسل شامل</button>':''}</div>${list.length?`<div class="cards">${list.map(s=>s==='assets'?acard():card(s)).join('')}</div>`:'<div class="empty">ما عندك صفحات مسموحة إلى الآن. تواصل مع المدير.</div>'}`;
 }
@@ -666,15 +668,15 @@ function paysAllWS(){
  return sh.build([24,12,11,16,16,28]);
 }
 function summaryWS(){
- const sh=Sheet(4),P=S.ledgers.personal.items,O=S.ledgers.office.items,PR=S.projects.flatMap(p=>p.items);
- const all=sums([...P,...O,...PR]),sl=salesT(),av=aSum(S.assets.items).v,inc=all.i+sl,exp=all.o+av;
+ const sh=Sheet(4),P=S.ledgers.personal.items,O=S.ledgers.office.items,K=S.ledgers.contracting.items,PR=S.projects.flatMap(p=>p.items);
+ const all=sums([...P,...O,...K,...PR]),sl=salesT(),av=aSum(S.assets.items).v,inc=all.i+sl,exp=all.o+av;
  sh.title(`${CO} — الملخص الشامل`).info(`تاريخ التصدير: ${stamp()}   |   صادر من: ${me.name}`).blank();
  sh.sec('الإجماليات').head(['البند','المبلغ','','']);
- [['الدخل (شخصي + المشاريع + المكتب + مبيعات الأصول)',inc,'22764A'],['المصروف (شخصي + المشاريع + المكتب + قيمة الأصول)',exp,'B23A2A'],['مبيعات الأصول',sl],['قيمة الأصول',av]].forEach(([a,b,c])=>sh.row([tx(a),{v:b,s:numS(c)}]));
+ [['الدخل (شخصي + المشاريع + المكتب + المقاولات + مبيعات الأصول)',inc,'22764A'],['المصروف (شخصي + المشاريع + المكتب + المقاولات + قيمة الأصول)',exp,'B23A2A'],['مبيعات الأصول',sl],['قيمة الأصول',av]].forEach(([a,b,c])=>sh.row([tx(a),{v:b,s:numS(c)}]));
  sh.row([withFill(tx('المتبقي النهائي'),'1F5C57'),{v:inc-exp,s:{...numS('FFFFFF',1,'1F5C57')}}]).blank();
  sh.sec('حسب القسم').head(['القسم','الدخل','المصروف','الصافي']);
  const line=(n,s2,z)=>sh.row([withFill(tx(n),z),nIn(s2.i,z),nOut(s2.o,z),nN(s2.n,0,z)]);
- line('شخصي',sums(P));line('المكتب',sums(O),'F5F5F0');
+ line('شخصي',sums(P));line('المكتب',sums(O),'F5F5F0');line('المقاولات',sums(K));
  S.projects.forEach((p,i)=>line('مشروع: '+p.name+(p.closed?' (مقفل)':''),sums(p.items),i%2?null:'F5F5F0'));
  sh.row([withFill(tx('المجموع'),TOT),{v:all.i,s:numS('22764A',1,TOT)},{v:all.o,s:numS('B23A2A',1,TOT)},nN(all.n,1,TOT)]);
  return sh.build([48,18,18,18]);
@@ -700,7 +702,7 @@ function exportPage(){
   saveWB([['الأصول',assetsWS(list,fd)],['سجل المبيعات',salesWS()],['حسب التصنيف',aCatWS(list,fd)]],`أصول الشركة ${dt}`)}
 }
 function exportAll(){
- const sh=[['الملخص',summaryWS()],['شخصي',ledgerWS('personal',S.ledgers.personal.items,'الكل')],['المكتب',ledgerWS('office',S.ledgers.office.items,'الكل')]];
+ const sh=[['الملخص',summaryWS()],['شخصي',ledgerWS('personal',S.ledgers.personal.items,'الكل')],['المكتب',ledgerWS('office',S.ledgers.office.items,'الكل')],['المقاولات',ledgerWS('contracting',S.ledgers.contracting.items,'الكل')]];
  S.projects.forEach(p=>sh.push(['مشروع '+p.name,ledgerWS('p:'+p.id,p.items,'الكل')]));
  sh.push(['المشاريع',projectsWS()],['دفعات العقود',paysAllWS()],['الأصول',assetsWS(S.assets.items,'الكل')],['سجل المبيعات',salesWS()]);
  saveWB(sh,`${CO} شامل ${today()}`);
@@ -726,7 +728,7 @@ async function onAuth(u){
   const ref=db.collection('users').doc(u.uid);let snap=await ref.get();
   if(!snap.exists){
    const isOwner=(u.email||'').toLowerCase()===OWNER;
-   const doc=isOwner?{name:'راكان',email:u.email,role:'admin',perms:{personal:1,projects:1,office:1,assets:1},status:'active'}
+   const doc=isOwner?{name:'راكان',email:u.email,role:'admin',perms:{personal:1,projects:1,office:1,contracting:1,assets:1},status:'active'}
      :{name:(u.displayName||(u.email||'').split('@')[0]),email:u.email,role:'emp',perms:{},status:'pending'};
    await ref.set(doc);snap=await ref.get();
   }
@@ -739,7 +741,7 @@ function listen(){
  const on=(q,key,first)=>{UNSUB.push(q.onSnapshot(sn=>{sn.docChanges().forEach(c=>{if(c.type==='removed')delete RAW[key][c.doc.id];else RAW[key][c.doc.id]={id:c.doc.id,...c.doc.data()}});schedule()},e=>{console.error(key,e);schedule()}))};
  const C=n=>db.collection(n);
  if(isAdmin())on(C('users'),'U');else UNSUB.push(C('users').doc(me.id).onSnapshot(d=>{if(d.exists)RAW.U[d.id]={id:d.id,...d.data()};else{auth.signOut();return}schedule()},()=>schedule()));
- if(isAdmin())on(C('entries'),'E');else ['personal','office','projects'].filter(s=>can(s)).forEach(s=>on(C('entries').where('sec','==',s),'E'));
+ if(isAdmin())on(C('entries'),'E');else ['personal','office','contracting','projects'].filter(s=>can(s)).forEach(s=>on(C('entries').where('sec','==',s),'E'));
  if(can('projects'))on(C('projects'),'P');
  if(can('assets')){on(C('assets'),'A');on(C('sales'),'SL')}
  UNSUB.push(C('meta').doc('cats').onSnapshot(d=>{RAW.META.cats=d.exists?d.data():{};schedule()},()=>schedule()));
@@ -753,6 +755,7 @@ function rebuild(){
  S.users=Object.values(RAW.U).map(u=>({...u}));
  S.ledgers.personal={cats:[...(cats.personal||[])],items:E.filter(x=>x.sec==='personal').map(strip)};
  S.ledgers.office={cats:[...(cats.office||[])],items:E.filter(x=>x.sec==='office').map(strip)};
+ S.ledgers.contracting={cats:[...(cats.contracting||[])],items:E.filter(x=>x.sec==='contracting').map(strip)};
  S.projects=Object.values(RAW.P).sort((a,b)=>(a.at||0)-(b.at||0)).map(p=>({...p,cats:[...(p.cats||[])],contract:p.contract||{value:0,payments:[]},files:p.files||{},items:E.filter(x=>x.sec==='projects'&&x.pid===p.id).map(strip)}));
  S.assets={cats:[...(cats.assets||[])],items:Object.values(RAW.A).sort(by).map(x=>({...x})),sales:Object.values(RAW.SL).sort(by).map(x=>({...x}))};
  const mu=RAW.U[me?.id];if(me&&mu){if(mu.status!=='active'){auth.signOut();return}Object.assign(me,mu)}
@@ -761,10 +764,10 @@ function rebuild(){
 function toDocs(){
  const m=new Map(),put=(p,o)=>{const {id,...rest}=o;m.set(p,JSON.stringify(clean(rest)))};
  S.users.forEach(u=>{const {pass,username,...x}=u;put('users/'+u.id,x)});
- ['personal','office'].forEach(k=>S.ledgers[k].items.forEach(x=>put('entries/'+x.id,{...x,sec:k})));
+ ['personal','office','contracting'].forEach(k=>S.ledgers[k].items.forEach(x=>put('entries/'+x.id,{...x,sec:k})));
  S.projects.forEach(p=>{const {items,...pp}=p;put('projects/'+p.id,{...pp,at:pp.at||0});items.forEach(x=>put('entries/'+x.id,{...x,sec:'projects',pid:p.id}))});
  S.assets.items.forEach(x=>put('assets/'+x.id,x));S.assets.sales.forEach(x=>put('sales/'+x.id,x));
- if(isAdmin()||RAW.META.cats)put('meta/cats',{personal:S.ledgers.personal.cats,office:S.ledgers.office.cats,assets:S.assets.cats});
+ if(isAdmin()||RAW.META.cats)put('meta/cats',{personal:S.ledgers.personal.cats,office:S.ledgers.office.cats,contracting:S.ledgers.contracting.cats,assets:S.assets.cats});
  return m;
 }
 async function cloudSave(){
