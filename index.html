@@ -308,7 +308,7 @@ function projectsHTML(){
 }
 
 function ledgerHTML(k){
- const L=getL(k),f=F[k]||(F[k]={type:'',cat:'',from:'',to:'',q:''});
+ const L=getL(k),f=F[k]||(F[k]={type:'',cat:'',from:'',to:'',q:'',amt:'',amin:'',amax:''});
  const isP=k.startsWith('p:');
  const cr=`<div class="crumbs"><button data-act="go" data-v="home">الرئيسية</button>›${isP?'<button data-act="go" data-v="projects">المشاريع</button>›':''}<span>${esc(titleOf(k))}</span></div>`;
  const nf=isP?['contract','annex'].filter(x=>L.files?.[x]).length:0;
@@ -324,6 +324,10 @@ function ledgerHTML(k){
   <label>من تاريخ<input type="date" data-f="from" value="${f.from}"></label>
   <label>إلى تاريخ<input type="date" data-f="to" value="${f.to}"></label>
   <label>بحث في الملاحظة<input data-f="q" value="${esc(f.q)}" placeholder="اكتب كلمة…"></label>
+  <label>مبلغ محدد<input data-f="amt" inputmode="decimal" value="${esc(f.amt||'')}" placeholder="مثال 1500"></label>
+  <label>المبلغ من<input data-f="amin" inputmode="decimal" value="${esc(f.amin||'')}" placeholder="أقل مبلغ"></label>
+  <label>المبلغ إلى<input data-f="amax" inputmode="decimal" value="${esc(f.amax||'')}" placeholder="أعلى مبلغ"></label>
+  <button class="btn sm ghost" data-act="famtreset">مسح المبلغ</button>
   <button class="btn sm ghost" data-act="freset">مسح الفلتر</button>
  </div>
  <div class="two"><div class="panel"><h3><span>الحركات</span><span id="lcount" class="rd"></span></h3><div id="llist"></div></div>
@@ -331,9 +335,12 @@ function ledgerHTML(k){
 }
 const catOpts=(L,sel)=>`<option value="">كل التصنيفات</option>${L.cats.map(c=>`<option ${c===sel?'selected':''}>${esc(c)}</option>`).join('')}<option value="__none" ${sel==='__none'?'selected':''}>بدون تصنيف</option>`;
 
+const amtOK=(v,f)=>{const c=Math.round((+v||0)*100),has=x=>String(x||'').trim()!=='',m=x=>Math.round(toNum(x)*100);
+ if(has(f.amt)&&c!==m(f.amt))return false;if(has(f.amin)&&c<m(f.amin))return false;if(has(f.amax)&&c>m(f.amax))return false;return true};
+const amtDesc=(f,w)=>{const a=[],has=x=>String(x||'').trim()!=='';if(has(f.amt))a.push(w+': '+fmt(toNum(f.amt)));if(has(f.amin))a.push(w+' من '+fmt(toNum(f.amin)));if(has(f.amax))a.push(w+' إلى '+fmt(toNum(f.amax)));return a};
 function filt(items,f,skipCat){
  const q=f.q.trim();
- return items.filter(x=>(!f.type||x.type===f.type)&&(skipCat||!f.cat||(f.cat==='__none'?!x.cat:x.cat===f.cat))&&(!f.from||x.date>=f.from)&&(!f.to||(x.date&&x.date<=f.to))&&(!q||(x.note||'').includes(q)||(x.cat||'').includes(q)));
+ return items.filter(x=>(!f.type||x.type===f.type)&&(skipCat||!f.cat||(f.cat==='__none'?!x.cat:x.cat===f.cat))&&(!f.from||x.date>=f.from)&&(!f.to||(x.date&&x.date<=f.to))&&(!q||(x.note||'').includes(q)||(x.cat||'').includes(q))&&amtOK(x.amount,f));
 }
 function paint(k){
  const L=getL(k),f=F[k],lk=locked(k);
@@ -468,7 +475,7 @@ function userModal(id){
 
 /* ========== أصول الشركة ========== */
 const aSum=items=>items.reduce((a,x)=>{a.v+=+x.value||0;a.n+=+x.count||0;return a},{v:0,n:0});
-const FA={cat:'',q:''};
+const FA={cat:'',q:'',amt:'',amin:'',amax:''};
 function assetsHTML(){
  const A=S.assets;
  return `<div class="crumbs"><button data-act="go" data-v="home">الرئيسية</button>›<span>أصول الشركة</span></div>
@@ -478,6 +485,10 @@ function assetsHTML(){
  <div class="filters">
   <label>التصنيف<select data-fa="cat" id="facat">${catOpts(A,FA.cat)}</select></label>
   <label>بحث بالاسم أو الملاحظة<input data-fa="q" value="${esc(FA.q)}" placeholder="اكتب كلمة…"></label>
+  <label>قيمة محددة<input data-fa="amt" inputmode="decimal" value="${esc(FA.amt||'')}" placeholder="مثال 1500"></label>
+  <label>القيمة من<input data-fa="amin" inputmode="decimal" value="${esc(FA.amin||'')}" placeholder="أقل قيمة"></label>
+  <label>القيمة إلى<input data-fa="amax" inputmode="decimal" value="${esc(FA.amax||'')}" placeholder="أعلى قيمة"></label>
+  <button class="btn sm ghost" data-act="faamtreset">مسح القيمة</button>
   <button class="btn sm ghost" data-act="afreset">مسح الفلتر</button>
  </div>
  <div class="two"><div class="panel"><h3><span>الأصول</span><span id="acount" class="rd"></span></h3><div id="alist"></div></div>
@@ -485,7 +496,7 @@ function assetsHTML(){
  <div class="panel" style="margin-top:14px"><h3><span>سجل المبيعات</span><span class="rd">${A.sales.length}</span></h3>${A.sales.length?`<table class="ctab"><thead><tr><th>التاريخ</th><th>الأصل</th><th>العدد</th><th>قيمة البيع</th><th></th></tr></thead><tbody>${cut('sl',A.sales.slice().sort((a,b)=>(b.at||0)-(a.at||0))).map(x=>`<tr><td>${dshow(x.date)}</td><td>${esc(x.name)}</td><td class="num">${fmt(x.qty)}</td><td class="num cin">${fmt(x.price)}</td><td><span class="racts"><button class="icon-b" data-act="sedit" data-id="${x.id}" aria-label="تعديل">${ICON.edit}</button>${isAdmin()?`<button class="icon-b" data-act="sdel" data-id="${x.id}" aria-label="حذف">${ICON.del}</button>`:''}</span></td></tr>`).join('')}</tbody><tfoot><tr><td colspan="3">مجموع المبيعات</td><td class="num cin">${fmt(salesT())}</td><td></td></tr></tfoot></table>${expB('sl',A.sales.length)}`:'<div class="empty" style="border:0">ما فيه مبيعات.</div>'}</div>`;
 }
 const salesT=()=>S.assets.sales.reduce((a,x)=>a+(+x.price||0),0);
-function aFilt(skipCat){const q=FA.q.trim();return S.assets.items.filter(x=>(skipCat||!FA.cat||(FA.cat==='__none'?!x.cat:x.cat===FA.cat))&&(!q||(x.name||'').includes(q)||(x.note||'').includes(q)))}
+function aFilt(skipCat){const q=FA.q.trim();return S.assets.items.filter(x=>(skipCat||!FA.cat||(FA.cat==='__none'?!x.cat:x.cat===FA.cat))&&(!q||(x.name||'').includes(q)||(x.note||'').includes(q))&&amtOK(x.value,FA))}
 function paintA(){
  const list=aFilt().sort((a,b)=>(b.value||0)-(a.value||0)),t=aSum(list);
  $('#asum').innerHTML=`<div class="sbox"><span>إجمالي قيمة الأصول</span><b class="num">${fmt(t.v)}</b></div><div class="sbox"><span>عدد الأصول</span><b class="num">${fmt(t.n)}</b></div><div class="sbox i"><span>مبلغ المبيعات</span><b class="num cin">${fmt(salesT())}</b></div>`;
@@ -654,7 +665,7 @@ const tx=v=>({v:v??'',s:XS.txt}),ct=v=>({v:v??'',s:XS.ctr});
 const nIn=(v,f)=>({v:v?+v:'',s:numS('22764A',0,f)}),nOut=(v,f)=>({v:v?+v:'',s:numS('B23A2A',0,f)}),nN=(v,b,f)=>({v:+v||0,s:numS(null,b,f)});
 const TOT='E9EBE4';
 function stamp(){const d=new Date();return dshow(today())+' '+pad(d.getHours())+':'+pad(d.getMinutes())}
-function fDesc(f,L){if(!f)return 'بدون فلتر';const a=[];if(f.type)a.push('النوع: '+(f.type==='in'?'دخل':'مصروف'));if(f.cat)a.push('التصنيف: '+(f.cat==='__none'?'بدون تصنيف':f.cat));if(f.from)a.push('من '+dshow(f.from));if(f.to)a.push('إلى '+dshow(f.to));if(f.q)a.push('بحث: '+f.q);return a.length?a.join(' · '):'بدون فلتر (الكل)'}
+function fDesc(f,L){if(!f)return 'بدون فلتر';const a=[];if(f.type)a.push('النوع: '+(f.type==='in'?'دخل':'مصروف'));if(f.cat)a.push('التصنيف: '+(f.cat==='__none'?'بدون تصنيف':f.cat));if(f.from)a.push('من '+dshow(f.from));if(f.to)a.push('إلى '+dshow(f.to));if(f.q)a.push('بحث: '+f.q);a.push(...amtDesc(f,'المبلغ'));return a.length?a.join(' · '):'بدون فلتر (الكل)'}
 const sortD=a=>a.slice().sort((x,y)=>(x.date||'').localeCompare(y.date||'')||(x.at||0)-(y.at||0));
 
 /* ورقة الحركات (مع دفعات العقد للمشروع) */
@@ -759,7 +770,7 @@ function exportPage(){
  if(view.name==='ledger'){const k=view.arg,list=filt(getL(k).items,F[k]),fd=fDesc(F[k]);
   saveWB(k.startsWith('p:')?[['المشروع',ledgerWS(k,list,fd)],['حسب التصنيف',catWS(k,list,fd)]]:[['الحركات',ledgerWS(k,list,fd)],['حسب التصنيف',catWS(k,list,fd)]],`${titleOf(k)} ${dt}`)}
  else if(view.name==='projects')saveWB([['المشاريع',projectsWS()]],`المشاريع ${dt}`);
- else if(view.name==='assets'){const list=aFilt(),a=[];if(FA.cat)a.push('التصنيف: '+(FA.cat==='__none'?'بدون تصنيف':FA.cat));if(FA.q)a.push('بحث: '+FA.q);const fd=a.join(' · ')||'بدون فلتر (الكل)';
+ else if(view.name==='assets'){const list=aFilt(),a=[];if(FA.cat)a.push('التصنيف: '+(FA.cat==='__none'?'بدون تصنيف':FA.cat));if(FA.q)a.push('بحث: '+FA.q);a.push(...amtDesc(FA,'القيمة'));const fd=a.join(' · ')||'بدون فلتر (الكل)';
   saveWB([['الأصول',assetsWS(list,fd)],['سجل المبيعات',salesWS()],['حسب التصنيف',aCatWS(list,fd)]],`أصول الشركة ${dt}`)}
 }
 function exportAll(){
@@ -906,7 +917,8 @@ const A={
  xall:()=>exportAll(),
  askok:()=>{const f=ACB;$('#ov2')?.remove();ACB=ACN=null;f&&f()},
  askno:askNo,
- freset:()=>{F[view.arg]={type:'',cat:'',from:'',to:'',q:''};render()},
+ freset:()=>{F[view.arg]={type:'',cat:'',from:'',to:'',q:'',amt:'',amin:'',amax:''};render()},
+ famtreset:()=>{const f=F[view.arg];f.amt=f.amin=f.amax='';render()},
  pickcat:d=>{const f=F[view.arg];f.cat=f.cat===d.c?'':d.c;$('#fcat').value=f.cat;paint(view.arg)},
  exp:d=>{if(+d.n>shown(d.x))EXP[d.x]=shown(d.x)+5;else delete EXP[d.x];if(d.x==='py')payModal();else if(d.x.startsWith('l'))paint(view.arg);else if(d.x==='al'||d.x==='ac')paintA();else render()},
  cats:()=>catsModal(view.arg),
@@ -995,7 +1007,8 @@ const A={
   ask2(`حذف عملية بيع ${fmt(sl.qty)} من "${sl.name}" بمبلغ ${fmt(sl.price)}؟${x?' بيرجع العدد والقيمة للأصل.':''}`,'حذف',()=>{
    if(x){x.count+=sl.qty;x.value=Math.round((x.value+sDv(sl))*100)/100}
    S.assets.sales=S.assets.sales.filter(y=>y!==sl);save();render();toast('تم حذف عملية البيع')})},
- afreset:()=>{FA.cat='';FA.q='';render()},
+ afreset:()=>{FA.cat='';FA.q='';FA.amt=FA.amin=FA.amax='';render()},
+ faamtreset:()=>{FA.amt=FA.amin=FA.amax='';render()},
  apick:d=>{FA.cat=FA.cat===d.c?'':d.c;$('#facat').value=FA.cat;paintA()},
  uadd:()=>userModal(),
  ureset:d=>ask(`إرسال رابط تغيير كلمة المرور إلى ${d.e}؟`,'إرسال',()=>auth.sendPasswordResetEmail(d.e).then(()=>toast('تم إرسال الرابط')).catch(e=>toast(authErr(e)))),
