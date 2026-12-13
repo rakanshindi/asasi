@@ -50,6 +50,7 @@ h2{font-size:clamp(24px,4vw,34px);line-height:1.1;margin:4px 0 14px}
 .tabs{display:grid;grid-template-columns:1fr 1fr;background:var(--card2);border-radius:12px;padding:4px;margin-bottom:16px}
 .tabs button{border:0;background:none;border-radius:9px;min-height:42px;font-weight:700;color:var(--mute)}
 .tabs button.on{background:var(--card);color:var(--ink)}
+[hidden]{display:none!important}
 form label,.fld{display:block;font-size:14px;font-weight:700;color:var(--mute);margin-bottom:12px}
 form label input,.fld input,.fld select,.fld textarea{margin-top:4px;color:var(--ink);font-weight:400}
 .msg{padding:10px 12px;border-radius:10px;font-size:14px;margin-bottom:12px}
@@ -146,6 +147,7 @@ form label input,.fld input,.fld select,.fld textarea{margin-top:4px;color:var(-
 .catrow small{color:var(--mute);white-space:nowrap;font-size:12px}
 .dups{display:grid;gap:8px;max-height:45vh;overflow:auto}
 .dupc{background:var(--outBg);border-radius:10px;padding:10px 12px;font-size:14px;display:grid;gap:3px}
+.spl{display:grid;gap:6px;max-height:280px;overflow:auto;margin:4px 0 10px}.spr{display:flex;align-items:center;gap:8px;background:var(--card2);border-radius:10px;padding:6px 10px}.spr label{flex:1;display:flex;align-items:center;gap:8px;font-weight:700;cursor:pointer;min-width:0}.spr label span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.spr input[type=checkbox]{width:20px;height:20px;min-height:0;margin:0;flex:none}.spr .sa{width:110px;min-height:40px;text-align:center;flex:none}.spr .sa:disabled{opacity:.35}.spt{background:var(--card2);border-radius:10px;padding:10px 12px;font-weight:700;display:grid;gap:3px;margin-bottom:8px}
 .dupl{display:grid;gap:6px;max-height:220px;overflow:auto;margin:8px 0}
 .dupl .chk{font-size:13px;font-weight:600;background:var(--outBg)}
 .prev{font-size:13px;max-height:200px;overflow:auto;border:1px solid var(--line);border-radius:10px;margin:10px 0}
@@ -300,7 +302,7 @@ function projectsHTML(){
  const cards=cut('pr',S.projects).map(p=>{const s=sums(p.items);const last=p.items.reduce((m,x)=>x.date>m?x.date:m,'');
   return `<button class="pcard${p.closed?' closed':''}" data-act="go" data-v="ledger" data-k="p:${p.id}"><span class="pn">${esc(p.name)}${p.closed?' <span class="tag pend">مقفل</span>':''}</span><span class="pnet num ${s.n<0?'cout':''}">${fmt(s.n)}</span><span class="pm">دخل <span class="num">${fmt(s.i)}</span> · مصروف <span class="num">${fmt(s.o)}</span></span><span class="pm">${s.c} حركة${last?' · آخر حركة '+dshow(last):''}</span></button>`}).join('');
  return `<div class="crumbs"><button data-act="go" data-v="home">الرئيسية</button>›<span>المشاريع</span></div>
- <div class="phead"><h2>المشاريع</h2><button class="btn xl" data-act="xexp">تصدير إكسل</button><button class="btn pri" data-act="newproj">+ إضافة مشروع جديد</button></div>
+ <div class="phead"><h2>المشاريع</h2><button class="btn xl" data-act="xexp">تصدير إكسل</button><button class="btn ghost" data-act="split">قيد موزّع على مشاريع</button><button class="btn pri" data-act="newproj">+ إضافة مشروع جديد</button></div>
  <div class="sum"><div class="sbox i"><span>إجمالي دخل المشاريع</span><b class="num cin">${fmt(t.i)}</b></div><div class="sbox o"><span>إجمالي مصروف المشاريع</span><b class="num cout">${fmt(t.o)}</b></div><div class="sbox"><span>الصافي</span><b class="num ${t.n<0?'cout':''}">${fmt(t.n)}</b></div></div>
  ${S.projects.length?`<div class="pgrid">${cards}</div>${expB('pr',S.projects.length)}`:'<div class="empty">ما فيه مشاريع إلى الآن. اضغط "إضافة مشروع جديد".</div>'}`;
 }
@@ -382,6 +384,44 @@ const dupA=(r,skip)=>S.assets.items.filter(x=>x.id!==skip&&(x.name||'').trim()==
 const dupACard=x=>`<div class="dupc"><div><b>${esc(x.name)}</b> · القيمة <b class="num">${fmt(x.value)}</b> · العدد <b class="num">${fmt(x.count)}</b></div><div>التصنيف: ${esc(x.cat||'بدون تصنيف')}${x.pdate?' · تاريخ الشراء: '+dshow(x.pdate):''}</div>${x.note?`<div>الملاحظة: ${esc(x.note)}</div>`:''}<div class="rd">أضافه: ${esc(x.by||'—')}${x.editedBy?' · عدّله: '+esc(x.editedBy):''}</div></div>`;
 const withDup=(d,title,cards,go)=>d.length?dupAsk(title,cards,go):go();
 function askNo(){$('#ov2')?.remove();const f=ACN;ACN=ACB=null;f&&f()}
+
+/* قيد موزّع على أكثر من مشروع */
+function splitModal(){
+ const ps=S.projects.filter(p=>!p.closed);
+ if(ps.length<2)return toast('لازم يكون فيه مشروعين مفتوحين على الأقل');
+ const cats=[...new Set(ps.flatMap(p=>p.cats||[]))].sort((a,b)=>a.localeCompare(b,'ar'));
+ M={split:1,type:'out',man:{}};
+ modal(`<h3>قيد موزّع على مشاريع</h3>
+ <div class="seg" id="eseg"><button data-act="etype" data-type="in" class="i">دخل</button><button data-act="etype" data-type="out" class="o on">مصروف</button></div>
+ <div class="g2"><label class="fld">التاريخ<input type="date" id="e_d" value="${today()}"></label><label class="fld">المبلغ الإجمالي<input id="sp_t" inputmode="decimal" placeholder="0"></label></div>
+ <label class="fld">التصنيف<select id="e_c"><option value="">بدون تصنيف</option>${cats.map(c=>`<option>${esc(c)}</option>`).join('')}<option value="__new">+ تصنيف جديد…</option></select></label>
+ <label class="fld" id="e_cnw" hidden>اسم التصنيف الجديد<input id="e_cn"></label>
+ <label class="fld">البيان / ملاحظة<textarea id="e_n" rows="2" placeholder="مثال: حديد"></textarea></label>
+ <div style="display:flex;justify-content:space-between;align-items:center;margin:4px 0"><b>اختر المشاريع</b><button class="btn ghost" data-act="speq" style="min-height:36px;padding:0 12px">توزيع بالتساوي</button></div>
+ <div class="spl">${ps.map(p=>`<div class="spr"><label><input type="checkbox" class="spk" value="${p.id}"><span>${esc(p.name)}</span></label><input class="sa num" data-sp="${p.id}" inputmode="decimal" placeholder="0" disabled></div>`).join('')}</div>
+ <div class="spt" id="sp_s"></div>
+ <div class="mact"><button class="btn pri" data-act="spsave">حفظ</button><button class="btn" data-act="close">إلغاء</button></div>`);
+ spCalc();
+}
+const spSel=()=>[...document.querySelectorAll('.spk:checked')].map(c=>c.value);
+const spInp=id=>document.querySelector(`.sa[data-sp="${id}"]`);
+/* يوزع الباقي بالتساوي على اللي ما تعدّلت يدوياً، والهللات الزايدة للأول */
+function spCalc(){
+ if(!$('#sp_t'))return;
+ const sel=spSel(),tc=Math.round(toNum($('#sp_t').value)*100);
+ document.querySelectorAll('.sa').forEach(i=>{const on=sel.includes(i.dataset.sp);i.disabled=!on;if(!on){i.value='';delete M.man[i.dataset.sp]}});
+ const auto=sel.filter(id=>!M.man[id]);
+ const manC=sel.filter(id=>M.man[id]).reduce((a,id)=>a+Math.round(toNum(spInp(id).value)*100),0);
+ const left=Math.max(0,tc-manC);
+ if(auto.length){const b=Math.floor(left/auto.length),r=left-b*auto.length;auto.forEach((id,i)=>{const c=b+(i===0?r:0);spInp(id).value=tc?String(c/100):''})}
+ spSum();
+}
+function spSum(){
+ const sel=spSel(),tc=Math.round(toNum($('#sp_t').value)*100);
+ const sc=sel.reduce((a,id)=>a+Math.round(toNum(spInp(id).value)*100),0),df=tc-sc;
+ $('#sp_s').innerHTML=`<div>عدد المشاريع: <span class="num">${sel.length}</span></div><div>مجموع التوزيع: <span class="num">${fmt(sc/100)}</span> من <span class="num">${fmt(tc/100)}</span></div>${!tc||!sel.length?'':df===0?'<div class="cin">✓ التوزيع مطابق للمبلغ</div>':`<div class="cout">الفرق: <span class="num">${fmt(df/100)}</span> ${df>0?'(باقي ما توزع)':'(زايد عن المبلغ)'}</div>`}`;
+ return {sel,tc,sc};
+}
 
 function entryModal(k,type,id){
  const L=getL(k),x=id?L.items.find(i=>i.id===id):null;
@@ -843,6 +883,24 @@ const A={
    else L.items.push({id:uid(),...rec,by:me.name,at:Date.now()});
    save();closeM();render();toast('تم الحفظ')}));
  },
+ split:()=>splitModal(),
+ speq:()=>{M.man={};spCalc()},
+ spsave:()=>{
+  const {sel,tc,sc}=spSum();
+  if(!(tc>0))return toast('اكتب المبلغ الإجمالي');
+  if(sel.length<2)return toast('اختر مشروعين أو أكثر');
+  if(sc!==tc)return toast('مجموع التوزيع لازم يساوي المبلغ الإجمالي');
+  if(sel.some(id=>!(toNum(spInp(id).value)>0)))return toast('كل مشروع مختار لازم يكون نصيبه أكبر من صفر');
+  let c=$('#e_c').value;
+  if(c==='__new'){c=$('#e_cn').value.trim();if(!c)return toast('اكتب اسم التصنيف')}
+  const base={type:M.type,date:$('#e_d').value,cat:c,note:$('#e_n').value.trim()},gid=uid();
+  const recs=sel.map(id=>({p:S.projects.find(x=>x.id===id),r:{...base,amount:Math.round(toNum(spInp(id).value)*100)/100}}));
+  const d=[];recs.forEach(({r})=>dupAll(r).forEach(x=>{if(!d.some(y=>y.id===x.id))d.push(x)}));
+  const lines=recs.map(({p,r})=>`${p.name}: ${fmt(r.amount)}`).join(' ، ');
+  withDup(d,'يوجد قيد مشابه مسجّل مسبقاً',d.map(dupCard),()=>ask(`إضافة ${base.type==='in'?'دخل':'مصروف'} بمبلغ ${fmt(tc/100)}${c?' — '+c:''} موزّع على ${recs.length} مشاريع: ${lines}؟`,'إضافة',()=>{
+   recs.forEach(({p,r})=>{if(c&&!p.cats.includes(c))p.cats.push(c);p.items.push({id:uid(),...r,split:gid,by:me.name,at:Date.now()})});
+   save();closeM();render();toast('تم الحفظ في '+recs.length+' مشاريع')}));
+ },
  close:closeM,
  xexp:()=>exportPage(),
  xall:()=>exportAll(),
@@ -981,12 +1039,13 @@ document.addEventListener('submit',e=>{
 });
 document.addEventListener('input',e=>{const t=e.target;if(t.dataset.f&&view.name==='ledger'){F[view.arg][t.dataset.f]=t.value;LIM[view.arg]=100;paint(view.arg)}});
 document.addEventListener('change',e=>{const t=e.target;
+ if(t.classList.contains('spk'))spCalc();
  if(t.id==='e_c'){$('#e_cnw').hidden=t.value!=='__new';if(t.value==='__new')$('#e_cn').focus()}
  if(t.dataset.ci!==undefined){const L=getL(M.k),i=+t.dataset.ci,old=L.cats[i],v=t.value.trim();
   if(!v||v===old){t.value=old;return}if(L.cats.includes(v)){t.value=old;return toast('التصنيف موجود')}
   ask2(`تغيير اسم التصنيف من "${old}" إلى "${v}"؟ بيتعدل في كل الحركات.`,'تعديل',()=>{L.cats[i]=v;L.items.forEach(x=>{if(x.cat===old)x.cat=v});save();toast('تم تعديل التصنيف')},()=>{t.value=old})}
 });
-document.addEventListener('input',e=>{if(e.target.id==='pv')peq();if(e.target.id==='s_q'||e.target.id==='s_p')sPrev();if(e.target.dataset.fa&&view.name==='assets'){FA[e.target.dataset.fa]=e.target.value;paintA()}});
+document.addEventListener('input',e=>{if(e.target.id==='sp_t')spCalc();if(e.target.dataset.sp){M.man[e.target.dataset.sp]=1;spCalc()}if(e.target.id==='pv')peq();if(e.target.id==='s_q'||e.target.id==='s_p')sPrev();if(e.target.dataset.fa&&view.name==='assets'){FA[e.target.dataset.fa]=e.target.value;paintA()}});
 $('#pf').addEventListener('change',e=>{
  const file=e.target.files[0],k=M.fk,p=curP();if(!file||!p)return;
  if(!/pdf$/i.test(file.type)&&!/\.pdf$/i.test(file.name))return toast('الملف لازم يكون PDF');
