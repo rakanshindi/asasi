@@ -474,6 +474,39 @@ function payAccModal(){
  <div class="mact"><button class="btn" data-act="closecats">تم</button></div>`);
 }
 
+/* التصنيفات المتشابهة: نفس الاسم مع اختلاف الهمزات أو ة/ه أو ى/ي أو المسافات */
+const catN=c=>String(c||'').replace(/[\u064B-\u0652\u0640]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/ؤ/g,'و').replace(/ئ/g,'ي').replace(/\s+/g,' ').trim().toLowerCase();
+const catLists=()=>[...LEDK.map(k=>S.ledgers[k]),...S.projects,S.assets].filter(Boolean);
+/* يرجع الاسم الموجود إذا فيه تصنيف مشابه: أول الصفحة نفسها، بعدين باقي الموقع */
+function canonCat(c,L){
+ c=String(c||'').replace(/\s+/g,' ').trim();if(!c)return c;
+ if(L&&L.cats.includes(c))return c;const n=catN(c);
+ const f=L&&L.cats.find(x=>catN(x)===n);if(f)return f;
+ for(const l of catLists()){const g=l.cats.find(x=>catN(x)===n);if(g)return g}
+ return c;
+}
+function catGroups(){
+ const m={},cnt={};
+ const add=(c,isItem)=>{if(!c)return;const n=catN(c);(m[n]||(m[n]=new Set())).add(c);if(isItem)cnt[c]=(cnt[c]||0)+1};
+ catLists().forEach(l=>{l.cats.forEach(c=>add(c));l.items.forEach(x=>add(x.cat,1))});
+ return Object.values(m).filter(g=>g.size>1).map(g=>[...g].map(c=>({c,n:cnt[c]||0})).sort((a,b)=>b.n-a.n||a.c.length-b.c.length));
+}
+function mergeCats(names,keep){
+ const set=new Set(names);
+ catLists().forEach(l=>{l.items.forEach(x=>{if(set.has(x.cat))x.cat=keep});
+  if(l.cats.some(c=>set.has(c))){const o=[];l.cats.forEach(c=>{const v=set.has(c)?keep:c;if(!o.includes(v))o.push(v)});l.cats=o}});
+ Object.values(F).forEach(f=>{if(f&&set.has(f.cat))f.cat=keep});if(set.has(FA.cat))FA.cat=keep;
+}
+function mergeModal(){
+ const gs=catGroups();M={k:M.k,mg:gs};
+ modal(`<h3>دمج التصنيفات المتشابهة</h3>
+ <p class="rd" style="font-size:13px;margin-top:-6px">على مستوى الموقع كامل. اختر الاسم اللي يبقى في كل مجموعة، وكل الحركات تنتقل له.</p>
+ ${gs.length?gs.map((g,gi)=>`<div class="panel" style="padding:10px 12px;margin-bottom:10px">${g.map((x,i)=>`<label style="display:flex;gap:8px;align-items:center;padding:4px 0;font-weight:400"><input type="radio" name="mg${gi}" value="${i}" ${i===0?'checked':''} style="width:auto;min-height:0"><span><b>${esc(x.c)}</b> <span class="rd">(${x.n} حركة)</span></span></label>`).join('')}<div style="text-align:end"><button class="btn sm pri" data-act="mgone" data-g="${gi}">دمج</button></div></div>`).join('')
+ :'<div class="empty" style="border:0">✓ ما فيه تصنيفات متشابهة.</div>'}
+ <div class="mact">${gs.length>1?'<button class="btn pri" data-act="mgall">دمج الكل</button>':''}<button class="btn" data-act="mgback">رجوع</button></div>`);
+}
+const mgPick=gi=>{const g=M.mg[gi],r=document.querySelector(`input[name="mg${gi}"]:checked`);return {names:g.map(x=>x.c),keep:g[r?+r.value:0].c}};
+
 function catsModal(k){
  const L=getL(k);M={k};
  const cnt=c=>L.items.filter(x=>x.cat===c).length;
@@ -481,6 +514,7 @@ function catsModal(k){
  <div id="catl">${L.cats.length?L.cats.map((c,i)=>`<div class="catrow"><input value="${esc(c)}" data-ci="${i}" aria-label="اسم التصنيف"><small>${cnt(c)} حركة</small>${isAdmin()?`<button class="icon-b" data-act="catdel" data-i="${i}" aria-label="حذف">${ICON.del}</button>`:''}</div>`).join(''):'<p class="rd">ما فيه تصنيفات. أضف تصنيف أو استورد ملف إكسل.</p>'}</div>
  <div class="catrow" style="margin-top:12px"><input id="catnew" placeholder="تصنيف جديد"><button class="btn sm pri" data-act="catadd">إضافة</button></div>
  <p class="rd" style="font-size:13px">لتعديل الاسم: غيّره في المربع ويتعدل في كل الحركات.</p>
+ ${isAdmin()?(()=>{const n=catGroups().length;return `<button class="btn ${n?'gold':'ghost'}" data-act="merge" style="width:100%;margin-top:4px">دمج المتشابه${n?` (${n} مجموعة)`:''}</button>`})():''}
  <div class="mact"><button class="btn" data-act="closecats">تم</button></div>`);
 }
 
@@ -920,6 +954,7 @@ const A={
   if(!(a>0))return toast('اكتب المبلغ');
   let c=$('#e_c').value;
   if(c==='__new'){c=$('#e_cn').value.trim();if(!c)return toast('اكتب اسم التصنيف')}
+  c=canonCat(c,L);
   const pay=M.type==='out'&&$('#e_p')?$('#e_p').value:'';
   const rec={type:M.type,amount:Math.round(a*100)/100,date:$('#e_d').value,cat:c,note:$('#e_n').value.trim(),pay};
   const isNewCat=c&&!L.cats.includes(c),id=M.id,old=id&&L.items.find(x=>x.id===id);
@@ -946,6 +981,7 @@ const A={
   if(sel.some(id=>!(toNum(spInp(id).value)>0)))return toast('كل مشروع مختار لازم يكون نصيبه أكبر من صفر');
   let c=$('#e_c').value;
   if(c==='__new'){c=$('#e_cn').value.trim();if(!c)return toast('اكتب اسم التصنيف')}
+  c=canonCat(c,null);
   const pay=M.type==='out'?$('#e_p').value:'',base={type:M.type,date:$('#e_d').value,cat:c,note:$('#e_n').value.trim(),pay},gid=uid();
   const recs=sel.map(id=>({p:S.projects.find(x=>x.id===id),r:{...base,amount:Math.round(toNum(spInp(id).value)*100)/100}}));
   const d=[];recs.forEach(({r})=>dupAll(r).forEach(x=>{if(!d.some(y=>y.id===x.id))d.push(x)}));
@@ -964,8 +1000,14 @@ const A={
  pickcat:d=>{const f=F[view.arg];f.cat=f.cat===d.c?'':d.c;$('#fcat').value=f.cat;paint(view.arg)},
  exp:d=>{if(+d.n>shown(d.x))EXP[d.x]=shown(d.x)+5;else delete EXP[d.x];if(d.x==='py')payModal();else if(d.x.startsWith('l'))paint(view.arg);else if(d.x==='al'||d.x==='ac')paintA();else render()},
  cats:()=>catsModal(view.arg),
+ merge:()=>{if(isAdmin())mergeModal()},
+ mgback:()=>catsModal(M.k),
+ mgone:d=>{const {names,keep}=mgPick(+d.g),o=names.filter(c=>c!==keep);
+  ask2(`دمج ${o.map(c=>'"'+c+'"').join(' و ')} تحت "${keep}" في كل الموقع؟`,'دمج',()=>{mergeCats(names,keep);save();mergeModal();toast('تم الدمج')})},
+ mgall:()=>{const ps=M.mg.map((g,i)=>mgPick(i));
+  ask2(`دمج ${ps.length} مجموعات تصنيفات متشابهة في كل الموقع؟`,'دمج الكل',()=>{ps.forEach(x=>mergeCats(x.names,x.keep));save();mergeModal();toast('تم دمج الكل')})},
  closecats:()=>{closeM();render()},
- catadd:()=>{const k=M.k,L=getL(k),v=$('#catnew').value.trim();if(!v)return;if(L.cats.includes(v))return toast('التصنيف موجود');
+ catadd:()=>{const k=M.k,L=getL(k),v=canonCat($('#catnew').value,L);if(!v)return;if(L.cats.includes(v))return toast(`التصنيف موجود باسم "${v}"`);
   ask(`إضافة تصنيف "${v}"؟`,'إضافة',()=>{L.cats.push(v);save();catsModal(k);toast('تمت الإضافة')})},
  catdel:d=>{const k=M.k,L=getL(k),c=L.cats[+d.i],n=L.items.filter(x=>x.cat===c).length;
   ask2(n?`حذف تصنيف "${c}"؟ (${n} حركة بتصير بدون تصنيف)`:`حذف تصنيف "${c}"؟`,'حذف',()=>{L.cats.splice(+d.i,1);L.items.forEach(x=>{if(x.cat===c)x.cat=''});save();catsModal(k)})},
@@ -1025,6 +1067,7 @@ const A={
  asave:()=>{const A=S.assets,n=$('#a_n').value.trim(),v=toNum($('#a_v').value),cn=toNum($('#a_c').value),id=M.aid;
   if(!n)return toast('اكتب اسم الأصل');if(!(v>0))return toast('اكتب القيمة');if(!(cn>0))return toast('اكتب العدد');
   let c=$('#e_c').value;if(c==='__new'){c=$('#e_cn').value.trim();if(!c)return toast('اكتب اسم التصنيف')}
+  c=canonCat(c,A);
   const rec={name:n,pdate:$('#a_d').value,value:Math.round(v*100)/100,count:cn,cat:c,note:$('#a_no').value.trim()};
   const d=dupA(rec,id);
   withDup(d,'يوجد أصل مشابه مسجّل مسبقاً',d.map(dupACard),()=>conf(!!id,`${id?'حفظ تعديل':'إضافة'} "${n}" بقيمة ${fmt(rec.value)} وعدد ${fmt(cn)}؟`,id?'حفظ التعديل':'إضافة',()=>{
@@ -1101,6 +1144,7 @@ document.addEventListener('change',e=>{const t=e.target;
   ask2(`تغيير اسم الحساب من "${old}" إلى "${v}"؟ بيتعدل في كل الحركات.`,'تعديل',()=>{S.payAcc[i]=v;allEntries().forEach(x=>{if(x.pay===old)x.pay=v});save();toast('تم تعديل الحساب')},()=>{t.value=old})}
  if(t.dataset.ci!==undefined){const L=getL(M.k),i=+t.dataset.ci,old=L.cats[i],v=t.value.trim();
   if(!v||v===old){t.value=old;return}if(L.cats.includes(v)){t.value=old;return toast('التصنيف موجود')}
+  {const sm=L.cats.find((x,j)=>j!==i&&catN(x)===catN(v));if(sm){t.value=old;return toast(`فيه تصنيف مشابه "${sm}"، استخدم دمج المتشابه`)}}
   ask2(`تغيير اسم التصنيف من "${old}" إلى "${v}"؟ بيتعدل في كل الحركات.`,'تعديل',()=>{L.cats[i]=v;L.items.forEach(x=>{if(x.cat===old)x.cat=v});save();toast('تم تعديل التصنيف')},()=>{t.value=old})}
 });
 document.addEventListener('input',e=>{if(e.target.id==='sp_t')spCalc();if(e.target.dataset.sp){M.man[e.target.dataset.sp]=1;spCalc()}if(e.target.id==='pv')peq();if(e.target.id==='s_q'||e.target.id==='s_p')sPrev();if(e.target.dataset.fa&&view.name==='assets'){FA[e.target.dataset.fa]=e.target.value;paintA()}});
@@ -1118,6 +1162,7 @@ $('#xf').addEventListener('change',async e=>{
  let res;try{res=readXL(await file.arrayBuffer())}catch(err){return toast('تعذر قراءة الملف')}
  if(res.err)return modal(`<h3>ما قدرت أقرأ الملف</h3><p>${esc(res.err)}</p><div class="mact"><button class="btn" data-act="close">حسناً</button></div>`);
  const L=getL(M.k),rows=res.rows;if(!rows.length)return toast('ما فيه مبالغ في الملف');
+ {const seen={};rows.forEach(r=>{if(!r.cat)return;const n=catN(r.cat);r.cat=seen[n]||(seen[n]=canonCat(r.cat,L))})}
  const newCats=[...new Set(rows.map(r=>r.cat).filter(c=>c&&!L.cats.includes(c)))];
  const t=sums(rows);M.rows=rows;M.newCats=newCats;
  const dupIdx=[];rows.forEach((r,i)=>{if(dupAll(r).length||rows.slice(0,i).some(q=>q.date===r.date&&q.type===r.type&&q.amount===r.amount))dupIdx.push(i)});M.dupIdx=dupIdx;
