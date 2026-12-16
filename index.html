@@ -969,12 +969,13 @@ function listen(){
  if(isAdmin())on(C('entries'),'E');else ['personal','office','contracting','projects'].filter(s=>can(s)).forEach(s=>on(C('entries').where('sec','==',s),'E'));
  if(can('projects'))on(C('projects'),'P');
  if(can('assets')){on(C('assets'),'A');on(C('sales'),'SL')}
- UNSUB.push(C('meta').doc('cats').onSnapshot(d=>{RAW.META.cats=d.exists?d.data():{};schedule()},()=>schedule()));
+ UNSUB.push(C('meta').doc('cats').onSnapshot(d=>{if(!d.exists&&d.metadata.fromCache)return;RAW.META.cats=d.exists?d.data():{};RAW.META.ok=true;schedule()},()=>schedule()));
  setTimeout(()=>{if(booting){booting=false;schedule()}},4000);
 }
 function schedule(){clearTimeout(rbT);rbT=setTimeout(()=>{rebuild();booting=false;if($('#ov')||$('#ov2'))dirty=true;else render()},60)}
 function rebuild(){
  const by=(a,b)=>(a.at||0)-(b.at||0)||String(a.id).localeCompare(String(b.id));
+ S.catsOk=!!RAW.META.ok; // التصنيفات وصلت فعلاً من السحابة
  const cats=RAW.META.cats||{},E=Object.values(RAW.E).sort(by);
  const strip=({sec,pid,...x})=>x;
  S.users=Object.values(RAW.U).map(u=>({...u}));
@@ -994,11 +995,13 @@ function toDocs(){
  ['personal','office','contracting'].forEach(k=>S.ledgers[k].items.forEach(x=>put('entries/'+x.id,{...x,sec:k})));
  S.projects.forEach(p=>{const {items,...pp}=p;put('projects/'+p.id,{...pp,at:pp.at||0});items.forEach(x=>put('entries/'+x.id,{...x,sec:'projects',pid:p.id}))});
  S.assets.items.forEach(x=>put('assets/'+x.id,x));S.assets.sales.forEach(x=>put('sales/'+x.id,x));
- if(isAdmin()||RAW.META.cats)put('meta/cats',{personal:S.ledgers.personal.cats,office:S.ledgers.office.cats,contracting:S.ledgers.contracting.cats,assets:S.assets.cats,payacc:S.payAcc,grp:{personal:S.ledgers.personal.grp||{},office:S.ledgers.office.grp||{},contracting:S.ledgers.contracting.grp||{},assets:S.assets.grp||{},projects:S.projGrp||{}}});
+ if(S.catsOk)put('meta/cats',{personal:S.ledgers.personal.cats,office:S.ledgers.office.cats,contracting:S.ledgers.contracting.cats,assets:S.assets.cats,payacc:S.payAcc,grp:{personal:S.ledgers.personal.grp||{},office:S.ledgers.office.grp||{},contracting:S.ledgers.contracting.grp||{},assets:S.assets.grp||{},projects:S.projGrp||{}}});
  return m;
 }
 async function cloudSave(){
  const now=toDocs(),ops=[];
+ // قبل ما توصل قائمة التصنيفات ما نكتب عليها، عشان ما تنمسح
+ if(!S.catsOk&&([S.ledgers.personal,S.ledgers.office,S.ledgers.contracting,S.assets].some(l=>l.cats.length)||S.payAcc.length||Object.keys(S.projGrp||{}).length))setTimeout(()=>toast('قائمة التصنيفات ما وصلت من السحابة بعد، فالتصنيف الجديد ما انحفظ في القائمة. تأكد من النت وجرب بعد شوي'),50);
  now.forEach((v,p)=>{if(LAST.get(p)!==v)ops.push(['set',p,JSON.parse(v)])});
  LAST.forEach((v,p)=>{if(!now.has(p))ops.push(['del',p])});
  LAST=now;if(!ops.length)return;
