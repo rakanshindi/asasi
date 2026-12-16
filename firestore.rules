@@ -41,6 +41,13 @@ service cloud.firestore {
       allow read, create, update: if can('assets');
       allow delete: if admin();
     }
+    // النسخ الاحتياطية اليومية: للمدير فقط، وبدون حذف
+    match /backups/{id} {
+      allow read, create, update: if admin();
+      match /parts/{n} {
+        allow read, create, update: if admin();
+      }
+    }
     match /meta/{id} {
       allow read, write: if active();
     }

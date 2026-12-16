@@ -960,6 +960,7 @@ async function onAuth(u){
   const d=snap.data();
   if(d.status!=='active'){lmsg=['err','حسابك بانتظار اعتماد المدير'];ltab='in';await auth.signOut();return}
   me={id:u.uid,...d};listen();
+  clearTimeout(bkT);if(isAdmin())bkT=setTimeout(()=>dailyBackup(u.uid),5000);
  }catch(e){console.error(e);lmsg=['err','تعذر تحميل الحساب: '+(e.code||e.message)];await auth.signOut()}
 }
 function listen(){
@@ -971,6 +972,23 @@ function listen(){
  if(can('assets')){on(C('assets'),'A');on(C('sales'),'SL')}
  UNSUB.push(C('meta').doc('cats').onSnapshot(d=>{if(!d.exists&&d.metadata.fromCache)return;RAW.META.cats=d.exists?d.data():{};RAW.META.ok=true;schedule()},()=>schedule()));
  setTimeout(()=>{if(booting){booting=false;schedule()}},4000);
+}
+/* نسخة احتياطية تلقائية: أول ما يفتح المدير الموقع كل يوم (backups/day_01 إلى day_31)، من السيرفر مباشرة وبدون ملفات العقود */
+let bkT=null;
+async function dailyBackup(uid){
+ const ok=()=>me&&me.id===uid&&isAdmin();
+ try{
+  if(!ok())return;
+  const day=today(),ref=db.collection('backups').doc('day_'+day.slice(8)),h=await ref.get({source:'server'});
+  if(h.exists&&h.data().day===day)return;
+  const rows=[],counts={};
+  for(const c of ['entries','projects','assets','sales','meta','users']){const q=await db.collection(c).get({source:'server'});counts[c]=q.size;q.forEach(d=>rows.push(JSON.stringify([c,d.id,d.data()])))}
+  if(!ok()||!(counts.entries+counts.projects+counts.assets))return; // فاضي: ما نكتب فوق نسخة قديمة
+  const te=new TextEncoder(),parts=[[]];let z=0;
+  rows.forEach(x=>{const n=te.encode(x).length+1;if(z+n>700000&&z){parts.push([]);z=0}parts[parts.length-1].push(x);z+=n});
+  const b=db.batch();parts.forEach((p,i)=>b.set(ref.collection('parts').doc(String(i)),{day,json:'['+p.join(',')+']'}));
+  b.set(ref,{day,at:Date.now(),parts:parts.length,counts});await b.commit();
+ }catch(e){console.warn('backup',e);if(ok()&&e.code!=='permission-denied'){clearTimeout(bkT);bkT=setTimeout(()=>dailyBackup(uid),10*60000)}}
 }
 function schedule(){clearTimeout(rbT);rbT=setTimeout(()=>{rebuild();booting=false;if($('#ov')||$('#ov2'))dirty=true;else render()},60)}
 function rebuild(){
