@@ -41,6 +41,10 @@ service cloud.firestore {
       allow read, create, update: if can('assets');
       allow delete: if admin();
     }
+    // الرواتب والخصومات: للمدير فقط
+    match /payroll/{id} {
+      allow read, write: if admin();
+    }
     // النسخ الاحتياطية اليومية: للمدير فقط، وبدون حذف
     match /backups/{id} {
       allow read, create, update: if admin();
