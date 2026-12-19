@@ -338,6 +338,9 @@ if(!S.assets)S.assets={cats:[],items:[]};
 if(!S.assets.sales)S.assets.sales=[];
 if(!S.payAcc)S.payAcc=[];
 if(!S.projGrp)S.projGrp={};
+/* ===== تصنيفات المشاريع موحدة: قائمة وحدة مشتركة بين كل المشاريع ===== */
+function linkPC(extra){const u=[],add=c=>{if(c&&!u.includes(c))u.push(c)};(extra||[]).forEach(add);(S.projects||[]).forEach(p=>(p.cats||[]).forEach(add));if(!S.projects||!S.projects.length)(S.projCats||[]).forEach(add);S.projCats=u;(S.projects||[]).forEach(p=>p.cats=u);return u}
+linkPC([...(S.projCats||[]),...Object.keys(S.projGrp||{})]);
 if(!S.payroll)S.payroll={emps:[],advs:[],slips:[],reps:[]};
 if(!S.payroll.reps)S.payroll.reps=[];
 S.prOk=!CLOUD;S.prErr='';
@@ -715,11 +718,11 @@ function catsModal(k){
  const grp=(key,title,n,body,open)=>`<div class="catgrp${open?' open':''}"><div class="cath" data-act="cattog" data-p="${esc(key)}"><span class="arr">◂</span><span class="catt">${title}</span><span class="rd">(${n})</span></div><div class="catb">${body}</div></div>`;
  let html='';
  if(L.cats.length||pars.length){
-  html+=pars.map(p=>{const ks=(kids[p]||[]).sort(ab);return grp(p,esc(p),ks.length,(idx.has(p)?row(p):'')+(ks.length?ks.map(c=>row(c,1)).join(''):'<p class="rd" style="margin:4px 0 8px;font-size:13px">ما تحته فروع.</p>'),op.has(p))}).join('');
+  html+=pars.map(p=>{const ks=(kids[p]||[]).sort(ab),isP=k.startsWith('p:'),pc=idx.has(p)?cnt(p):0;return grp(p,esc(p)+(isP&&pc?` <small class="rd" style="font-weight:400">· ${pc} حركة على الرئيسي</small>`:''),ks.length,(idx.has(p)&&!isP?row(p):'')+(ks.length?ks.map(c=>row(c,1)).join(''):'<p class="rd" style="margin:4px 0 8px;font-size:13px">ما تحته فروع.</p>'),op.has(p))}).join('');
   if(solo.length)html+=grp('__solo','<span class="rd">بدون تصنيف رئيسي</span>',solo.length,solo.map(c=>row(c)).join(''),op.has('__solo')||!pars.length);
  }
  modal(`<h3>تصنيفات ${esc(titleOf(k))}</h3>
- ${k.startsWith('p:')?'<p class="rd" style="font-size:13px;margin-top:-6px">التصنيفات الرئيسية مشتركة بين كل المشاريع.</p>':''}
+ ${k.startsWith('p:')?'<p class="rd" style="font-size:13px;margin-top:-6px">التصنيفات موحدة لكل المشاريع: الإضافة والتعديل والحذف تطبق على الكل. العدد جنب كل تصنيف لهذا المشروع بس.</p>':''}
  ${pars.length?`<button class="btn sm ghost" data-act="catall" style="width:100%;margin-bottom:8px">فتح الكل / قفل الكل</button>`:''}
  <div id="catl">${html?html:'<p class="rd">ما فيه تصنيفات. أضف تصنيف أو استورد ملف إكسل.</p>'}</div>
  <div class="catrow" style="margin-top:12px"><input id="catnew" placeholder="تصنيف جديد"><button class="btn sm pri" data-act="catadd">إضافة</button></div>
@@ -1362,6 +1365,7 @@ function rebuild(){
  S.ledgers.contracting={grp:{...(G.contracting||{})},cats:[...(cats.contracting||[])],items:E.filter(x=>x.sec==='contracting').map(strip)};
  S.projects=Object.values(RAW.P).sort((a,b)=>(a.at||0)-(b.at||0)).map(p=>({...p,cats:[...(p.cats||[])],contract:p.contract||{value:0,payments:[]},files:p.files||{},items:E.filter(x=>x.sec==='projects'&&x.pid===p.id).map(strip)}));
  S.payAcc=[...(cats.payacc||[])];
+ linkPC([...(cats.projects||[]),...Object.keys(S.projGrp)]);
  S.assets={grp:{...(G.assets||{})},cats:[...(cats.assets||[])],items:Object.values(RAW.A).sort(by).map(x=>({...x})),sales:Object.values(RAW.SL).sort(by).map(x=>({...x}))};
  const PY=Object.values(RAW.PY).sort(by),pk=k=>PY.filter(x=>x.k===k).map(({k:_,...x})=>clean(x));S.payroll={emps:pk('emp'),advs:pk('adv'),slips:pk('slip'),reps:pk('rep')};S.prOk=!!RAW.META.py;S.prErr=RAW.META.pyErr||'';
  const mu=RAW.U[me?.id];if(me&&mu){if(mu.status!=='active'){auth.signOut();return}Object.assign(me,mu)}
@@ -1369,12 +1373,13 @@ function rebuild(){
 }
 function toDocs(){
  const m=new Map(),put=(p,o)=>{const {id,...rest}=o;m.set(p,JSON.stringify(clean(rest)))};
+ linkPC();
  S.users.forEach(u=>{const {pass,username,...x}=u;put('users/'+u.id,x)});
  ['personal','office','contracting'].forEach(k=>S.ledgers[k].items.forEach(x=>put('entries/'+x.id,{...x,sec:k})));
  S.projects.forEach(p=>{const {items,...pp}=p;put('projects/'+p.id,{...pp,at:pp.at||0});items.forEach(x=>put('entries/'+x.id,{...x,sec:'projects',pid:p.id}))});
  S.assets.items.forEach(x=>put('assets/'+x.id,x));S.assets.sales.forEach(x=>put('sales/'+x.id,x));
  [['emp','emps'],['adv','advs'],['slip','slips'],['rep','reps']].forEach(([k,l])=>S.payroll[l].forEach(x=>put('payroll/'+x.id,{...x,k})));
- if(S.catsOk)put('meta/cats',{personal:S.ledgers.personal.cats,office:S.ledgers.office.cats,contracting:S.ledgers.contracting.cats,assets:S.assets.cats,payacc:S.payAcc,grp:{personal:S.ledgers.personal.grp||{},office:S.ledgers.office.grp||{},contracting:S.ledgers.contracting.grp||{},assets:S.assets.grp||{},projects:S.projGrp||{}}});
+ if(S.catsOk)put('meta/cats',{personal:S.ledgers.personal.cats,office:S.ledgers.office.cats,contracting:S.ledgers.contracting.cats,assets:S.assets.cats,payacc:S.payAcc,projects:S.projCats||[],grp:{personal:S.ledgers.personal.grp||{},office:S.ledgers.office.grp||{},contracting:S.ledgers.contracting.grp||{},assets:S.assets.grp||{},projects:S.projGrp||{}}});
  return m;
 }
 async function cloudSave(){
@@ -1485,8 +1490,8 @@ const A={
  catall:()=>{const gs=[...document.querySelectorAll('#catl .catgrp')],open=gs.some(g=>!g.classList.contains('open')),st=CATOPEN[M.k];gs.forEach(g=>{g.classList.toggle('open',open);const p=g.firstElementChild.dataset.p;if(st){open?st.add(p):st.delete(p)}})},
  catadd:()=>{const k=M.k,L=getL(k),v=canonCat($('#catnew').value,L);if(!v)return;if(L.cats.includes(v))return toast(`التصنيف موجود باسم "${v}"`);
   ask(`إضافة تصنيف "${v}"؟`,'إضافة',()=>{L.cats.push(v);save();catsModal(k);toast('تمت الإضافة')})},
- catdel:d=>{const k=M.k,L=getL(k),c=L.cats[+d.i],n=L.items.filter(x=>x.cat===c).length;
-  ask2(n?`حذف تصنيف "${c}"؟ (${n} حركة بتصير بدون تصنيف)`:`حذف تصنيف "${c}"؟`,'حذف',()=>{L.cats.splice(+d.i,1);L.items.forEach(x=>{if(x.cat===c)x.cat=''});if(!k.startsWith('p:')){const G=grpOf(k);delete G[c];Object.keys(G).forEach(a=>{if(G[a]===c)delete G[a]})}save();catsModal(k)})},
+ catdel:d=>{const k=M.k,L=getL(k),c=L.cats[+d.i],isP=k.startsWith('p:'),Ls=isP?S.projects:[L],n=Ls.reduce((a,l)=>a+l.items.filter(x=>x.cat===c).length,0);
+  ask2(isP?(n?`حذف تصنيف "${c}" من كل المشاريع؟ (${n} حركة في كل المشاريع بتصير بدون تصنيف)`:`حذف تصنيف "${c}" من كل المشاريع؟`):(n?`حذف تصنيف "${c}"؟ (${n} حركة بتصير بدون تصنيف)`:`حذف تصنيف "${c}"؟`),'حذف',()=>{const j=L.cats.indexOf(c);if(j>=0)L.cats.splice(j,1);Ls.forEach(l=>l.items.forEach(x=>{if(x.cat===c)x.cat=''}));{const G=grpOf(k);delete G[c];Object.keys(G).forEach(a=>{if(G[a]===c)delete G[a]})}save();catsModal(k)})},
  import:()=>{if(!window.XLSX)return toast('مكتبة الإكسل ما تحملت، تأكد من الإنترنت');M={k:view.arg};$('#xf').value='';$('#xf').click()},
  impok:()=>{const L=getL(M.k),keep=new Set([...document.querySelectorAll('.dupk:checked')].map(e=>+e.value)),rows=M.rows.filter((r,i)=>!M.dupIdx.includes(i)||keep.has(i));if(!rows.length)return toast('ما فيه حركات للاستيراد');const nc=M.newCats.filter(c=>rows.some(r=>r.cat===c));ask2(`استيراد ${rows.length} حركة إلى ${titleOf(M.k)}؟`,'استيراد',()=>{nc.forEach(c=>{if(!L.cats.includes(c))L.cats.push(c)});rows.forEach(r=>L.items.push({id:uid(),...r,by:me.name,at:Date.now()}));save();closeM();render();toast('تم استيراد '+rows.length+' حركة')})},
  newproj:()=>projModal(),
@@ -1503,7 +1508,7 @@ const A={
  psave:()=>{const n=$('#p_n').value.trim(),pid=M.pid;if(!n)return toast('اكتب اسم المشروع');
   conf(!!pid,pid?`تغيير اسم المشروع إلى "${n}"؟`:`إضافة مشروع جديد باسم "${n}"؟`,pid?'حفظ':'إضافة',()=>{
    if(pid){S.projects.find(x=>x.id===pid).name=n;save();closeM();render()}
-   else{const p={id:uid(),name:n,created:today(),at:Date.now(),cats:[],items:[]};S.projects.push(p);save();closeM();go('ledger','p:'+p.id)}
+   else{const p={id:uid(),name:n,created:today(),at:Date.now(),cats:S.projCats||(S.projCats=[]),items:[]};S.projects.push(p);save();closeM();go('ledger','p:'+p.id)}
    toast('تم الحفظ')})},
  pay:()=>{PE=null;PM='amt';PO=null;PA=false;payModal()},
  popen:(d,t)=>{if(!PH())return;const on=PO!==d.id;PO=on?d.id:null;document.querySelectorAll('.pay.op').forEach(x=>x.classList.remove('op'));if(on){t.classList.add('op');t.scrollIntoView({block:'nearest'})}},
@@ -1626,7 +1631,7 @@ document.addEventListener('change',e=>{const t=e.target;
  if(t.dataset.ci!==undefined){const L=getL(M.k),i=+t.dataset.ci,old=L.cats[i],v=t.value.trim();
   if(!v||v===old){t.value=old;return}if(L.cats.includes(v)){t.value=old;return toast('التصنيف موجود')}
   {const sm=L.cats.find((x,j)=>j!==i&&catN(x)===catN(v));if(sm){t.value=old;return toast(`فيه تصنيف مشابه "${sm}"، استخدم دمج المتشابه`)}}
-  ask2(`تغيير اسم التصنيف من "${old}" إلى "${v}"؟ بيتعدل في كل الحركات.`,'تعديل',()=>{L.cats[i]=v;L.items.forEach(x=>{if(x.cat===old)x.cat=v});{const G=grpOf(M.k),isP=M.k.startsWith('p:');if(G[old]){G[v]=G[old];if(!isP)delete G[old]}Object.keys(G).forEach(a=>{if(G[a]===old)G[a]=v})}save();catsModal(M.k);toast('تم تعديل التصنيف')},()=>{t.value=old})}
+  ask2(`تغيير اسم التصنيف من "${old}" إلى "${v}"؟ بيتعدل في كل الحركات${M.k.startsWith('p:')?' وفي كل المشاريع':''}.`,'تعديل',()=>{L.cats[i]=v;(M.k.startsWith('p:')?S.projects:[L]).forEach(l=>l.items.forEach(x=>{if(x.cat===old)x.cat=v}));{const G=grpOf(M.k);if(G[old]){G[v]=G[old];delete G[old]}Object.keys(G).forEach(a=>{if(G[a]===old)G[a]=v})}save();catsModal(M.k);toast('تم تعديل التصنيف')},()=>{t.value=old})}
 });
 document.addEventListener('input',e=>{if(e.target.id==='sp_t')spCalc();if(e.target.dataset.sp){M.man[e.target.dataset.sp]=1;spCalc()}if(e.target.id==='pv')peq();if(e.target.id==='s_q'||e.target.id==='s_p')sPrev();if(e.target.dataset.fa&&view.name==='assets'){FA[e.target.dataset.fa]=e.target.value;paintA()}});
 $('#pf').addEventListener('change',e=>{
