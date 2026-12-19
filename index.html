@@ -161,7 +161,7 @@ form label input,.fld input,.fld select,.fld textarea{margin-top:4px;color:var(-
 .cath{display:flex;gap:8px;align-items:center;padding:10px 12px;cursor:pointer;font-weight:800;user-select:none}.cath .catt{flex:1;min-width:0}
 .cath .arr{display:inline-block;transition:transform .15s;color:var(--mute)}.catgrp.open .cath .arr{transform:rotate(-90deg)}
 .catb{display:none;padding:0 8px 4px;border-top:1px solid var(--line)}.catgrp.open .catb{display:block;padding-top:8px}
-.catrow.kid{padding-inline-start:14px}
+.catrow.kid{padding-inline-start:14px}.catrow input.catro{color:var(--mute);background:transparent}
 .dups{display:grid;gap:8px;max-height:45vh;overflow:auto}
 .dupc{background:var(--outBg);border-radius:10px;padding:10px 12px;font-size:14px;display:grid;gap:3px}
 .spl{display:grid;gap:6px;max-height:280px;overflow:auto;margin:4px 0 10px}.spr{display:flex;align-items:center;gap:8px;background:var(--card2);border-radius:10px;padding:6px 10px}.spr label{flex:1;display:flex;align-items:center;gap:8px;font-weight:700;cursor:pointer;min-width:0}.spr label span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.spr input[type=checkbox]{width:20px;height:20px;min-height:0;margin:0;flex:none}.spr .sa{width:110px;min-height:40px;text-align:center;flex:none}.spr .sa:disabled{opacity:.35}.spt{background:var(--card2);border-radius:10px;padding:10px 12px;font-weight:700;display:grid;gap:3px;margin-bottom:8px}
@@ -707,20 +707,21 @@ function catsModal(k){
  const G=grpOf(k),ps=parSet(k),op=CATOPEN[k]||(CATOPEN[k]=new Set()),ab=(a,b)=>a.localeCompare(b,'ar');
  const cnt=c=>L.items.filter(x=>x.cat===c).length;
  const idx=new Map(L.cats.map((c,i)=>[c,i]));
- const row=(c,kid)=>{const i=idx.get(c);return `<div class="catrow${kid?' kid':''}"><input value="${esc(c)}" data-ci="${i}" aria-label="اسم التصنيف">${parSel(k,c)}<small>${cnt(c)} حركة</small>${isAdmin()?`<button class="icon-b" data-act="catdel" data-i="${i}" aria-label="حذف">${ICON.del}</button>`:''}</div>`};
- const kids={};L.cats.forEach(c=>{if(!ps.has(c)&&G[c])(kids[G[c]]||(kids[G[c]]=[])).push(c)});
- const pars=[...ps].filter(p=>kids[p]||idx.has(p)).sort(ab);
+ const row=(c,kid)=>{if(!idx.has(c))return `<div class="catrow${kid?' kid':''}"><input value="${esc(c)}" readonly class="catro" title="غير مستخدم في هذي الصفحة" aria-label="اسم التصنيف">${parSel(k,c)}<small>0 حركة</small>${isAdmin()?'<span class="icon-b" style="visibility:hidden"></span>':''}</div>`;const i=idx.get(c);return `<div class="catrow${kid?' kid':''}"><input value="${esc(c)}" data-ci="${i}" aria-label="اسم التصنيف">${parSel(k,c)}<small>${cnt(c)} حركة</small>${isAdmin()?`<button class="icon-b" data-act="catdel" data-i="${i}" aria-label="حذف">${ICON.del}</button>`:''}</div>`};
+ /* كل الفروع المشتركة تحت رئيسها، حتى اللي ما انستخدمت في هذي الصفحة */
+ const kids={};new Set([...L.cats,...Object.keys(G)]).forEach(c=>{if(c&&!ps.has(c)&&G[c])(kids[G[c]]||(kids[G[c]]=[])).push(c)});
+ const pars=[...ps].sort(ab);
  const solo=L.cats.filter(c=>!ps.has(c)&&!G[c]).sort(ab);
  const grp=(key,title,n,body,open)=>`<div class="catgrp${open?' open':''}"><div class="cath" data-act="cattog" data-p="${esc(key)}"><span class="arr">◂</span><span class="catt">${title}</span><span class="rd">(${n})</span></div><div class="catb">${body}</div></div>`;
  let html='';
- if(L.cats.length){
-  html+=pars.map(p=>{const ks=(kids[p]||[]).sort(ab);return grp(p,esc(p),ks.length,(idx.has(p)?row(p):'')+(ks.length?ks.map(c=>row(c,1)).join(''):'<p class="rd" style="margin:4px 0 8px;font-size:13px">ما تحته فروع في هذي الصفحة.</p>'),op.has(p))}).join('');
+ if(L.cats.length||pars.length){
+  html+=pars.map(p=>{const ks=(kids[p]||[]).sort(ab);return grp(p,esc(p),ks.length,(idx.has(p)?row(p):'')+(ks.length?ks.map(c=>row(c,1)).join(''):'<p class="rd" style="margin:4px 0 8px;font-size:13px">ما تحته فروع.</p>'),op.has(p))}).join('');
   if(solo.length)html+=grp('__solo','<span class="rd">بدون تصنيف رئيسي</span>',solo.length,solo.map(c=>row(c)).join(''),op.has('__solo')||!pars.length);
  }
  modal(`<h3>تصنيفات ${esc(titleOf(k))}</h3>
  ${k.startsWith('p:')?'<p class="rd" style="font-size:13px;margin-top:-6px">التصنيفات الرئيسية مشتركة بين كل المشاريع.</p>':''}
- ${L.cats.length&&pars.length?`<button class="btn sm ghost" data-act="catall" style="width:100%;margin-bottom:8px">فتح الكل / قفل الكل</button>`:''}
- <div id="catl">${L.cats.length?html:'<p class="rd">ما فيه تصنيفات. أضف تصنيف أو استورد ملف إكسل.</p>'}</div>
+ ${pars.length?`<button class="btn sm ghost" data-act="catall" style="width:100%;margin-bottom:8px">فتح الكل / قفل الكل</button>`:''}
+ <div id="catl">${html?html:'<p class="rd">ما فيه تصنيفات. أضف تصنيف أو استورد ملف إكسل.</p>'}</div>
  <div class="catrow" style="margin-top:12px"><input id="catnew" placeholder="تصنيف جديد"><button class="btn sm pri" data-act="catadd">إضافة</button></div>
  <p class="rd" style="font-size:13px">اضغط على التصنيف الرئيسي عشان تنفتح فروعه تحته.<br>لتعديل الاسم: غيّره في المربع ويتعدل في كل الحركات.<br>لنقل تصنيف تحت رئيسي ثاني: اختر من خانة "تحت" (مثلاً حديد ← تحت: مواد بناء). وإذا الرئيسي ما هو موجود أضفه أول كتصنيف.</p>
  ${isAdmin()?(()=>{const n=catGroups().length;return `<button class="btn ${n?'gold':'ghost'}" data-act="merge" style="width:100%;margin-top:4px">دمج المتشابه${n?` (${n} مجموعة)`:''}</button>`})():''}
