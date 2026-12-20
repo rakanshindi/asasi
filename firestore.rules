@@ -74,6 +74,15 @@ service cloud.firestore {
         allow read, create, update: if admin();
       }
     }
+    // العقارات (نفس بيانات موقع العقارات): للمدير ولمن عنده صلاحية «عقارات»
+    match /akar/{id} {
+      allow read, create, update: if can('akar');
+      allow delete: if admin();
+    }
+    // ملفات عقود العقارات
+    match /afiles/{id} {
+      allow read, create, update, delete: if can('akar');
+    }
     match /meta/{id} {
       allow read, write: if active();
     }
