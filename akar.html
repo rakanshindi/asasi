@@ -787,7 +787,7 @@ setTimeout(()=>{const e=document.getElementById('lgl');if(e&&!e.hidden)e.textCon
 <script type="module">
 import{initializeApp,getApps}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import{getAuth,onAuthStateChanged,signInWithEmailAndPassword,signInAnonymously,signOut}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import{getFirestore,doc,getDoc,getDocs,setDoc,deleteDoc,updateDoc,onSnapshot,collection,query,where,serverTimestamp,runTransaction}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import{getFirestore,doc,getDoc,getDocFromServer,getDocs,setDoc,deleteDoc,updateDoc,onSnapshot,collection,query,where,serverTimestamp,runTransaction}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 // العقارات صارت داخل أساسي: نفس قاعدة البيانات ونفس تسجيل الدخول
 const firebaseConfig={apiKey:"AIzaSyBrsnBnMvFZBOrsSexqh99PBJ4GdcPndKg",authDomain:"asasi-8e7ec.firebaseapp.com",projectId:"asasi-8e7ec",storageBucket:"asasi-8e7ec.firebasestorage.app",messagingSenderId:"677247406141",appId:"1:677247406141:web:c546fa15fd9709a55c9a54"};
@@ -846,7 +846,7 @@ function start(r,w,c){
       if(snap.metadata.hasPendingWrites)return;
       const j=snap.data().json;
       if((j===lastJson||j===flying)&&!first)return;
-      if(!first&&(flying||saveT)){return}
+      if(!first&&(flying||svBusy)){return}
       try{A.setD(A.norm(JSON.parse(j)))}catch(e){return}
       lastJson=j;
     }
@@ -858,22 +858,42 @@ function start(r,w,c){
   unsubs.push(onSnapshot(collection(db,'hacc'),s=>{window.HACC.clear();s.docs.forEach(d=>window.HACC.set(d.id,d.data().name||''));A.refresh()},()=>{}));
 }
 
-// ما ينحفظ شي قبل ما توصل بيانات السحابة، والحفظ يرفض بدون نت ويعيد المحاولة
-const pushNow=()=>chain=chain.then(async()=>{const j=JSON.stringify(A.getD());if(!lastJson)return;
-  const base=lastJson;let res,cur='';
-  try{res=await runTransaction(db,async tx=>{const ref=doc(db,COL,DOC),s=await tx.get(ref);cur=s.exists()?s.data().json:'';
-      const out=cur&&cur!==base?merge3(base,j,cur):j;flying=out;if(out!==cur)tx.set(ref,{json:out,upd:serverTimestamp(),by:who});return out})}
-  catch(e){flying='';setSt('⚠ تعذر الحفظ');console.error(e);
-    if(/permission/.test(e&&e.code||''))alert('تعذر الحفظ في السحابة: '+msgErr(e));else if(!saveT)saveT=setTimeout(()=>{saveT=null;pushNow()},5000);return}
-  if(cur!==res)backup(cur);
-  const now=JSON.stringify(A.getD());lastJson=res;flying='';
-  if(res!==j){A.setD(A.norm(JSON.parse(merge3(j,now,res))));A.refresh()}
-  if(now!==j){window.cloudSave();return}
-  setSt('✓ تم الحفظ في السحابة')});
+/* الحفظ مثل أساسي: التعديل ما يثبت إلا بعد ما تأكد السحابة. نقرأ آخر نسخة من السحابة وندمج معها تعديلنا (عشان ما نمسح شغل جهاز ثاني) ثم نحفظ.
+   لو فشل: «حاول مرة ثانية» أو «إلغاء» وترجع العمارة زي ما كانت */
+let svBusy=0;
+async function pushOnce(){const j=JSON.stringify(A.getD());if(!lastJson||j===lastJson)return 'same';
+  if(navigator.onLine===false)throw {code:'offline'};
+  const base=lastJson,ref=doc(db,COL,DOC);
+  const work=(async()=>{const s=await getDocFromServer(ref);const cur=s.exists()?s.data().json:'';
+    const out=cur&&cur!==base?merge3(base,j,cur):j;flying=out;
+    if(out!==cur)await setDoc(ref,{json:out,upd:serverTimestamp(),by:who});return {cur,out}})();
+  const {cur,out}=await Promise.race([work,new Promise((_,no)=>setTimeout(()=>no({code:'timeout'}),20000))]);
+  if(cur!==out)backup(cur);
+  const now=JSON.stringify(A.getD());lastJson=out;flying='';
+  if(out!==j){A.setD(A.norm(JSON.parse(merge3(j,now,out))));A.refresh()}
+  return now!==j?'again':'ok'}
+const svMsg=e=>e.code==='offline'?'ما فيه اتصال بالإنترنت':e.code==='timeout'?'ما تأكد الحفظ خلال 20 ثانية. تأكد من النت':e.code==='resource-exhausted'?'خلص حد Firebase اليومي':/permission/.test(e.code||'')?'ما عندك صلاحية لهذا التعديل':e.code==='unavailable'?'ما فيه اتصال بالسحابة':'حصل خطأ: '+(e.code||e.message||'');
+function svUI(st,html){let o=document.getElementById('svov');if(!st){if(o)o.remove();return}
+  if(!o){o=document.createElement('div');o.id='svov';o.style.cssText='position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px';document.body.appendChild(o)}
+  o.innerHTML=`<div class="ac" style="max-width:400px;width:100%;text-align:center">${st==='wait'?'<h4 style="margin:6px 0;color:var(--acc)">جاري الحفظ في السحابة…</h4><p style="color:var(--mut);margin:0">لا تقفل الصفحة</p>':html}</div>`}
+function svAsk(e){return new Promise(ok=>{const perm=/permission/.test(e.code||'');
+  svUI('err',`<h4 style="margin:4px 0 8px;color:var(--neg)">ما انحفظ التعديل</h4><p style="font-weight:700;margin:0 0 6px">${svMsg(e)}</p><p style="color:var(--mut);font-size:13px">${perm?'':'التعديل ما انحفظ. حاول مرة ثانية، أو ألغه وسوّه وقت ثاني.'}</p><div class="ib2" style="justify-content:center">${perm?'':'<button class="p" id="svre">حاول مرة ثانية</button>'}<button id="svno">إلغاء</button></div>`);
+  const r=document.getElementById('svre'),n=document.getElementById('svno');if(r)r.onclick=()=>{svUI('wait');ok(true)};n.onclick=()=>ok(false)})}
+async function runSave(){if(!canW||!lastJson)return;
+  if(JSON.stringify(A.getD())===lastJson)return;
+  svBusy++;svUI('wait');setSt('جاري الحفظ…');
+  for(;;){let r;
+    try{r=await pushOnce()}catch(e){flying='';console.error(e);setSt('⚠ ما انحفظ');
+      if(await svAsk(e))continue;
+      // إلغاء: نرجع لآخر نسخة محفوظة في السحابة
+      A.setD(A.norm(JSON.parse(lastJson)));A.refresh();svBusy--;svUI(svBusy?'wait':'');setSt('✓ متصل بالسحابة');toast2('ما انحفظ التعديل، رجعت الصفحة زي ما كانت');return}
+    if(r==='again')continue;break}
+  svBusy--;svUI(svBusy?'wait':'');setSt('✓ تم الحفظ في السحابة')}
+const toast2=m=>{const e=document.getElementById('toast');if(!e)return;e.textContent=m;e.style.display='block';setTimeout(()=>{e.style.display='none'},2600)};
 window.cloudSave=()=>{
-  if(!canW)return;if(!lastJson){setSt('⚠ لم يُحفظ');alert('ما انحفظ: بيانات السحابة ما وصلت بعد. تأكد من النت وانتظر لين تظهر العمائر.');return}
-  setSt('جاري الحفظ…');clearTimeout(saveT);saveT=setTimeout(()=>{saveT=null;pushNow()},700)};
-window.addEventListener('beforeunload',e=>{if((saveT||flying)&&canW&&lastJson){const json=JSON.stringify(A.getD());if(json!==lastJson){e.preventDefault();e.returnValue=''}}});
+  if(!canW)return;if(!lastJson){setSt('⚠ لم يُحفظ');alert('ما انحفظ: بيانات السحابة ما وصلت بعد. تأكد من النت وانتظر لين تظهر العمائر.');A.refresh();return}
+  chain=chain.then(runSave).catch(e=>console.error(e))};
+window.addEventListener('beforeunload',e=>{if((svBusy||flying)&&canW&&lastJson){const json=JSON.stringify(A.getD());if(json!==lastJson){e.preventDefault();e.returnValue=''}}});
 
 const latin=v=>String(v||'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d));
 const cleanCode=c=>latin(c).trim().toUpperCase().replace(/[^A-Z0-9]/g,'');

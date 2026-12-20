@@ -1590,8 +1590,9 @@ const akCard=()=>{if(!(isAdmin()||can('akar')))return '';const B=S.ak?.b||[],t=a
 /* الكتابة على بيانات العقارات: نقرأ آخر نسخة ونعدّل عليها داخل نفس العملية، عشان ما نمسح شغل أحد */
 const akStamp=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');return {n:me.name,r:isAdmin()?'manager':'viewer',t:d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+' '+p(d.getHours())+':'+p(d.getMinutes())}};
 async function akMut(fn){const ref=db.collection('akar').doc('live');
- return db.runTransaction(async tx=>{const s=await tx.get(ref);if(!s.exists)throw new Error('بيانات العقارات ما وصلت');const d=JSON.parse(s.data().json);const r=fn(d);
-  tx.set(ref,{json:JSON.stringify(d),upd:firebase.firestore.FieldValue.serverTimestamp(),by:me.name});return r})}
+ if(navigator.onLine===false)throw {code:'offline',message:'ما فيه اتصال بالإنترنت'};
+ const s=await ref.get({source:'server'});if(!s.exists)throw new Error('بيانات العقارات ما وصلت');const d=JSON.parse(s.data().json);const r=fn(d);
+ await ref.set({json:JSON.stringify(d),upd:firebase.firestore.FieldValue.serverTimestamp(),by:me.name});return r}
 const akFind=(b,id)=>{let i=b.x.findIndex(z=>z.id===id);const p='ax_'+b.id+'_';if(i<0&&String(id).startsWith(p)){const j=+String(id).slice(p.length);if(b.x[j]&&!b.x[j].id)i=j}return i};
 const akLog=(d,m)=>{d.lg=Array.isArray(d.lg)?d.lg:[];const s=akStamp();d.lg.push({n:s.n,r:s.r,t:s.t,m:m+' (من أساسي)',k:'',ms:Date.now()});if(d.lg.length>1500)d.lg.splice(0,d.lg.length-1500)};
 function akPut(bid,rec,base){return akMut(d=>{const b=(d.b||[]).find(z=>z.id===bid);if(!b)throw new Error('العمارة غير موجودة');b.x=b.x||[];
