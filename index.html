@@ -76,7 +76,7 @@ form label input,.fld input,.fld select,.fld textarea{margin-top:4px;color:var(-
 .ic svg{width:22px;height:22px}
 .tap{font-size:12px;font-weight:700;color:var(--mute);background:var(--card2);border-radius:20px;padding:3px 10px}
 .c-personal .ic{background:#3c6e8f}.c-projects .ic{background:var(--gold)}.c-office .ic{background:var(--pri)}.c-contracting .ic{background:#8a5a3c}.c-assets .ic{background:#6b5b8a}.c-payroll .ic{background:#4d7a4a}.c-holds .ic{background:#9a6b2f}.c-dues .ic{background:#a0522d}
-.hdw{grid-column:1/-1;font-size:13px;color:var(--mute);background:var(--card2);border-radius:10px;padding:6px 10px;margin:4px 0;line-height:1.7}.hdw b{color:var(--ink)}.rc.lnk{background:none;border:0;padding:0;font:inherit;font-weight:800;cursor:pointer;color:inherit;text-decoration:underline}
+.hdw{grid-column:1/-1;font-size:13px;color:var(--mute);background:var(--card2);border-radius:10px;padding:6px 10px;margin:4px 0;line-height:1.7}.hdw b{color:var(--ink)}.hdl{display:flex;gap:6px;align-items:center;justify-content:space-between;padding:2px 0;border-bottom:1px dashed var(--line)}.hdl:last-child{border:0}.hdb{display:flex;gap:4px;flex:none}.hdb .icon-b{width:32px;height:32px;min-height:0}.rc.lnk{background:none;border:0;padding:0;font:inherit;font-weight:800;cursor:pointer;color:inherit;text-decoration:underline}
 .cn{font-size:19px;font-weight:800}
 .cnet{font-size:23px;font-weight:800;line-height:1.1;justify-self:start}
 .csub{font-size:13px;color:var(--mute)}
@@ -1483,7 +1483,7 @@ function holdsHTML(){
  <div class="panel"><h3><span>المبالغ</span><span class="rd">${R.length}</span></h3>${R.length?R.map(r=>{const w=hdWd(r.id),o=hdOut(r.id),rem=r2((+r.amount||0)-o);
   return `<div class="prr"><div class="prn"><span class="rd">${dshow(r.date)}</span> ${rem<=0?'<span class="tag ref">تم السحب بالكامل</span>':o>0?'<span class="tag pend">سحب جزئي</span>':''}${r.note?`<br><span class="rn">${esc(r.note)}</span>`:''}</div>
   <div class="prv"><div>المبلغ<b class="num">${fmt(r.amount)}</b></div><div>المسحوب<b class="num cout">${fmt(o)}</b></div><div>الباقي<b class="num ${rem?'cin':''}">${fmt(rem)}</b></div></div>
-  ${w.length?`<div class="hdw">${w.map(x=>x.viaDue?`<div>↩ استحقاق معتمد <b class="num cout">${fmt(x.part)}</b>${r2(x.part)!==r2(x.amount)?` <span class="rd">(جزء من ${fmt(x.amount)})</span>`:''} · ${dshow(x.date)}${x.note?' · '+esc(x.note):''}</div>`:`<div>↩ ${x.viaPay?'مصروف':'سحب'} <b class="num cout">${fmt(x.part)}</b>${x.viaPay&&r2(x.part)!==r2(x.amount)?` <span class="rd">(جزء من ${fmt(x.amount)})</span>`:''} إلى <b>${esc(locName(x._k))}</b> · ${dshow(x.date)}${x.cat?' · '+esc(x.cat):''}${x.note?' · '+esc(x.note):''}</div>`).join('')}</div>`:''}
+  ${w.length?`<div class="hdw">${w.map(x=>x.viaDue?`<div>↩ استحقاق معتمد <b class="num cout">${fmt(x.part)}</b>${r2(x.part)!==r2(x.amount)?` <span class="rd">(جزء من ${fmt(x.amount)})</span>`:''} · ${dshow(x.date)}${x.note?' · '+esc(x.note):''}</div>`:`<div class="hdl"><span>↩ ${x.viaPay?'مصروف':'سحب'} <b class="num cout">${fmt(x.part)}</b>${x.viaPay&&r2(x.part)!==r2(x.amount)?` <span class="rd">(جزء من ${fmt(x.amount)})</span>`:''} إلى <b>${esc(locName(x._k))}</b> · ${dshow(x.date)}${x.cat?' · '+esc(x.cat):''}${x.note?' · '+esc(x.note):''}</span><span class="hdb"><button class="icon-b" data-act="hdedit" data-id="${x.id}" aria-label="تعديل">${ICON.edit}</button><button class="icon-b" data-act="hdedel" data-id="${x.id}" aria-label="حذف">${ICON.del}</button></span></div>`).join('')}</div>`:''}
   <div class="pra">${rem>0?`<button class="btn sm out" data-act="hdwm" data-id="${r.id}">سحب</button>`:''}<button class="icon-b" data-act="hdrecm" data-id="${r.id}" aria-label="تعديل">${ICON.edit}</button><button class="icon-b" data-act="hdrecdel" data-id="${r.id}" aria-label="حذف">${ICON.del}</button></div></div>`}).join(''):'<div class="empty" style="border:0">ما فيه مبالغ مسجلة.</div>'}</div>
  <div class="panel" style="margin-top:14px"><h3><span>الاستحقاقات</span><span class="rd">${DU.length}</span></h3>${DU.length?DU.map(d=>dueRow(d,'acc')).join(''):'<div class="empty" style="border:0">ما فيه استحقاقات.</div>'}</div>`;
 }
@@ -1498,6 +1498,7 @@ function hdAccModal(id){
 function hdRecModal(id){
  const r=id?HD().hrec.find(x=>x.id===id):null;M={rid:id||null};
  modal(`<h3>${r?'تعديل مبلغ':'إضافة مبلغ'} — ${esc(hdAcc(view.arg)?.name||'')}</h3>
+ ${r?accSel(r.acc):''}
  <div class="g2"><label class="fld">التاريخ<input type="date" id="hr_d" value="${r?r.date:today()}"></label><label class="fld">المبلغ<input id="hr_a" inputmode="decimal" value="${r?r.amount:''}" placeholder="0"></label></div>
  <label class="fld">ملاحظة<textarea id="hr_n" rows="2">${esc(r?r.note||'':'')}</textarea></label>
  <div class="mact"><button class="btn pri" data-act="hdrecsave">حفظ</button><button class="btn" data-act="close">إلغاء</button></div>`);
@@ -1520,23 +1521,26 @@ const hdAct={
  hdaccsave:()=>{const id=M.hid,n=$('#ha_n').value.trim(),rec={name:n,type:M.ht,note:$('#ha_no').value.trim()};
   if(!n)return toast('اكتب الاسم');
   if(HD().hacc.some(a=>a.id!==id&&catN(a.name)===catN(n)))return toast('فيه حساب بنفس الاسم');
-  conf(!!id,`${id?'حفظ تعديل':'إضافة'} ${HDT[rec.type]} "${n}"؟`,id?'حفظ التعديل':'إضافة',()=>{
+  const go2=fn=>id?linkAsk(`حفظ تعديل ${HDT[rec.type]} "${n}"؟`,[...hdRecs(id).map(recLine),...S.dues.filter(x=>x.acc===id).map(dueLine),...hdEnt(x=>x.holdAcc===id||x.pay===HP+id).map(entLine)],'الاسم بيتعدّل في كل المربوط.','حفظ التعديل',fn):conf(false,`إضافة ${HDT[rec.type]} "${n}"؟`,'إضافة',fn);
+  go2(()=>{
    let a;if(id){a=hdAcc(id);Object.assign(a,rec,{editedBy:me.name});
     S.projects.forEach(p=>p.items.forEach(x=>{if(x.holdAcc===id)x.holdName=n}));LEDK.forEach(k=>S.ledgers[k].items.forEach(x=>{if(x.holdAcc===id)x.holdName=n}))}
    else{a={id:uid(),...rec,by:me.name,at:Date.now()};HD().hacc.push(a)}
    save();closeM();if(!id)go('holds',a.id);else render();toast('تم الحفظ')})},
- hdaccdel:d=>{const a=hdAcc(d.id);if(!a)return;if(hdRecs(a.id).length)return toast('احذف المبالغ اللي داخل الحساب أول');if(S.dues.some(x=>x.acc===a.id))return toast('فيه استحقاقات على هذا الحساب');if(hdEnt(x=>x.pay===HP+a.id).length)return toast('فيه مصروفات حساب دفعها هذا الحساب، غيّرها أول');
-  ask2(`حذف الحساب "${a.name}"؟`,'حذف',()=>{HD().hacc=HD().hacc.filter(x=>x.id!==a.id);save();go('holds');toast('تم الحذف')})},
+ hdaccdel:d=>{const a=hdAcc(d.id);if(!a)return;const R=hdRecs(a.id),D=S.dues.filter(x=>x.acc===a.id),E=hdEnt(x=>x.holdAcc===a.id||x.pay===HP+a.id||D.some(y=>y.id===x.due)||R.some(y=>y.id===x.hold));
+  linkAsk(`حذف الحساب "${a.name}" وكل اللي فيه؟`,[...R.map(recLine),...D.map(dueLine),...E.map(entLine)],R.length+D.length+E.length?'بينحذف الحساب مع كل المبالغ والاستحقاقات، والمصروفات المربوطة فيه من الأقسام.':'','حذف',()=>{dropEnts(E);HD().hrec=HD().hrec.filter(x=>x.acc!==a.id);S.dues=S.dues.filter(x=>x.acc!==a.id);HD().hacc=HD().hacc.filter(x=>x.id!==a.id);save();go('holds');toast('تم الحذف')})},
  hdrecm:d=>hdRecModal(d.id),
  hdrecsave:()=>{const id=M.rid,a=r2(toNum($('#hr_a').value));if(!(a>0))return toast('اكتب المبلغ');
   if(id){const o=r2(hdEnt(x=>x.hold===id).reduce((t,x)=>t+(+x.amount||0),0));if(a<o)return toast('المبلغ ما يصير أقل من المسحوب منه مباشرة ('+fmt(o)+')')}
-  const rec={acc:view.arg,date:$('#hr_d').value,amount:a,note:$('#hr_n').value.trim()};
+  const rec={acc:id&&$('#hx_a')?$('#hx_a').value:view.arg,date:$('#hr_d').value,amount:a,note:$('#hr_n').value.trim()};
+  if(id){const old=HD().hrec.find(x=>x.id===id),L=hdEnt(x=>x.hold===id);
+   return linkAsk(`حفظ تعديل المبلغ: ${fmt(a)} · ${hdAcc(rec.acc)?.name||''}؟`,[recLine(old)+'  (قبل)',...L.map(entLine)],rec.acc!==old.acc&&L.length?'السحوبات بتنتقل معه للحساب الجديد.':'','حفظ التعديل',()=>{if(rec.acc!==old.acc)moveEnts(L,rec.acc);Object.assign(old,rec,{editedBy:me.name});save();closeM();render();toast('تم التعديل')})}
   conf(!!id,`${id?'حفظ تعديل المبلغ إلى':'إضافة مبلغ'} ${fmt(a)} في حساب "${hdAcc(view.arg)?.name||''}"؟`,id?'حفظ التعديل':'إضافة',()=>{
    if(id)Object.assign(HD().hrec.find(x=>x.id===id),rec,{editedBy:me.name});else HD().hrec.push({id:uid(),...rec,by:me.name,at:Date.now()});
    save();closeM();render();toast('تم الحفظ')})},
  hdrecdel:d=>{const r=HD().hrec.find(x=>x.id===d.id);if(!r)return;
-  if(hdEnt(x=>x.hold===r.id).length)return toast('هذا المبلغ انسحب منه. احذف السحوبات من صفحاتها أول');
-  ask2(`حذف المبلغ ${fmt(r.amount)}؟`,'حذف',()=>{HD().hrec=HD().hrec.filter(x=>x.id!==r.id);save();render();toast('تم الحذف')})},
+  const L=hdEnt(x=>x.hold===r.id);
+  linkAsk(`حذف ${recLine(r)}؟`,L.map(entLine),L.length?'بينحذف المبلغ وكل السحوبات اللي منه.':'','حذف',()=>{dropEnts(L);HD().hrec=HD().hrec.filter(x=>x.id!==r.id);save();render();toast('تم الحذف')})},
  hdwm:d=>hdWModal(d.id),
  hdwsave:()=>{const r=HD().hrec.find(x=>x.id===M.wr);if(!r)return;const rem=r2((+r.amount||0)-hdOut(r.id)),a=r2(toNum($('#hw_a').value)),k=$('#hw_k').value;
   if(!(a>0))return toast('اكتب المبلغ');if(Math.round(a*100)>Math.round(rem*100))return toast('المبلغ أكبر من الباقي ('+fmt(rem)+')');{const ar=hdAccRem(r.acc);if(Math.round(a*100)>Math.round(ar*100))return toast('المبلغ أكبر من باقي الحساب ('+fmt(ar)+')')}
@@ -1576,7 +1580,7 @@ function dueRow(d,mode){
  const tag=`<span class="tag ${d.status==='ok'?'ref':d.status==='rej'?'pend':''}">${DST[d.status]||''}</span>`;
  return `<div class="prr"><div class="prn"><span class="rc">${esc(dueAccName(d.acc))}</span> ${tag}<br><span class="rn">${dshow(d.date)} · ${esc(dueLoc(d))}${d.cat?' · '+esc(d.cat):''}</span>${d.note?`<br><span class="rn">${esc(d.note)}</span>`:''}<br><span class="rn rd">أضافه: ${esc(d.byName||'')} · يعتمده: ${esc(d.apprName||'')}${d.decName&&d.status!=='pending'?' · '+(d.status==='ok'?'اعتمده':'رفضه')+': '+esc(d.decName):''}</span>${d.status==='rej'&&d.rejNote?`<br><span class="rn cout" style="font-weight:700">سبب الرفض: ${esc(d.rejNote)}</span>`:''}${d.resub&&d.status==='pending'?' <span class="tag">أعيد رفعه</span>':''}</div>
  <div class="prv"><div>المبلغ<b class="num">${fmt(d.amount)}</b></div>${d.status==='ok'&&isAdmin()?`<div>المسحوب<b class="num cout">${fmt(out)}</b></div><div>الباقي<b class="num ${rem?'cin':''}">${fmt(rem)}</b></div>`:''}</div>
- <div class="pra">${mode==='wait'?`<button class="btn sm in" data-act="dueok" data-id="${d.id}">اعتماد</button><button class="btn sm out" data-act="duerej" data-id="${d.id}">رفض</button>`:''}${mode==='acc'&&isAdmin()&&d.status==='ok'&&rem>0?`<button class="btn sm out" data-act="duewm" data-id="${d.id}">سحب</button>`:''}${mode==='mine'&&d.status==='rej'&&d.by===me.id?`<button class="btn sm pri" data-act="duefix" data-id="${d.id}">تعديل وإعادة رفع</button>`:''}</div></div>`;
+ <div class="pra">${mode==='wait'?`<button class="btn sm in" data-act="dueok" data-id="${d.id}">اعتماد</button><button class="btn sm out" data-act="duerej" data-id="${d.id}">رفض</button>`:''}${mode==='acc'&&isAdmin()&&d.status==='ok'&&rem>0?`<button class="btn sm out" data-act="duewm" data-id="${d.id}">سحب</button>`:''}${mode==='mine'&&d.status==='rej'&&d.by===me.id?`<button class="btn sm pri" data-act="duefix" data-id="${d.id}">تعديل وإعادة رفع</button>`:''}${isAdmin()&&(mode==='acc'||mode==='all')?`<button class="icon-b" data-act="duedit" data-id="${d.id}" aria-label="تعديل">${ICON.edit}</button><button class="icon-b" data-act="duedel" data-id="${d.id}" aria-label="حذف">${ICON.del}</button>`:''}</div></div>`;
 }
 function duesHTML(){
  const top=`<div class="crumbs"><button data-act="go" data-v="home">الرئيسية</button>›<span>الاستحقاقات</span></div>`;
@@ -1589,12 +1593,12 @@ function duesHTML(){
  <div class="tabs ${isAdmin()?'t3':''}">${tb('wait','بانتظار اعتمادي ('+w.length+')')}${tb('mine','استحقاقاتي ('+m.length+')')}${isAdmin()?tb('all','الكل ('+S.dues.length+')'):''}</div>
  <div class="panel">${L.length?cut('du:'+mode,L).map(d=>dueRow(d,mode)).join('')+expB('du:'+mode,L.length):`<div class="empty" style="border:0">${mode==='wait'?'ما فيه استحقاقات تنتظر اعتمادك.':'ما فيه استحقاقات.'}</div>`}</div>`;
 }
-function dueModal(id){
+function dueModal(id,adm){
  const x=id?S.dues.find(d=>d.id===id):null;
  const accs=(S.payroll.hacc||[]).slice().sort((a,b)=>a.name.localeCompare(b.name,'ar'));
- const ap=people().filter(u=>u.id!==me.id).sort((a,b)=>(b.owner-a.owner)||((a.role==='admin'?0:1)-(b.role==='admin'?0:1))||a.name.localeCompare(b.name,'ar'));
- M={dnew:0,dt:'shop',did:x?x.id:null};
- modal(`<h3>${x?'تعديل وإعادة رفع الاستحقاق':'إضافة استحقاق'}</h3>${x&&x.rejNote?`<p class="cout" style="font-weight:700;margin-top:-6px">سبب الرفض: ${esc(x.rejNote)}</p>`:''}
+ const ap=people().filter(u=>adm||u.id!==me.id).sort((a,b)=>(b.owner-a.owner)||((a.role==='admin'?0:1)-(b.role==='admin'?0:1))||a.name.localeCompare(b.name,'ar'));
+ M={dnew:0,dt:'shop',did:x?x.id:null,adm:!!adm};
+ modal(`<h3>${adm?'تعديل الاستحقاق':x?'تعديل وإعادة رفع الاستحقاق':'إضافة استحقاق'}</h3>${x&&x.rejNote?`<p class="cout" style="font-weight:700;margin-top:-6px">سبب الرفض: ${esc(x.rejNote)}</p>`:''}
  <label class="fld">الشخص أو المحل<select id="du_a"><option value="">— اختر —</option>${accs.map(a=>`<option value="${a.id}" ${x&&x.acc===a.id?'selected':''}>${esc(a.name)} (${HDT[a.type]||''})</option>`).join('')}<option value="__new">+ إضافة شخص أو محل جديد</option></select></label>
  <div id="du_nw" hidden><div class="seg" id="hdseg"><button data-act="hdtype" data-t="shop" class="p on">محل</button><button data-act="hdtype" data-t="person" class="p">شخص</button></div><label class="fld">الاسم الجديد<input id="du_an"></label></div>
  <div class="g2"><label class="fld">المبلغ<input id="du_m" inputmode="decimal" placeholder="0" value="${x?x.amount:''}"></label><label class="fld">التاريخ<input type="date" id="du_d" value="${x?x.date:today()}"></label></div>
@@ -1603,7 +1607,7 @@ function dueModal(id){
  <label class="fld">التصنيف${cbxHTML('',x?x.cat:'')}</label>
  <label class="fld">ملاحظة<textarea id="du_n" rows="2">${esc(x?x.note||'':'')}</textarea></label>
  <label class="fld">يعتمده<select id="du_r"><option value="">— اختر —</option>${ap.map(u=>`<option value="${u.id}" ${x&&x.appr===u.id?'selected':''}>${esc(pLbl(u))}</option>`).join('')}</select></label>
- <div class="mact"><button class="btn pri" data-act="duesave">${x?'إعادة رفع':'حفظ'}</button><button class="btn" data-act="close">إلغاء</button></div>`);
+ <div class="mact"><button class="btn pri" data-act="duesave">${adm?'حفظ التعديل':x?'إعادة رفع':'حفظ'}</button><button class="btn" data-act="close">إلغاء</button></div>`);
  CBX.e_c=x?(x.sec==='projects'?'split':x.sec):'';
 }
 function dueWModal(id){
@@ -1639,6 +1643,13 @@ const dueAct={
   const cat=String($('#e_c').value||'').replace(/\s+/g,' ').trim();if(!cat)return toast('اختر التصنيف');
   if(!appr)return toast('اختر مين يعتمده');
   const u=people().find(x=>x.id===appr),nm=aid==='__new'?nn:dueAccName(aid);
+  if(M.adm){const old=S.dues.find(y=>y.id===M.did);if(!old)return;const L=hdEnt(y=>y.due===old.id),o=r2(L.reduce((t,y)=>t+(+y.amount||0),0));
+   if(amt<o)return toast('المبلغ ما يصير أقل من المسحوب منه ('+fmt(o)+')');
+   return linkAsk(`حفظ تعديل الاستحقاق: ${nm} · ${fmt(amt)} · ${sec==='projects'?'مشروع: '+(dueProjs(1).find(p=>p.id===pid)?.name||''):SEC[sec]} · ${cat}؟`,[dueLine(old)+'  (قبل)',...L.map(entLine)],aid!==old.acc&&L.length?'السحوبات بتنتقل معه للحساب الجديد.':'','حفظ التعديل',()=>{
+    if(aid==='__new'){aid=uid();S.payroll.hacc.push({id:aid,name:nn,type:M.dt,note:'',by:me.name,byUid:me.id,at:Date.now()})}
+    if(aid!==old.acc)moveEnts(L,aid);
+    Object.assign(old,{acc:aid,amount:amt,date:$('#du_d').value,sec,pid,cat,note:$('#du_n').value.trim(),appr,apprName:u?u.name:'',editedBy:me.name,editedAt:Date.now()});
+    save();closeM();render();toast('تم التعديل')})}
   ask(`إضافة استحقاق ${fmt(amt)} لـ "${nm}"${aid==='__new'?' (جديد)':''} — ${sec==='projects'?'مشروع: '+(dueProjs().find(p=>p.id===pid)?.name||''):SEC[sec]} — ${cat}، يعتمده: ${u?u.name:''}؟`,'إضافة',()=>{
    if(aid==='__new'){aid=uid();S.payroll.hacc.push({id:aid,name:nn,type:M.dt,note:'',by:me.name,byUid:me.id,at:Date.now()})}
    const rec={acc:aid,amount:amt,date:$('#du_d').value,sec,pid,cat,note:$('#du_n').value.trim(),by:me.id,byName:me.name,appr,apprName:u?u.name:'',status:'pending'};
@@ -1663,11 +1674,58 @@ document.addEventListener('change',e=>{
  if(e.target.id==='du_s'||e.target.id==='du_p'){const s=$('#du_s').value;$('#du_pw').hidden=s!=='projects';CBX.e_c=s==='projects'?'split':s;const i=$('#e_c');if(i&&e.target.id==='du_s'){i.value='';$('#e_c_l').hidden=true}}
 });
 
+/* ========== تعديل وحذف العمليات (للمدير) مع ملخص المربوط ========== */
+const entLine=x=>`${x.due?'سحب من استحقاق':x.hold?'سحب':'مصروف بحساب الدفع'} ${fmt(x.amount)} ← ${locName(x._k)}${x.cat?' · '+x.cat:''} · ${dshow(x.date)}`;
+const dueLine=d=>`استحقاق ${fmt(d.amount)} (${DST[d.status]||''}) · ${dueLoc(d)}${d.cat?' · '+d.cat:''} · ${dshow(d.date)}`;
+const recLine=r=>`مبلغ ${fmt(r.amount)} · ${dshow(r.date)}${r.note?' · '+r.note:''}`;
+/* نافذة الملخص: تعرض المربوط، وبعدها تأكيد نهائي */
+function linkAsk(title,lines,note,ok,cb){$('#ov2')?.remove();ACB=()=>ask('تأكيد نهائي: '+title,ok,cb,1);ACN=null;const o=document.createElement('div');o.className='ov';o.id='ov2';o.style.zIndex=26;
+ o.innerHTML=`<div class="md" role="alertdialog" style="max-width:460px"><h3 style="font-size:19px;line-height:1.4">${esc(title)}</h3>${lines.length?`<p class="rd" style="margin:-4px 0 6px">مربوط فيه (${lines.length}):</p><div class="dups">${lines.map(l=>`<div class="dupc">${esc(l)}</div>`).join('')}</div>`:'<p class="rd">ما فيه شي مربوط فيه.</p>'}${note?`<p style="font-weight:800;margin:12px 0 0" class="cout">${esc(note)}</p>`:''}<div class="mact"><button class="btn out" data-act="askok">${esc(ok)}</button><button class="btn" data-act="askno">إلغاء</button></div></div>`;
+ document.body.appendChild(o)}
+const dropEnts=list=>list.forEach(x=>{const L=getL(x._k);if(L)L.items=L.items.filter(i=>i.id!==x.id);dropRef(x.id)});
+const moveEnts=(list,aid)=>{const n=hdAcc(aid)?.name||'';list.forEach(x=>{const L=getL(x._k),it=L&&L.items.find(i=>i.id===x.id);if(it){it.holdAcc=aid;it.holdName=n}})};
+const entOf=id=>hdEnt(x=>x.id===id)[0];
+const accSel=(sel)=>`<label class="fld">الشخص أو المحل<select id="hx_a">${HD().hacc.slice().sort((a,b)=>a.name.localeCompare(b.name,'ar')).map(a=>`<option value="${a.id}" ${a.id===sel?'selected':''}>${esc(a.name)}</option>`).join('')}</select></label>`;
+function hdEModal(id){
+ const x=entOf(id);if(!x)return;const locs=hdLocs();if(!locs.some(l=>l.k===x._k))locs.push({k:x._k,n:locName(x._k)});
+ M={eid:id,wk:x._k};
+ modal(`<h3>تعديل ${x.due?'سحب من استحقاق':x.hold?'سحب':'مصروف بحساب الدفع'} — ${esc(x.holdName||payName(x.pay))}</h3>
+ <div class="g2"><label class="fld">المبلغ<input id="hw_a" inputmode="decimal" value="${x.amount}"></label><label class="fld">التاريخ<input type="date" id="e_d" value="${x.date||''}"></label></div>
+ <label class="fld">المكان<select id="hw_k">${locs.map(l=>`<option value="${esc(l.k)}" ${l.k===x._k?'selected':''}>${esc(l.n)}</option>`).join('')}</select></label>
+ <label class="fld">التصنيف${cbxHTML(x._k,x.cat||'')}</label>
+ <label class="fld">ملاحظة<textarea id="e_n" rows="2">${esc(x.note||'')}</textarea></label>
+ <div class="mact"><button class="btn pri" data-act="hdesave">حفظ التعديل</button><button class="btn" data-act="close">إلغاء</button></div>`);
+ CBX.e_c=x._k;
+}
+const lnkAct={
+ hdedit:d=>{if(isAdmin())hdEModal(d.id)},
+ hdesave:()=>{const x=entOf(M.eid);if(!x)return;const a=r2(toNum($('#hw_a').value)),k=$('#hw_k').value;if(!(a>0))return toast('اكتب المبلغ');
+  let max=Infinity,lbl='';
+  if(x.due){const d=S.dues.find(y=>y.id===x.due);if(d){max=r2((+d.amount||0)-dueOut(d.id)+(+x.amount||0));lbl='باقي الاستحقاق'}}
+  else if(x.hold){const r=HD().hrec.find(y=>y.id===x.hold);if(r){max=r2((+r.amount||0)-r2(hdEnt(y=>y.hold===r.id&&y.id!==x.id).reduce((t,y)=>t+(+y.amount||0),0)));lbl='باقي المبلغ'}}
+  else if(isHP(x.pay)){max=hdAccRem(x.pay.slice(2),x.id);lbl='باقي الحساب'}
+  if(Math.round(a*100)>Math.round(max*100))return toast('المبلغ أكبر من '+lbl+' ('+fmt(max)+')');
+  const L2=getL(k);if(!L2)return toast('المكان غير متاح');const c=canonCat($('#e_c').value,L2);
+  const lines=[entLine(x)+'  (قبل)'];if(x.due){const d=S.dues.find(y=>y.id===x.due);if(d)lines.push(dueLine(d))}else if(x.hold){const r=HD().hrec.find(y=>y.id===x.hold);if(r)lines.push(recLine(r))}
+  linkAsk(`حفظ التعديل: ${fmt(a)} ← ${locName(k)}${c?' · '+c:''}؟`,lines,'يتعدّل المصروف في القسم اللي نزل فيه.','حفظ التعديل',()=>{
+   const L1=getL(x._k),it=L1.items.find(i=>i.id===x.id);if(!it)return;
+   Object.assign(it,{amount:a,date:$('#e_d').value,cat:c,note:$('#e_n').value.trim(),editedBy:me.name});
+   if(k!==x._k){L1.items=L1.items.filter(i=>i!==it);L2.items.push(it)}
+   if(c&&!L2.cats.includes(c))L2.cats.push(c);syncRef(k,it);
+   save();closeM();render();toast('تم التعديل')})},
+ hdedel:d=>{const x=entOf(d.id);if(!x||!isAdmin())return;
+  linkAsk(`حذف ${entLine(x)}؟`,[`المصروف في ${locName(x._k)}`],'بينحذف المصروف من القسم، والمبلغ يرجع للحساب.','حذف',()=>{dropEnts([x]);save();render();toast('تم الحذف')})},
+ duedit:d=>{if(isAdmin())dueModal(d.id,1)},
+ duedel:d=>{const x=S.dues.find(y=>y.id===d.id);if(!x||!isAdmin())return;const L=hdEnt(y=>y.due===x.id);
+  linkAsk(`حذف ${dueLine(x)} — ${dueAccName(x.acc)}؟`,L.map(entLine),L.length?'بينحذف الاستحقاق وكل السحوبات اللي منه.':'','حذف',()=>{dropEnts(L);S.dues=S.dues.filter(y=>y.id!==x.id);save();render();toast('تم الحذف')})}
+};
+
 /* ========== الأحداث ========== */
 const A={
  ...prAct,
  ...hdAct,
  ...dueAct,
+ ...lnkAct,
  ltab:d=>{ltab=d.t;lmsg=null;render()},
  go:d=>go(d.v,d.k),
  logout:()=>{if(CLOUD){auth.signOut();return}setSession(null);ltab='in';lmsg=null;view={name:'login'};render()},
