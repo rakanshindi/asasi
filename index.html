@@ -93,7 +93,7 @@ form label input,.fld input,.fld select,.fld textarea{margin-top:4px;color:var(-
 .tools{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
 .sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:14px}
 .sbox{background:var(--card);border-radius:14px;padding:12px 14px;border:1px solid var(--line)}
-.sbox span{display:block;font-size:13px;color:var(--mute);font-weight:700}
+.sbox .vti{display:block;font-size:11.5px;font-weight:700;color:var(--mute)}.sbox span{display:block;font-size:13px;color:var(--mute);font-weight:700}
 .sbox b{font-size:clamp(18px,3.4vw,28px);font-weight:800}
 .sbox.vt{background:light-dark(#f6edd3,#3a3220);border-color:transparent}.sbox.vt b{color:light-dark(#7a5b12,#e8c770)}.sbox.i{background:var(--inBg);border-color:transparent}.sbox.o{background:var(--outBg);border-color:transparent}
 .filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;background:var(--card);padding:12px;border-radius:14px;border:1px solid var(--line);margin-bottom:14px;align-items:end}
@@ -422,25 +422,25 @@ function homeHTML(){
   let t,qa;
   if(s==='projects'){const all=S.projects.flatMap(p=>p.items);t=sums(all);
    qa=`<button class="btn pri" data-act="newproj">+ مشروع جديد</button>`;
-   return `<div class="card c-projects"><button class="cmain" data-act="go" data-v="projects"><span class="ichd"><span class="ic">${ICON.projects}</span><span class="tap">اضغط للعرض</span></span><span class="cn">المشاريع</span><span class="cnet num ${t.n<0?'cout':''}">${fmt(t.n)}</span><span class="csub">${S.projects.length} مشروع · دخل <span class="num">${fmt(t.i)}</span> · <span class="nw">مصروف <span class="num">${fmt(t.o)}</span></span>${vatT(all)?` · <span class="nw">ضريبة <span class="num">${fmt(vatT(all))}</span></span>`:''}</span></button><div class="qa">${qa}</div></div>`}
+   return `<div class="card c-projects"><button class="cmain" data-act="go" data-v="projects"><span class="ichd"><span class="ic">${ICON.projects}</span><span class="tap">اضغط للعرض</span></span><span class="cn">المشاريع</span><span class="cnet num ${t.n<0?'cout':''}">${fmt(t.n)}</span><span class="csub">${S.projects.length} مشروع · دخل <span class="num">${fmt(t.i)}</span> · <span class="nw">مصروف <span class="num">${fmt(t.o)}</span></span>${vatCard(all)}</span></button><div class="qa">${qa}</div></div>`}
   t=sums(S.ledgers[s].items);
-  return `<div class="card c-${s}"><button class="cmain" data-act="go" data-v="ledger" data-k="${s}"><span class="ichd"><span class="ic">${ICON[s]}</span><span class="tap">اضغط للعرض</span></span><span class="cn">${SEC[s]}</span><span class="cnet num ${t.n<0?'cout':''}">${fmt(t.n)}</span><span class="csub">دخل <span class="num">${fmt(t.i)}</span> · <span class="nw">مصروف <span class="num">${fmt(t.o)}</span></span>${vatT(S.ledgers[s].items)?` · <span class="nw">ضريبة <span class="num">${fmt(vatT(S.ledgers[s].items))}</span></span>`:''}</span></button><div class="qa"><button class="btn in" data-act="add" data-k="${s}" data-type="in">+ دخل</button><button class="btn out" data-act="add" data-k="${s}" data-type="out">+ مصروف</button></div></div>`;
+  return `<div class="card c-${s}"><button class="cmain" data-act="go" data-v="ledger" data-k="${s}"><span class="ichd"><span class="ic">${ICON[s]}</span><span class="tap">اضغط للعرض</span></span><span class="cn">${SEC[s]}</span><span class="cnet num ${t.n<0?'cout':''}">${fmt(t.n)}</span><span class="csub">دخل <span class="num">${fmt(t.i)}</span> · <span class="nw">مصروف <span class="num">${fmt(t.o)}</span></span>${vatCard(S.ledgers[s].items)}</span></button><div class="qa"><button class="btn in" data-act="add" data-k="${s}" data-type="in">+ دخل</button><button class="btn out" data-act="add" data-k="${s}" data-type="out">+ مصروف</button></div></div>`;
  };
  const list=SECS.filter(can);
  const acard=()=>{const t=aSum(S.assets.items);return `<div class="card c-assets"><button class="cmain" data-act="go" data-v="assets" data-k="assets"><span class="ichd"><span class="ic">${ICON.assets}</span><span class="tap">اضغط للعرض</span></span><span class="cn">أصول الشركة</span><span class="cnet num">${fmt(t.v)}</span><span class="csub">${S.assets.items.length} أصل · العدد الكلي <span class="num">${fmt(t.n)}</span></span></button><div class="qa"><button class="btn pri" data-act="aadd">+ إضافة أصل</button></div></div>`};
  let kr='';
  if(isAdmin()){const all=sums([...S.ledgers.personal.items,...S.ledgers.office.items,...S.ledgers.contracting.items,...S.projects.flatMap(p=>p.items)]),sl=salesT(),av=aSum(S.assets.items).v,inc=all.i+sl,exp=all.o+av+prExp();
-  kr=`<div class="krow"><div>الدخل<b class="num cin">${fmt(inc)}</b></div><div>المصروف<b class="num cout">${S.prOk?fmt(exp):'…'}</b></div><div>مبيعات الأصول<b class="num">${fmt(sl)}</b></div><div>قيمة الأصول<b class="num">${fmt(av)}</b></div><div>الضريبة<b class="num">${fmt(vatT([...S.ledgers.personal.items,...S.ledgers.office.items,...S.ledgers.contracting.items,...S.projects.flatMap(p=>p.items)]))}</b></div><div class="fin">المتبقي النهائي<b class="num">${S.prOk?fmt(inc-exp):'…'}</b></div></div>`}
+  kr=`<div class="krow"><div>الدخل<b class="num cin">${fmt(inc)}</b></div><div>المصروف<b class="num cout">${S.prOk?fmt(exp):'…'}</b></div><div>مبيعات الأصول<b class="num">${fmt(sl)}</b></div><div>قيمة الأصول<b class="num">${fmt(av)}</b></div>${(()=>{const A=[...S.ledgers.personal.items,...S.ledgers.office.items,...S.ledgers.contracting.items,...S.projects.flatMap(p=>p.items)],vi=vatI(A);return `<div>ضريبة المصروف<b class="num">${fmt(vatT(A))}</b></div>${vi?`<div>ضريبة الدخل<b class="num">${fmt(vi)}</b></div>`:''}`})()}<div class="fin">المتبقي النهائي<b class="num">${S.prOk?fmt(inc-exp):'…'}</b></div></div>`}
  return `${kr}<p class="hello">أهلاً ${esc(me.name)}</p><div class="phead"><h2>الرئيسية</h2>${isAdmin()?'<button class="btn ghost" data-act="payacc">حسابات الدفع ('+S.payAcc.length+')</button><button class="btn xl" data-act="xall">تصدير إكسل شامل</button>':''}</div><div class="cards">${list.map(s=>s==='assets'?acard():card(s)).join('')}${isAdmin()?prCard()+hdCard():''}${dCard()}</div>`;
 }
 
 function projectsHTML(){
  const t=sums(S.projects.flatMap(p=>p.items));
  const cards=cut('pr',S.projects).map(p=>{const s=sums(p.items);const last=p.items.reduce((m,x)=>x.date>m?x.date:m,'');
-  return `<button class="pcard${p.closed?' closed':''}" data-act="go" data-v="ledger" data-k="p:${p.id}"><span class="pn">${esc(p.name)}${p.closed?' <span class="tag pend">مقفل</span>':''}</span><span class="pnet num ${s.n<0?'cout':''}">${fmt(s.n)}</span><span class="pm">دخل <span class="num">${fmt(s.i)}</span> · <span class="nw">مصروف <span class="num">${fmt(s.o)}</span></span></span>${vatT(p.items)?`<span class="pm">ضريبة <span class="num">${fmt(vatT(p.items))}</span></span>`:''}<span class="pm">${s.c} حركة${last?' · <span class="nw">آخر حركة '+dshow(last)+'</span>':''}</span></button>`}).join('');
+  return `<button class="pcard${p.closed?' closed':''}" data-act="go" data-v="ledger" data-k="p:${p.id}"><span class="pn">${esc(p.name)}${p.closed?' <span class="tag pend">مقفل</span>':''}</span><span class="pnet num ${s.n<0?'cout':''}">${fmt(s.n)}</span><span class="pm">دخل <span class="num">${fmt(s.i)}</span> · <span class="nw">مصروف <span class="num">${fmt(s.o)}</span></span></span>${vatT(p.items)||vatI(p.items)?`<span class="pm">${vatCard(p.items).replace(/^ · /,'')}</span>`:''}<span class="pm">${s.c} حركة${last?' · <span class="nw">آخر حركة '+dshow(last)+'</span>':''}</span></button>`}).join('');
  return `<div class="crumbs"><button data-act="go" data-v="home">الرئيسية</button>›<span>المشاريع</span></div>
  <div class="phead"><h2>المشاريع</h2><button class="btn xl" data-act="xexp">تصدير إكسل</button><button class="btn ghost" data-act="split">قيد موزّع على مشاريع</button><button class="btn pri" data-act="newproj">+ إضافة مشروع جديد</button></div>
- <div class="sum s4"><div class="sbox i"><span>إجمالي دخل المشاريع</span><b class="num cin">${fmt(t.i)}</b></div><div class="sbox o"><span>إجمالي مصروف المشاريع</span><b class="num cout">${fmt(t.o)}</b></div><div class="sbox"><span>الصافي</span><b class="num ${t.n<0?'cout':''}">${fmt(t.n)}</b></div><div class="sbox vt"><span>ضريبة المشاريع</span><b class="num">${fmt(vatT(S.projects.flatMap(p=>p.items)))}</b></div></div>
+ <div class="sum s4"><div class="sbox i"><span>إجمالي دخل المشاريع</span><b class="num cin">${fmt(t.i)}</b></div><div class="sbox o"><span>إجمالي مصروف المشاريع</span><b class="num cout">${fmt(t.o)}</b></div><div class="sbox"><span>الصافي</span><b class="num ${t.n<0?'cout':''}">${fmt(t.n)}</b></div>${vatBox(S.projects.flatMap(p=>p.items),'ضريبة مصروف المشاريع')}</div>
  ${S.projects.length?`<div class="pgrid">${cards}</div>${expB('pr',S.projects.length)}`:'<div class="empty">ما فيه مشاريع إلى الآن. اضغط "إضافة مشروع جديد".</div>'}`;
 }
 
@@ -514,10 +514,10 @@ function paint(k){
  const L=getL(k),f=F[k],lk=locked(k);
  const list=filt(L.items,f,false,k).sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.at||0)-(a.at||0));
  const t=sums(list);
- $('#lsum').className='sum s4';$('#lsum').innerHTML=`<div class="sbox i"><span>الدخل</span><b class="num cin">${fmt(t.i)}</b></div><div class="sbox o"><span>المصروف</span><b class="num cout">${fmt(t.o)}</b></div><div class="sbox"><span>الصافي</span><b class="num ${t.n<0?'cout':''}">${fmt(t.n)}</b></div><div class="sbox vt"><span>الضريبة</span><b class="num">${fmt(vatT(list))}</b></div>`;
+ $('#lsum').className='sum s4';$('#lsum').innerHTML=`<div class="sbox i"><span>الدخل</span><b class="num cin">${fmt(t.i)}</b></div><div class="sbox o"><span>المصروف</span><b class="num cout">${fmt(t.o)}</b></div><div class="sbox"><span>الصافي</span><b class="num ${t.n<0?'cout':''}">${fmt(t.n)}</b></div>${vatBox(list)}`;
  $('#lcount').textContent=list.length+' حركة';
  const xk='l:'+k;
- $('#llist').innerHTML=list.length?cut(xk,list).map(x=>`<div class="row"><span class="rd">${dshow(x.date)}</span><span><span class="rc">${x.cat&&grpOf(k)[x.cat]?`<span class="rd">${esc(grpOf(k)[x.cat])} ›</span> `:''}${esc(x.cat||'بدون تصنيف')}</span>${x.ref?' <span class="tag ref">مرجع تلقائي</span>':''}${x.hold?' <span class="tag ref">مسحوب من: '+esc(x.holdName||'')+'</span>':''}${x.due?' <span class="tag ref">استحقاق: '+esc(x.holdName||'')+'</span>':''}${enVat(x)>0?` <span class="tag vat">ضريبة ${fmt(x.vat)}</span>`:''}<br><span class="rn">${esc(x.note)}</span>${enVat(x)>0&&x.seller?`<br><span class="rn rd">المورد: ${esc(x.seller)} · ${esc(x.vatNo||'')}${x.due?` · <button class="lnk" data-act="entimg" data-id="${x.due}">صورة الفاتورة</button>`:''}</span>`:''}${x.pay?`<br><span class="rn rpay">حساب الدفع: <b>${esc(payName(x.pay))}</b></span>`:''}</span><span class="ra num ${x.type==='in'?'cin':'cout'}">${x.type==='in'?'+':'−'}${fmt(x.amount)}</span><span class="racts">${lk||x.ref?'':`<button class="icon-b" data-act="edit" data-id="${x.id}" aria-label="تعديل">${ICON.edit}</button>${isAdmin()?`<button class="icon-b" data-act="del" data-id="${x.id}" aria-label="حذف">${ICON.del}</button>`:''}`}</span></div>`).join('')+expB(xk,list.length):'<div class="empty" style="border:0">ما فيه حركات.</div>';
+ $('#llist').innerHTML=list.length?cut(xk,list).map(x=>`<div class="row"><span class="rd">${dshow(x.date)}</span><span><span class="rc">${x.cat&&grpOf(k)[x.cat]?`<span class="rd">${esc(grpOf(k)[x.cat])} ›</span> `:''}${esc(x.cat||'بدون تصنيف')}</span>${x.ref?' <span class="tag ref">مرجع تلقائي</span>':''}${x.hold?' <span class="tag ref">مسحوب من: '+esc(x.holdName||'')+'</span>':''}${x.due?' <span class="tag ref">استحقاق: '+esc(x.holdName||'')+'</span>':''}${enVat(x)>0?` <span class="tag vat">ضريبة ${fmt(x.vat)}</span>`:''}<br><span class="rn">${esc(x.note)}</span>${enVat(x)>0&&(x.seller||x.due||x.img)?`<br><span class="rn rd">${x.seller?`${x.type==='in'?'':'المورد: '}${esc(x.seller)} · ${esc(x.vatNo||'')}`:''}${x.due||x.img?`${x.seller?' · ':''}<button class="lnk" data-act="entimg" data-id="${x.due||x.id}">صورة الفاتورة</button>`:''}</span>`:''}${x.pay?`<br><span class="rn rpay">حساب الدفع: <b>${esc(payName(x.pay))}</b></span>`:''}</span><span class="ra num ${x.type==='in'?'cin':'cout'}">${x.type==='in'?'+':'−'}${fmt(x.amount)}</span><span class="racts">${lk||x.ref?'':`<button class="icon-b" data-act="edit" data-id="${x.id}" aria-label="تعديل">${ICON.edit}</button>${isAdmin()?`<button class="icon-b" data-act="del" data-id="${x.id}" aria-label="حذف">${ICON.del}</button>`:''}`}</span></div>`).join('')+expB(xk,list.length):'<div class="empty" style="border:0">ما فيه حركات.</div>';
  const base=filt(L.items,f,true,k),g={};
  const tops=grpTotals(k,base,x=>x.type==='in'?{i:+x.amount,o:0}:{i:0,o:+x.amount}),tt=sums(base);
  const tr=(c,v,cls)=>`<tr class="pick ${cls||''} ${f.cats.includes(c)?'sel':''}" data-act="pickcat" data-c="${esc(c)}"><td>${cls==='kid'?'<span class="rd">↳</span> ':''}${c==='__none'?'بدون تصنيف':esc(c)} <span class="rd">(${v.c})</span></td><td class="num cin">${v.i?fmt(v.i):'—'}</td><td class="num cout">${v.o?fmt(v.o):'—'}</td><td class="num">${fmt(v.i-v.o)}</td></tr>`;
@@ -623,14 +623,24 @@ function spSum(){
 
 function entryModal(k,type,id){
  const L=getL(k),x=id?L.items.find(i=>i.id===id):null;
- M={k,id,type:x?x.type:type};
+ M={k,id,type:x?x.type:type,vat:x?(x.due?'':enVat(x)>0?'y':'n'):'',img:null,edue:!!(x&&x.due)};
  modal(`<h3>${x?'تعديل حركة':'إضافة حركة'} — ${esc(titleOf(k))}</h3>
  <div class="seg" id="eseg"><button data-act="etype" data-type="in" class="i ${M.type==='in'?'on':''}">دخل</button><button data-act="etype" data-type="out" class="o ${M.type==='out'?'on':''}">مصروف</button></div>
  <div class="g2"><label class="fld">التاريخ<input type="date" id="e_d" value="${x?x.date:today()}"></label><label class="fld">المبلغ<input id="e_a" inputmode="decimal" value="${x?x.amount:''}" placeholder="0"></label></div>
+ ${x&&x.due?`<p class="rd" style="margin:-4px 0 10px;font-size:13px">الضريبة تتبع الاستحقاق${enVat(x)>0?': <b class="num">'+fmt(x.vat)+'</b>':' (بدون ضريبة)'}</p>`:`<label class="fld" style="margin-bottom:6px">الضريبة</label><div class="seg" id="du_vs"><button data-act="duvat" data-v="y" class="p">يوجد ضريبة (شامل الضريبة)</button><button data-act="duvat" data-v="n" class="p">لا يوجد ضريبة</button></div>
+ <p class="rd" id="du_vi" style="margin:-6px 0 10px;font-size:13px"></p>
+ <div id="du_vb" hidden>
+  <label class="fld"><span id="e_il">صورة الفاتورة</span> — صورة أو PDF<input type="file" id="du_f" accept="image/*,application/pdf,.pdf"></label>
+  <div class="qrs" id="du_qs" hidden></div>
+  ${x&&x.img?`<p class="rd" style="margin:-4px 0 8px;font-size:13px">فيه صورة محفوظة <button type="button" class="lnk" data-act="entimg" data-id="${x.id}">عرض</button> — ارفع صورة جديدة لو تبي تغيّرها</p>`:''}
+  <img id="du_pv" hidden alt="" style="max-width:100%;max-height:180px;border-radius:10px;border:1px solid var(--line);margin:0 0 10px">
+  <div class="g2" id="e_sup"><label class="fld">الرقم الضريبي للمورد<input id="du_vn" inputmode="numeric" maxlength="15" placeholder="15 رقم" value="${esc(x&&x.vatNo||'')}"></label><label class="fld">اسم المورد<input id="du_sl" placeholder="اسم المؤسسة / الشركة" value="${esc(x&&x.seller||'')}"></label></div>
+ </div>`}
  <label class="fld">التصنيف${cbxHTML(k,x?x.cat:'')}</label>
  <label class="fld" id="e_pw" ${M.type==='out'?'':'hidden'}>حساب الدفع<select id="e_p">${payOpts(k,x?x.pay||'':'','بدون حساب')}</select></label>
  <label class="fld">ملاحظة<textarea id="e_n" rows="2">${esc(x?x.note:'')}</textarea></label>
  <div class="mact"><button class="btn pri" data-act="esave">حفظ</button><button class="btn" data-act="close">إلغاء</button></div>`);
+ duVatUI();
 }
 
 function payAccModal(){
@@ -1773,7 +1783,11 @@ const lnkAct={
 const VR=0.15,OWN_VAT='312380477700003';
 const vatOf=a=>r2((+a||0)*VR/(1+VR));
 const enVat=x=>+x.vat||0;
-const vatT=items=>r2(items.reduce((t,x)=>t+enVat(x),0));
+const vatT=items=>r2(items.reduce((t,x)=>t+(x.type==='in'?0:enVat(x)),0));
+const vatI=items=>r2(items.reduce((t,x)=>t+(x.type==='in'?enVat(x):0),0));
+/* سطر الضريبة في البطاقات: ضريبة المصروف، وضريبة الدخل لو فيه */
+const vatCard=items=>{const o=vatT(items),i=vatI(items);return (o?` · <span class="nw">ضريبة مصروف <span class="num">${fmt(o)}</span></span>`:'')+(i?` · <span class="nw">ضريبة دخل <span class="num">${fmt(i)}</span></span>`:'')};
+const vatBox=(items,lbl)=>{const i=vatI(items);return `<div class="sbox vt"><span>${lbl||'ضريبة المصروف'}</span><b class="num">${fmt(vatT(items))}</b>${i?`<small class="vti">ضريبة الدخل ${fmt(i)}</small>`:''}</div>`};
 const vatOK=(x,v)=>!v||(v==='y'?enVat(x)>0:!(enVat(x)>0));
 const latD=v=>String(v||'').replace(/[٠-٩]/g,d=>d.charCodeAt(0)-1632).replace(/[۰-۹]/g,d=>d.charCodeAt(0)-1776);
 /* يحدّث ضريبة المصروف المسحوب من استحقاق (نفس نسبة المبلغ) */
@@ -1825,7 +1839,8 @@ const dimg={
  del(id){if(!CLOUD){delete DIMG[id];return}db.collection('dimg').doc(id).delete().catch(()=>{})}
 };
 function duVatUI(){
- const v=M.vat,a=r2(toNum($('#du_m')?.value)),i=$('#du_vi'),b=$('#du_vb');if(!b)return;
+ const v=M.vat,a=r2(toNum(($('#du_m')||$('#e_a'))?.value)),i=$('#du_vi'),b=$('#du_vb');if(!b)return;
+ if($('#e_sup')){const inc=M.type==='in';$('#e_sup').hidden=inc;$('#e_il').textContent=inc?'صورة الفاتورة (اختياري)':'صورة الفاتورة (إجباري)'}
  document.querySelectorAll('#du_vs button').forEach(x=>x.classList.toggle('on',x.dataset.v===v));
  b.hidden=v!=='y';i.innerHTML=v==='y'&&a>0?`المبلغ بدون ضريبة <b class="num">${fmt(r2(a-vatOf(a)))}</b> · الضريبة 15% <b class="num cout">${fmt(vatOf(a))}</b>`:'';
 }
@@ -1839,8 +1854,8 @@ async function duFile(file){
   if(url.length>900000)return qrSt('no','الصورة كبيرة، صوّرها مرة ثانية');
   M.img=url;const pv=$('#du_pv');if(pv){pv.src=url;pv.hidden=false}
   const qr=await qP;if(M.ftok!==tok)return;
-  if(qr){$('#du_vn').value=qr.vatNo||'';$('#du_sl').value=qr.seller||'';qrSt('ok','✅ تم قراءة الباركود'+(qr.seller?' — '+esc(qr.seller):'')+'<br><small>راجع البيانات</small>')}
-  else qrSt('no','📷 تم إرفاق الصورة (ما انقرأ الباركود) — اكتب الرقم الضريبي واسم المورد');
+  if(qr&&$('#e_sup')&&$('#e_sup').hidden)qrSt('ok','✅ تم إرفاق الفاتورة');else if(qr){$('#du_vn').value=qr.vatNo||'';$('#du_sl').value=qr.seller||'';qrSt('ok','✅ تم قراءة الباركود'+(qr.seller?' — '+esc(qr.seller):'')+'<br><small>راجع البيانات</small>')}
+  else qrSt('no',$('#e_sup')&&$('#e_sup').hidden?'📷 تم إرفاق الصورة':'📷 تم إرفاق الصورة (ما انقرأ الباركود) — اكتب الرقم الضريبي واسم المورد');
  }catch(e){console.error(e);qrSt('no','تعذر قراءة الملف، جرب مرة ثانية')}
 }
 function readSel(){
@@ -1860,7 +1875,7 @@ const vatAct={
  entimg:d=>showDimg(d.id)
 };
 document.addEventListener('change',e=>{if(e.target.id==='du_fv'){DV.vat=e.target.value;render();return}if(e.target.id==='du_f'){const f=e.target.files[0];e.target.value='';duFile(f)}});
-document.addEventListener('input',e=>{if(e.target.id==='du_m')duVatUI()});
+document.addEventListener('input',e=>{if(e.target.id==='du_m'||e.target.id==='e_a')duVatUI()});
 
 /* ========== الأحداث ========== */
 const A={
@@ -1878,7 +1893,7 @@ const A={
   if(it.ref)return toast('هذي حركة مرجع تلقائي، تنحذف من المصروف الأصلي');
   const hr=S.ledgers.personal.items.some(i=>i.ref===d.id);
   ask2(py?'هذي الحركة مربوطة بدفعة عقد. حذفها يرجع الدفعة "في انتظار الدفعة". متأكد؟':hr?'حذف هذي الحركة؟ وبتنحذف حركة المرجع من الشخصي.':'حذف هذي الحركة؟','حذف',()=>{L.items=L.items.filter(x=>x.id!==d.id);dropRef(d.id);if(py){py.status='pending';py.itemId=null}save();closeM();render();toast('تم الحذف')})},
- etype:d=>{M.type=d.type;if($('#e_pw'))$('#e_pw').hidden=d.type!=='out';document.querySelectorAll('#eseg button').forEach(b=>b.classList.toggle('on',b.dataset.type===d.type))},
+ etype:d=>{M.type=d.type;if($('#e_pw'))$('#e_pw').hidden=d.type!=='out';document.querySelectorAll('#eseg button').forEach(b=>b.classList.toggle('on',b.dataset.type===d.type));duVatUI()},
  esave:()=>{
   const L=getL(M.k),a=toNum($('#e_a').value);
   if(!(a>0))return toast('اكتب المبلغ');
@@ -1888,13 +1903,23 @@ const A={
   const pay=M.type==='out'&&$('#e_p')?$('#e_p').value:'';
   const rec={type:M.type,amount:Math.round(a*100)/100,date:$('#e_d').value,cat:c,note:$('#e_n').value.trim(),pay};
   const isNewCat=c&&!L.cats.includes(c),id=M.id,old=id&&L.items.find(x=>x.id===id);
+  /* الضريبة: شامل 15%؛ المصروف بضريبة يحتاج صورة الفاتورة والمورد، والدخل الصورة اختيارية */
+  const vat=M.vat,nid=id||uid(),newImg=M.img;let vtx='';
+  if(!M.edue){
+   if(!vat)return toast('اختر: يوجد ضريبة أو لا يوجد ضريبة');
+   let sel={vatNo:'',seller:''};
+   if(vat==='y'&&rec.type==='out'){if(!newImg&&!(old&&(old.img||enVat(old)>0)))return toast('ارفع صورة الفاتورة');sel=readSel();if(sel.err)return toast(sel.err)}
+   Object.assign(rec,{vat:vat==='y'?vatOf(rec.amount):0,vatNo:sel.vatNo,seller:sel.seller,img:vat==='y'?(newImg?Date.now():(old&&old.img)||0):0});
+   vtx=vat==='y'?' — شامل ضريبة '+fmt(rec.vat)+(sel.seller?' — المورد: '+sel.seller:''):' — بدون ضريبة';
+  }
   if(old&&old.pay===PERS&&pay!==PERS&&!isAdmin())return toast('إلغاء الدفع من الشخصي للمدير بس');
   if(isHP(pay)){const r=hdAccRem(pay.slice(2),id);if(Math.round(rec.amount*100)>Math.round(r*100))return toast('المبلغ أكبر من رصيد حساب '+payName(pay)+' ('+fmt(r)+')')}
   const d=dupAll(rec,id);
-  withDup(d,'يوجد قيد مشابه مسجّل مسبقاً',d.map(dupCard),()=>conf(!!id,`${id?'حفظ التعديل:':'إضافة'} ${rec.type==='in'?'دخل':'مصروف'} بمبلغ ${fmt(rec.amount)}${c?' — '+c:''}${pay?' — من حساب: '+payName(pay):''}؟${pay===PERS&&M.k!=='personal'?' (بينضاف نفس المبلغ دخل في الشخصي)':''}`,id?'حفظ التعديل':'إضافة',()=>{
+  withDup(d,'يوجد قيد مشابه مسجّل مسبقاً',d.map(dupCard),()=>conf(!!id,`${id?'حفظ التعديل:':'إضافة'} ${rec.type==='in'?'دخل':'مصروف'} بمبلغ ${fmt(rec.amount)}${vtx}${c?' — '+c:''}${pay?' — من حساب: '+payName(pay):''}؟${pay===PERS&&M.k!=='personal'?' (بينضاف نفس المبلغ دخل في الشخصي)':''}`,id?'حفظ التعديل':'إضافة',async()=>{
+   if(!M.edue){try{if(vat==='y'&&newImg)await dimg.put(nid,newImg);else if(vat!=='y'&&old&&old.img)dimg.del(nid)}catch(e){console.error(e);return toast('تعذر حفظ صورة الفاتورة: '+(e.code==='permission-denied'?'ما عندك صلاحية':'تحقق من الاتصال'))}}
    if(isNewCat&&!L.cats.includes(c))L.cats.push(c);
-   let it;if(id){it=L.items.find(x=>x.id===id);Object.assign(it,rec,{editedBy:me.name});entVatFix(it)}
-   else{it={id:uid(),...rec,by:me.name,at:Date.now()};L.items.push(it)}
+   let it;if(id){it=L.items.find(x=>x.id===id);if(!it)return;Object.assign(it,rec,{editedBy:me.name});entVatFix(it)}
+   else{it={id:nid,...rec,by:me.name,at:Date.now()};L.items.push(it)}
    syncRef(M.k,it);
    save();closeM();render();toast('تم الحفظ')}));
  },
