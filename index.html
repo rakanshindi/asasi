@@ -148,7 +148,8 @@ form label input,.fld input,.fld select,.fld textarea{margin-top:4px;color:var(-
 .seg button.on.i{border-color:var(--in);background:var(--inBg);color:var(--in)}
 .seg button.on.o{border-color:var(--out);background:var(--outBg);color:var(--out)}
 .seg button.on.p{border-color:var(--pri);background:var(--card2);color:var(--pri)}
-.g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.g2>*{min-width:0}
+.fld input[type=date]{-webkit-appearance:none;appearance:none;min-width:0;max-width:100%;display:block;text-align:start}
 .mact{display:flex;gap:8px;margin-top:6px}.mact .btn{flex:1}
 .catrow{display:flex;gap:6px;align-items:center;margin-bottom:6px}
 .cbx{position:relative;margin-top:3px}.cbl{margin-top:4px;background:var(--card);border:1px solid var(--line);border-radius:10px;max-height:240px;overflow:auto;box-shadow:0 8px 24px rgba(0,0,0,.15)}
@@ -467,10 +468,13 @@ const catOpts=(L,sel)=>`<option value="">كل التصنيفات</option>${L.cat
 
 /* حساب الدفع: "الشخصي" يرجع المبلغ دخل موجب في صفحة الشخصي، والباقي اسم بس */
 const PERS='__personal',REFCAT='مرجع مصروف';
-const payName=v=>v===PERS?'الشخصي':(v||'');
+const HP='H:',isHP=v=>typeof v==='string'&&v.startsWith(HP);
+const payName=v=>v===PERS?'الشخصي':isHP(v)?((S.payroll?.hacc||[]).find(a=>a.id===v.slice(2))?.name||'حساب محذوف'):(v||'');
 const allEntries=()=>[...LEDK.flatMap(k=>S.ledgers[k].items),...S.projects.flatMap(p=>p.items),...S.payroll.advs,...S.payroll.slips];
-const payOpts=(k,sel,emptyTxt)=>{const o=[...(k!=='personal'&&can('personal')?[PERS]:[]),...S.payAcc];if(sel&&!o.includes(sel))o.push(sel);
- return `<option value="">${emptyTxt}</option>${o.map(v=>`<option value="${esc(v)}" ${v===sel?'selected':''}>${esc(payName(v))}</option>`).join('')}`};
+const payOpts=(k,sel,emptyTxt)=>{const o=[...(k!=='personal'&&can('personal')?[PERS]:[]),...S.payAcc];if(sel&&!isHP(sel)&&!o.includes(sel))o.push(sel);
+ const hs=isAdmin()&&S.prOk?(S.payroll.hacc||[]).slice().sort((a,b)=>a.name.localeCompare(b.name,'ar')).map(a=>HP+a.id):[];if(isHP(sel)&&!hs.includes(sel))hs.push(sel);
+ const op=v=>`<option value="${esc(v)}" ${v===sel?'selected':''}>${esc(payName(v))}${isHP(v)&&S.prOk?' — الباقي '+fmt(hdAccRem(v.slice(2))):''}</option>`;
+ return `<option value="">${emptyTxt}</option>${o.map(op).join('')}${hs.length?`<optgroup label="الأشخاص والمحلات (ينخصم من الباقي)">${hs.map(op).join('')}</optgroup>`:''}`};
 const payFOpts=(k,L,sel)=>{const o=[...(k!=='personal'?[PERS]:[]),...S.payAcc];L.items.forEach(x=>{if(x.pay&&!o.includes(x.pay))o.push(x.pay)});
  return `<option value="">كل الحسابات</option>${o.map(v=>`<option value="${esc(v)}" ${v===sel?'selected':''}>${esc(payName(v))}</option>`).join('')}<option value="__none" ${sel==='__none'?'selected':''}>بدون حساب</option>`};
 const refNote=(k,note)=>'مرجع مصروف '+(k.startsWith('p:')?'مشروع ('+(getL(k)?.name||'')+')':SEC[k])+(note?' — '+note:'');
@@ -1422,8 +1426,18 @@ const HD=()=>S.payroll;
 const hdAcc=id=>HD().hacc.find(a=>a.id===id);
 const hdRecs=aid=>HD().hrec.filter(r=>r.acc===aid).sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.at||0)-(a.at||0));
 const hdLocs=()=>[...LEDK.map(k=>({k,n:SEC[k]})),...S.projects.filter(p=>!p.closed).map(p=>({k:'p:'+p.id,n:'مشروع: '+p.name}))];
-const hdWd=rid=>{const o=[];LEDK.forEach(k=>S.ledgers[k].items.forEach(x=>{if(x.hold===rid)o.push({...x,_k:k})}));S.projects.forEach(p=>p.items.forEach(x=>{if(x.hold===rid)o.push({...x,_k:'p:'+p.id})}));return o.sort((a,b)=>(a.at||0)-(b.at||0))};
-const hdOut=rid=>r2(hdWd(rid).reduce((t,x)=>t+(+x.amount||0),0));
+const hdEnt=f=>{const o=[];LEDK.forEach(k=>S.ledgers[k].items.forEach(x=>{if(f(x))o.push({...x,_k:k})}));S.projects.forEach(p=>p.items.forEach(x=>{if(f(x))o.push({...x,_k:'p:'+p.id})}));return o};
+/* توزيع الخصم: السحب المباشر على مبلغه، والمصروف اللي حساب دفعه الشخص/المحل ينخصم من أقدم مبلغ فيه باقي */
+function hdAlloc(aid,skip){
+ const recs=HD().hrec.filter(r=>r.acc===aid).sort((a,b)=>(a.date||'').localeCompare(b.date||'')||(a.at||0)-(b.at||0)),m={},rem={};
+ recs.forEach(r=>{m[r.id]=hdEnt(x=>x.hold===r.id&&x.id!==skip).map(x=>({...x,part:+x.amount||0}));rem[r.id]=r2((+r.amount||0)-m[r.id].reduce((t,x)=>t+x.part,0))});
+ const pays=hdEnt(x=>x.pay===HP+aid&&x.id!==skip).sort((a,b)=>(a.date||'').localeCompare(b.date||'')||(a.at||0)-(b.at||0));let over=0;
+ pays.forEach(x=>{let left=r2(+x.amount||0);for(const r of recs){if(left<=0)break;const v=r2(Math.min(left,Math.max(0,rem[r.id])));if(v>0){m[r.id].push({...x,part:v,viaPay:1});rem[r.id]=r2(rem[r.id]-v);left=r2(left-v)}}over=r2(over+left)});
+ Object.values(m).forEach(a=>a.sort((x,y)=>(x.at||0)-(y.at||0)));return {m,over};
+}
+const hdWd=rid=>{const r=HD().hrec.find(x=>x.id===rid);return r?(hdAlloc(r.acc).m[rid]||[]):[]};
+const hdOut=rid=>r2(hdWd(rid).reduce((t,x)=>t+x.part,0));
+const hdAccRem=(aid,skip)=>{const tot=HD().hrec.filter(r=>r.acc===aid).reduce((t,r)=>t+(+r.amount||0),0),used=hdEnt(x=>x.id!==skip&&(x.pay===HP+aid||HD().hrec.some(r=>r.acc===aid&&r.id===x.hold))).reduce((t,x)=>t+(+x.amount||0),0);return r2(tot-used)};
 const hdT=recs=>recs.reduce((t,r)=>{const o=hdOut(r.id);t.a=r2(t.a+(+r.amount||0));t.o=r2(t.o+o);t.r=r2(t.a-t.o);return t},{a:0,o:0,r:0});
 const HDT={person:'شخص',shop:'محل'};
 const hdCard=()=>{const ok=S.prOk,t=ok?hdT(HD().hrec):null;return `<div class="card c-holds"><button class="cmain" data-act="go" data-v="holds"><span class="ichd"><span class="ic">${ICON.holds}</span><span class="tap">اضغط للعرض</span></span><span class="cn">حسابات الأشخاص والمحلات</span><span class="cnet num">${ok?fmt(t.r):'…'}</span><span class="csub">${ok?`باقي ما انسحب<br>${HD().hacc.length} حساب · مسجل <span class="num">${fmt(t.a)}</span> · مسحوب <span class="num">${fmt(t.o)}</span>`:esc(S.prErr||'جاري التحميل…')}</span></button><div class="qa"><button class="btn pri" data-act="hdaccm">+ حساب</button></div></div>`};
@@ -1449,13 +1463,13 @@ function holdsHTML(){
  <div class="panel"><h3><span>المبالغ</span><span class="rd">${R.length}</span></h3>${R.length?R.map(r=>{const w=hdWd(r.id),o=hdOut(r.id),rem=r2((+r.amount||0)-o);
   return `<div class="prr"><div class="prn"><span class="rd">${dshow(r.date)}</span> ${rem<=0?'<span class="tag ref">تم السحب بالكامل</span>':o>0?'<span class="tag pend">سحب جزئي</span>':''}${r.note?`<br><span class="rn">${esc(r.note)}</span>`:''}</div>
   <div class="prv"><div>المبلغ<b class="num">${fmt(r.amount)}</b></div><div>المسحوب<b class="num cout">${fmt(o)}</b></div><div>الباقي<b class="num ${rem?'cin':''}">${fmt(rem)}</b></div></div>
-  ${w.length?`<div class="hdw">${w.map(x=>`<div>↩ سحب <b class="num cout">${fmt(x.amount)}</b> إلى <b>${esc(locName(x._k))}</b> · ${dshow(x.date)}${x.cat?' · '+esc(x.cat):''}${x.note?' · '+esc(x.note):''}</div>`).join('')}</div>`:''}
+  ${w.length?`<div class="hdw">${w.map(x=>`<div>↩ ${x.viaPay?'مصروف':'سحب'} <b class="num cout">${fmt(x.part)}</b>${x.viaPay&&r2(x.part)!==r2(x.amount)?` <span class="rd">(جزء من ${fmt(x.amount)})</span>`:''} إلى <b>${esc(locName(x._k))}</b> · ${dshow(x.date)}${x.cat?' · '+esc(x.cat):''}${x.note?' · '+esc(x.note):''}</div>`).join('')}</div>`:''}
   <div class="pra">${rem>0?`<button class="btn sm out" data-act="hdwm" data-id="${r.id}">سحب</button>`:''}<button class="icon-b" data-act="hdrecm" data-id="${r.id}" aria-label="تعديل">${ICON.edit}</button><button class="icon-b" data-act="hdrecdel" data-id="${r.id}" aria-label="حذف">${ICON.del}</button></div></div>`}).join(''):'<div class="empty" style="border:0">ما فيه مبالغ مسجلة.</div>'}</div>`;
 }
 function hdAccModal(id){
  const a=id?hdAcc(id):null;M={hid:id||null,ht:a?a.type:'shop'};
  modal(`<h3>${a?'تعديل الحساب':'إضافة شخص أو محل'}</h3>
- <div class="seg" id="hdseg"><button data-act="hdtype" data-t="shop" class="${M.ht==='shop'?'on':''}">محل</button><button data-act="hdtype" data-t="person" class="${M.ht==='person'?'on':''}">شخص</button></div>
+ <div class="seg" id="hdseg"><button data-act="hdtype" data-t="shop" class="p ${M.ht==='shop'?'on':''}">محل</button><button data-act="hdtype" data-t="person" class="p ${M.ht==='person'?'on':''}">شخص</button></div>
  <label class="fld">الاسم<input id="ha_n" value="${esc(a?a.name:'')}"></label>
  <label class="fld">ملاحظة<textarea id="ha_no" rows="2">${esc(a?a.note||'':'')}</textarea></label>
  <div class="mact"><button class="btn pri" data-act="hdaccsave">حفظ</button><button class="btn" data-act="close">إلغاء</button></div>`);
@@ -1490,7 +1504,7 @@ const hdAct={
     S.projects.forEach(p=>p.items.forEach(x=>{if(x.holdAcc===id)x.holdName=n}));LEDK.forEach(k=>S.ledgers[k].items.forEach(x=>{if(x.holdAcc===id)x.holdName=n}))}
    else{a={id:uid(),...rec,by:me.name,at:Date.now()};HD().hacc.push(a)}
    save();closeM();if(!id)go('holds',a.id);else render();toast('تم الحفظ')})},
- hdaccdel:d=>{const a=hdAcc(d.id);if(!a)return;if(hdRecs(a.id).length)return toast('احذف المبالغ اللي داخل الحساب أول');
+ hdaccdel:d=>{const a=hdAcc(d.id);if(!a)return;if(hdRecs(a.id).length)return toast('احذف المبالغ اللي داخل الحساب أول');if(hdEnt(x=>x.pay===HP+a.id).length)return toast('فيه مصروفات حساب دفعها هذا الحساب، غيّرها أول');
   ask2(`حذف الحساب "${a.name}"؟`,'حذف',()=>{HD().hacc=HD().hacc.filter(x=>x.id!==a.id);save();go('holds');toast('تم الحذف')})},
  hdrecm:d=>hdRecModal(d.id),
  hdrecsave:()=>{const id=M.rid,a=r2(toNum($('#hr_a').value));if(!(a>0))return toast('اكتب المبلغ');
@@ -1504,7 +1518,7 @@ const hdAct={
   ask2(`حذف المبلغ ${fmt(r.amount)}؟`,'حذف',()=>{HD().hrec=HD().hrec.filter(x=>x.id!==r.id);save();render();toast('تم الحذف')})},
  hdwm:d=>hdWModal(d.id),
  hdwsave:()=>{const r=HD().hrec.find(x=>x.id===M.wr);if(!r)return;const rem=r2((+r.amount||0)-hdOut(r.id)),a=r2(toNum($('#hw_a').value)),k=$('#hw_k').value;
-  if(!(a>0))return toast('اكتب المبلغ');if(Math.round(a*100)>Math.round(rem*100))return toast('المبلغ أكبر من الباقي ('+fmt(rem)+')');
+  if(!(a>0))return toast('اكتب المبلغ');if(Math.round(a*100)>Math.round(rem*100))return toast('المبلغ أكبر من الباقي ('+fmt(rem)+')');{const ar=hdAccRem(r.acc);if(Math.round(a*100)>Math.round(ar*100))return toast('المبلغ أكبر من باقي الحساب ('+fmt(ar)+')')}
   if(!k)return toast('اختر المكان');const L=getL(k);if(!L||locked(k))return toast('المكان غير متاح');
   let c=canonCat($('#e_c').value,L);const acc=hdAcc(r.acc);
   const rec={type:'out',amount:a,date:$('#e_d').value,cat:c,note:$('#e_n').value.trim(),pay:'',hold:r.id,holdAcc:r.acc,holdName:acc?.name||''};
@@ -1541,6 +1555,7 @@ const A={
   const rec={type:M.type,amount:Math.round(a*100)/100,date:$('#e_d').value,cat:c,note:$('#e_n').value.trim(),pay};
   const isNewCat=c&&!L.cats.includes(c),id=M.id,old=id&&L.items.find(x=>x.id===id);
   if(old&&old.pay===PERS&&pay!==PERS&&!isAdmin())return toast('إلغاء الدفع من الشخصي للمدير بس');
+  if(isHP(pay)){const r=hdAccRem(pay.slice(2),id);if(Math.round(rec.amount*100)>Math.round(r*100))return toast('المبلغ أكبر من باقي حساب '+payName(pay)+' ('+fmt(r)+')')}
   const d=dupAll(rec,id);
   withDup(d,'يوجد قيد مشابه مسجّل مسبقاً',d.map(dupCard),()=>conf(!!id,`${id?'حفظ التعديل:':'إضافة'} ${rec.type==='in'?'دخل':'مصروف'} بمبلغ ${fmt(rec.amount)}${c?' — '+c:''}${pay?' — من حساب: '+payName(pay):''}؟${pay===PERS&&M.k!=='personal'?' (بينضاف نفس المبلغ دخل في الشخصي)':''}`,id?'حفظ التعديل':'إضافة',()=>{
    if(isNewCat&&!L.cats.includes(c))L.cats.push(c);
@@ -1565,6 +1580,7 @@ const A={
   if(c==='__new'){c=$('#e_cn').value.trim();if(!c)return toast('اكتب اسم التصنيف')}
   c=canonCat(c,null);
   const pay=M.type==='out'?$('#e_p').value:'',base={type:M.type,date:$('#e_d').value,cat:c,note:$('#e_n').value.trim(),pay},gid=uid();
+  if(isHP(pay)){const r=hdAccRem(pay.slice(2));if(tc>Math.round(r*100))return toast('المبلغ أكبر من باقي حساب '+payName(pay)+' ('+fmt(r)+')')}
   const recs=sel.map(id=>({p:S.projects.find(x=>x.id===id),r:{...base,amount:Math.round(toNum(spInp(id).value)*100)/100}}));
   const d=[];recs.forEach(({r})=>dupAll(r).forEach(x=>{if(!d.some(y=>y.id===x.id))d.push(x)}));
   const lines=recs.map(({p,r})=>`${p.name}: ${fmt(r.amount)}`).join(' ، ');
