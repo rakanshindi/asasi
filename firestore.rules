@@ -61,6 +61,12 @@ service cloud.firestore {
                       && request.resource.data.by == request.auth.uid && request.resource.data.status == 'pending');
       allow delete: if admin();
     }
+    // صور فواتير الاستحقاقات: أي موظف معتمد يرفع ويشوف، والحذف للمدير
+    match /dimg/{id} {
+      allow read: if active();
+      allow create, update: if admin() || (active() && request.resource.data.by == request.auth.uid);
+      allow delete: if admin();
+    }
     // النسخ الاحتياطية اليومية: للمدير فقط، وبدون حذف
     match /backups/{id} {
       allow read, create, update: if admin();
