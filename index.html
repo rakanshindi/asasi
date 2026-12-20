@@ -333,15 +333,11 @@ const ICON={
 };
 const SEC={personal:'شخصي',projects:'المشاريع',office:'المكتب',contracting:'المقاولات',assets:'أصول الشركة'};const SECS=Object.keys(SEC);
 
-/* ========== الحفظ (مؤقت على الجهاز — يتبدل بـ Firebase لاحقاً) ========== */
-function seed(){return{users:[{id:uid(),name:'راكان',username:'admin',pass:'1234',role:'admin',perms:{personal:1,projects:1,office:1,contracting:1,assets:1},status:'active'}],ledgers:{personal:{cats:[],items:[]},office:{cats:[],items:[]}},projects:[]}}
-/* الوضع: على GitHub = Firebase (سحابي)، وفي صفحة التجربة = حفظ محلي */
-const CLOUD=/\.github\.io$/.test(location.hostname)||/[?&]cloud=1/.test(location.search);
+/* ========== الحفظ: Firebase (السحابة) دائماً ========== */
+const CLOUD=true;
 const OWNER='rakanms.office@gmail.com';
 const FB_CFG={apiKey:"AIzaSyBrsnBnMvFZBOrsSexqh99PBJ4GdcPndKg",authDomain:"asasi-8e7ec.firebaseapp.com",projectId:"asasi-8e7ec",storageBucket:"asasi-8e7ec.firebasestorage.app",messagingSenderId:"677247406141",appId:"1:677247406141:web:c546fa15fd9709a55c9a54"};
-let S=null;if(!CLOUD){try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}}
-if(CLOUD)S={users:[],ledgers:{personal:{cats:[],items:[]},office:{cats:[],items:[]},contracting:{cats:[],items:[]}},projects:[],assets:{cats:[],items:[],sales:[]},payAcc:[],projGrp:{}};
-if(!S||!S.users)S=seed();
+let S={users:[],ledgers:{personal:{cats:[],items:[]},office:{cats:[],items:[]},contracting:{cats:[],items:[]}},projects:[],assets:{cats:[],items:[],sales:[]},payAcc:[],projGrp:{}};
 if(!S.ledgers.contracting)S.ledgers.contracting={cats:[],items:[]};
 if(!S.assets)S.assets={cats:[],items:[]};
 if(!S.assets.sales)S.assets.sales=[];
@@ -356,7 +352,7 @@ if(!S.payroll.hacc)S.payroll.hacc=[];if(!S.payroll.hrec)S.payroll.hrec=[];
 if(!S.dues)S.dues=[];if(!S.akL)S.akL={};
 S.prOk=!CLOUD;S.prErr='';
 function save(){if(CLOUD)return cloudSave();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('تعذر الحفظ على هذا الجهاز')}}
-let me=null;if(!CLOUD){try{const id=localStorage.getItem(SK);me=S.users.find(u=>u.id===id&&u.status==='active')||null}catch(e){}}
+let me=null;
 function setSession(u){me=u;if(CLOUD)return;try{u?localStorage.setItem(SK,u.id):localStorage.removeItem(SK)}catch(e){}}
 
 /* ========== صلاحيات ========== */
@@ -473,7 +469,6 @@ function ledgerHTML(k){
  <div class="two"><div class="panel"><h3><span>الحركات</span><span id="lcount" class="rd"></span></h3><div id="llist"></div></div>
  <div class="panel"><h3><span>حسبة التصنيفات</span></h3><div id="lcat"></div></div></div>`;
 }
-const catOpts=(L,sel)=>`<option value="">كل التصنيفات</option>${L.cats.map(c=>`<option ${c===sel?'selected':''}>${esc(c)}</option>`).join('')}<option value="__none" ${sel==='__none'?'selected':''}>بدون تصنيف</option>`;
 
 /* حساب الدفع: "الشخصي" يرجع المبلغ دخل موجب في صفحة الشخصي، والباقي اسم بس */
 const PERS='__personal',REFCAT='مرجع مصروف';
@@ -693,7 +688,6 @@ const mgPick=gi=>{const g=M.mg[gi],r=document.querySelector(`input[name="mg${gi}
 const grpOf=k=>{if(!k)return {};if(k==='split'||k.startsWith('p:'))return S.projGrp||(S.projGrp={});const L=getL(k);return L?(L.grp||(L.grp={})):{}};
 const parSet=k=>new Set(Object.values(grpOf(k)));
 /* الرئيسي لتصنيف: إذا هو فرعي يرجع رئيسه، وإذا هو نفسه رئيسي يرجع نفسه */
-const topOf=(k,c)=>!c?'':(grpOf(k)[c]||(parSet(k).has(c)?c:''));
 const catLbl=(k,c)=>{const p=c&&grpOf(k)[c];return p?p+' › '+c:c};
 const catMatch=(k,sel,c)=>!sel||!sel.length||sel.includes(c||'__none')||(!!c&&sel.includes(grpOf(k)[c]||''));
 const catSumTxt=sel=>!sel||!sel.length?'كل التصنيفات':sel.length<=2?sel.map(c=>c==='__none'?'بدون تصنيف':c).join('، '):sel.length+' تصنيفات';
@@ -903,9 +897,8 @@ function filesModal(){
  ${Object.keys(FK).map(k=>`<div class="frow"><span class="fl">${FK[k]} <span class="rd">(اختياري)</span></span>${f[k]?`<button class="btn sm pri" data-act="fview" data-k="${k}">عرض</button>${lk?'':`<button class="btn sm ghost" data-act="fup" data-k="${k}">تبديل</button>`}${isAdmin()&&!lk?`<button class="icon-b" data-act="fdel" data-k="${k}" aria-label="حذف">${ICON.del}</button>`:''}<span class="fn">${esc(f[k].name)} · ${fsize(f[k].size)}</span>`:lk?'<span class="rd">ما فيه ملف</span>':`<button class="btn sm gold" data-act="fup" data-k="${k}">رفع ملف PDF</button>`}</div>`).join('')}
  <div class="mact"><button class="btn" data-act="closefiles">إغلاق</button></div>`);
 }
-let pdfP=null;
-function loadPdfLib(){if(window.pdfjsLib&&window.pdfjsWorker)return Promise.resolve();
- return pdfP||(pdfP=['https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js','https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'].reduce((pr,src)=>pr.then(()=>new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>{pdfP=null;rej()};document.head.appendChild(s)})),Promise.resolve()))}
+// مكتبة PDF وحدة للموقع كله (نفس اللي تقرأ الفواتير)
+function loadPdfLib(){return loadPdfJs()}
 async function viewPdf(k){
  const p=curP(),meta=p.files[k];
  const v=document.createElement('div');v.className='pdfv';v.id='pdfv';
@@ -1417,7 +1410,7 @@ async function listen(){
  setTimeout(()=>{if(booting){booting=false;schedule()}},4000);
  let ok=false;try{const s=await C('meta').doc('sync').get();ok=s.exists&&s.data().v===SYNCV}catch(e){console.warn('sync',e)}
  if(g!==LGEN)return;
- if(!ok){SC=null;legacyListen();if((me.email||'').toLowerCase()===OWNER)setTimeout(()=>stampAll(g),4000);return}
+ if(!ok){SC=null;legacyListen();return}
  const T=[];
  if(isAdmin())T.push([C('entries'),'E','E']);else ['personal','office','contracting','projects'].filter(s=>can(s)).forEach(s=>T.push([C('entries').where('sec','==',s),'E','E:'+s]));
  if(can('projects'))T.push([C('projects'),'P','P']);
@@ -1432,17 +1425,6 @@ async function listen(){
  if(good){Object.values(DCOL).forEach(k=>{RAW[k]={...(c.docs[k]||{})}});if(isAdmin()&&SC.q.PY)RAW.META.py=true}
  T.forEach(([q,k,t])=>dListen(q,k,t,k==='PY'?()=>{RAW.META.py=true}:null));
  schedule();
-}
-/* مرة وحدة: نحط وقت التعديل u على كل البيانات الموجودة، بعدها كل الأجهزة تشتغل بالقراءة الذكية (للمدير الأساسي) */
-async function stampAll(g){
- if(g!==LGEN||!me||(me.email||'').toLowerCase()!==OWNER)return;
- try{
-  const ts=firebase.firestore.FieldValue.serverTimestamp();let n=0;
-  for(const col of Object.keys(DCOL)){const q=await db.collection(col).get({source:'server'});const L=q.docs.filter(d=>!d.data().u);
-   for(let i=0;i<L.length;i+=400){const b=db.batch();L.slice(i,i+400).forEach(d=>b.update(d.ref,{u:ts}));await b.commit();n+=Math.min(400,L.length-i)}}
-  await db.collection('meta').doc('sync').set({v:SYNCV,at:Date.now(),n});
-  console.log('sync stamped',n);
- }catch(e){console.warn('stampAll',e)}
 }
 /* نسخة احتياطية تلقائية: أول ما يفتح المدير الموقع كل يوم (backups/day_01 إلى day_31)، من السيرفر مباشرة وبدون ملفات العقود */
 let bkT=null;
@@ -1479,16 +1461,14 @@ function rebuild(){
  S.payAcc=[...(cats.payacc||[])];
  linkPC([...(cats.projects||[]),...Object.keys(S.projGrp)]);
  S.assets={grp:{...(G.assets||{})},cats:[...(cats.assets||[])],items:Object.values(RAW.A).sort(by).map(x=>({...x})),sales:Object.values(RAW.SL).sort(by).map(x=>({...x}))};
- const PY=Object.values(RAW.PY).sort(by),pk=k=>PY.filter(x=>x.k===k).map(({k:_,...x})=>clean(x));const HL=Object.values(RAW.H).sort(by).map(x=>clean(x)),legH=pk('hacc').filter(x=>!RAW.H[x.id]);
- S.payroll={emps:pk('emp'),advs:pk('adv'),slips:pk('slip'),reps:pk('rep'),hacc:[...HL,...legH],hrec:pk('hrec')};
+ const PY=Object.values(RAW.PY).sort(by),pk=k=>PY.filter(x=>x.k===k).map(({k:_,...x})=>clean(x));const HL=Object.values(RAW.H).sort(by).map(x=>clean(x));
+ S.payroll={emps:pk('emp'),advs:pk('adv'),slips:pk('slip'),reps:pk('rep'),hacc:HL,hrec:pk('hrec')};
  S.akL={};E.filter(x=>x.sec==='akar'&&x.bid).forEach(x=>{const {sec,pid,bid,...r}=x;(S.akL[bid]||(S.akL[bid]={cats:[],grp:{},items:[]})).items.push(r)});
  S.ak=null;if(RAW.AK){try{S.ak=akNorm(JSON.parse(RAW.AK))}catch(e){console.error('AK',e)}}S.akOk=!!RAW.META.ak;
  S.dues=Object.values(RAW.D).sort(by).map(x=>clean(x));S.people=RAW.META.people||null;S.prOk=!!RAW.META.py;S.prErr=RAW.META.pyErr||'';
  const mu=RAW.U[me?.id];if(me&&mu){if(mu.status!=='active'){auth.signOut();return}Object.assign(me,mu)}
  LAST=toDocs();
- // نقل حسابات الأشخاص والمحلات القديمة من الرواتب إلى مكانها الجديد
- const leg=Object.values(RAW.PY).filter(x=>x.k==='hacc');let need=false;
- if(isAdmin()&&leg.length){leg.forEach(x=>{LAST.delete('hacc/'+x.id);LAST.set('payroll/'+x.id,'legacy')});need=true}
+ let need=false;
  if(isAdmin()&&RAW.META.pplOk&&S.users.length&&normP(RAW.META.people)!==normP(peopleDoc())){LAST.delete('meta/people');need=true}
  if(need){clearTimeout(migT);migT=setTimeout(()=>save(),1500)}
 }
@@ -1523,23 +1503,43 @@ async function saveStep(){
   if(t==='set')return ['set',p,{...v,u:TS}];
   let o={};try{o=JSON.parse(v)}catch(e){}const tb={del:true,u:TS};['sec','pid','by','appr','k'].forEach(x=>{if(o[x]!=null)tb[x]=o[x]});return ['set',p,tb]});
  svBusy++;svUI('wait');
+ // الحفظ عن طريق transaction: ما تنحفظ في الجهاز وتنتظر، يا تنحفظ في السحابة فعلاً يا ترجع خطأ. كذا «إلغاء» يلغي فعلاً وما تنضاف العملية بعدين لحالها
+ let done=0;
  for(;;){
-  let err=null;
+  let err=null,cancel={v:false};
   try{
    if(navigator.onLine===false)throw {code:'offline'};
-   const run=(async()=>{for(let i=0;i<wr.length;i+=400){const b=db.batch();wr.slice(i,i+400).forEach(([t,p,v])=>t==='set'?b.set(db.doc(p),v):b.delete(db.doc(p)));await b.commit()}})();
+   const run=(async()=>{
+    // قائمة التصنيفات: ندمج تعديلنا مع آخر نسخة في السحابة عشان جهازين يضيفون بنفس الوقت ما يمسح واحد شغل الثاني
+    for(const w of wr){if(w[0]!=='set'||w[1]!=='meta/cats')continue;
+     try{const s=await db.doc('meta/cats').get({source:'server'});if(s.exists){const base=LAST.has('meta/cats')?JSON.parse(LAST.get('meta/cats')):{};w[2]=clean(mg3(base,w[2],s.data()))}}catch(e){if(e&&e.code==='permission-denied')throw e;console.warn('cats merge',e)}}
+    for(;done<wr.length;){const part=wr.slice(done,done+400);
+     await db.runTransaction(async tx=>{if(cancel.v)throw {code:'cancelled'};part.forEach(([t,p,v])=>t==='set'?tx.set(db.doc(p),v):tx.delete(db.doc(p)))},{maxAttempts:3});
+     done+=part.length}})();
    await Promise.race([run,new Promise((_,no)=>setTimeout(()=>no({code:'timeout'}),20000))]);
-  }catch(e){err=e}
+  }catch(e){err=e;cancel.v=true}
   if(!err){
    // انحفظت: نثبّتها محلياً
-   ops.forEach(([t,p,v])=>{const [col,id]=p.split('/'),k=DCOL[col];if(!k||!RAW[k])return;if(t==='set')RAW[k][id]={id,...v};else delete RAW[k][id]});
+   wr.forEach(([t,p,v])=>{const [col,id]=p.split('/'),k=DCOL[col];
+    if(col==='meta'){if(id==='cats'){RAW.META.cats=v;RAW.META.ok=true}else if(id==='people')RAW.META.people=v;return}
+    if(col==='users'){RAW.U[id]={id,...v};return}
+    if(!k||!RAW[k])return;if(t==='set'&&!v.del){const {u,...x}=v;RAW[k][id]={id,...x}}else delete RAW[k][id]});
    LAST=now;svBusy--;svUI(svBusy?'wait':'');schedule();return}
   console.error('save',err);
   const go=await svAsk(err);
   if(go)continue;
   // إلغاء: نرجع كل شي زي ما كان قبل العملية
-  svBusy--;svUI(svBusy?'wait':'');rebuild();render();toast('ما انضافت العملية');return}
+  svBusy--;svUI(svBusy?'wait':'');rebuild();render();toast(done?'انحفظ جزء من العملية وما كملت. راجعها':'ما انضافت العملية');return}
 }
+/* دمج ثلاثي: الأساس (آخر نسخة عندنا) + تعديلنا + نسخة السحابة الحالية */
+const S_=JSON.stringify,isO=x=>x&&typeof x=='object'&&!Array.isArray(x);
+const mg3=(b,m,t)=>{const B=S_(b),M=S_(m),T=S_(t);if(M===B||M===T)return t;if(T===B)return m;
+ if(isO(b)&&isO(m)&&isO(t)){const o={};[...new Set([...Object.keys(t),...Object.keys(m)])].forEach(k=>{const v=mg3(b[k],m[k],t[k]);if(v!==undefined)o[k]=v});return o}
+ if(Array.isArray(m)&&Array.isArray(t)){b=Array.isArray(b)?b:[];
+  const cnt=a=>{const c=new Map();a.forEach(x=>c.set(S_(x),(c.get(S_(x))||0)+1));return c},take=(c,x)=>{const k=S_(x),n=c.get(k)||0;if(n)c.set(k,n-1);return n>0};
+  const bc=cnt(b),add=m.filter(x=>!take(bc,x)),gone=new Map([...bc].filter(x=>x[1]>0)),keep=t.filter(x=>!take(gone,x)),kc=cnt(keep);
+  return [...keep,...add.filter(x=>!take(kc,x))]}
+ return m===undefined?t:m};
 const svMsg=e=>e.code==='offline'?'ما فيه اتصال بالإنترنت':e.code==='timeout'?'ما تأكد الحفظ خلال 20 ثانية. تأكد من النت (لو وصلت فعلاً بتظهر لحالها)':e.code==='resource-exhausted'?'خلص حد Firebase اليومي':e.code==='permission-denied'?'ما عندك صلاحية لهذي العملية':e.code==='unavailable'?'ما فيه اتصال بالسحابة':'حصل خطأ: '+(e.code||e.message||'');
 function svUI(st,html){let o=document.getElementById('svov');
  if(!st){if(o)o.remove();return}
@@ -1622,7 +1622,6 @@ const hdOut=rid=>r2(hdWd(rid).reduce((t,x)=>t+x.part,0));
 const hdAccT=(aid,skip)=>{const a=r2(HD().hrec.filter(r=>r.acc===aid).reduce((t,r)=>t+(+r.amount||0),0)),o=r2(hdEnt(x=>x.id!==skip&&(x.pay===HP+aid||HD().hrec.some(r=>r.acc===aid&&r.id===x.hold))).reduce((t,x)=>t+(+x.amount||0),0)+(S.dues||[]).filter(d=>d.acc===aid&&d.status==='ok').reduce((t,d)=>t+(+d.amount||0),0));return {a,o,r:r2(a-o)}};
 const hdAccRem=(aid,skip)=>hdAccT(aid,skip).r;
 const hdAllT=()=>HD().hacc.reduce((t,a)=>{const x=hdAccT(a.id);t.a=r2(t.a+x.a);t.o=r2(t.o+x.o);t.r=r2(t.r+x.r);return t},{a:0,o:0,r:0});
-const hdT=recs=>recs.reduce((t,r)=>{const o=hdOut(r.id);t.a=r2(t.a+(+r.amount||0));t.o=r2(t.o+o);t.r=r2(t.a-t.o);return t},{a:0,o:0,r:0});
 const HDT={person:'شخص',shop:'محل'};
 const hdCard=()=>{const ok=S.prOk,t=ok?hdAllT():null;return `<div class="card c-holds"><button class="cmain" data-act="go" data-v="holds"><span class="ichd"><span class="ic">${ICON.holds}</span><span class="tap">اضغط للعرض</span></span><span class="cn">حسابات الأشخاص والمحلات</span><span class="cnet num">${ok?fmt(t.r):'…'}</span><span class="csub">${ok?`الرصيد<br>${HD().hacc.length} حساب · مسجل <span class="num">${fmt(t.a)}</span> · مسحوب <span class="num">${fmt(t.o)}</span>`:esc(S.prErr||'جاري التحميل…')}</span></button><div class="qa"><button class="btn pri" data-act="hdaccm">+ حساب</button></div></div>`};
 

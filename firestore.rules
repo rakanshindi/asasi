@@ -70,7 +70,8 @@ service cloud.firestore {
     // صور فواتير الاستحقاقات: أي موظف معتمد يرفع ويشوف، والحذف للمدير
     match /dimg/{id} {
       allow read: if active();
-      allow create, update: if admin() || (active() && request.resource.data.by == request.auth.uid);
+      allow create: if admin() || (active() && request.resource.data.by == request.auth.uid);
+      allow update: if admin() || (active() && resource.data.by == request.auth.uid && request.resource.data.by == request.auth.uid);
       allow delete: if admin();
     }
     // النسخ الاحتياطية اليومية: للمدير فقط، وبدون حذف
@@ -85,12 +86,15 @@ service cloud.firestore {
       allow read, create, update: if can('akar');
       allow delete: if admin();
     }
-    // ملفات عقود العقارات
+    // ملفات عقود العقارات: الحذف للمدير بس
     match /afiles/{id} {
-      allow read, create, update, delete: if can('akar');
+      allow read, create, update: if can('akar');
+      allow delete: if admin();
     }
+    // التصنيفات (meta/cats) أي موظف معتمد يضيف عليها، وباقي الإعدادات للمدير بس
     match /meta/{id} {
-      allow read, write: if active();
+      allow read: if active();
+      allow write: if admin() || (active() && id == 'cats');
     }
   }
 }

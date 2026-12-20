@@ -225,7 +225,7 @@ function fixP(p){if(!RD||RD===D)return p;const q=String(p).split('.'),r=[];let o
       if(el.id)k=n.findIndex(x=>x.id===el.id);else{const J=JSON.stringify(el);let c=o.slice(0,+q[i]).filter(x=>JSON.stringify(x)===J).length;k=n.findIndex(x=>JSON.stringify(x)===J&&c--===0)}
       if(k<0)return null;r.push(k);o=el;n=n[k]}else{r.push(q[i]);o=o==null?o:o[q[i]];n=n==null?n:n[q[i]]}}
   return r.join('.')}
-const SAFE=new Set(['out','me','pf','pull','pullAll','impF','mig','xl','pdOk','pdNo','stAdd','stDel','stEd','tg','addB','opT','tab','more','addAp','addX','addY','addU','ivA']);
+const SAFE=new Set(['out','me','pf','pull','pullAll','impF','mig','xl','tg','addB','opT','tab','more','addAp','addX','addY','addU','ivA']);
 const TG=new Set(),SEC={H:false,I:false,A:true,X:true,Y:true,P:false,Q:false,U:true,L:false,R:false,N:false},isO=k=>SEC[k[0]]!==TG.has(k),ensO=k=>{if(!isO(k))TG.has(k)?TG.delete(k):TG.add(k)},ar=k=>isO(k)?'▲ طي':'▼ فتح';
 const newApt=()=>({id:uid(),n:'',t:'',s:'',yr:null,mo:null,dy:null,r:null,dp:null,ic:true,p:[{d:'',m:null,ok:false}],e:[],cf:'',cl:false,ins:newIns()});
 const INSL={held:'محتجز',ref:'تم الاسترداد',ded:'استرداد مع خصم'};
@@ -253,8 +253,6 @@ function unitSelT(b,a,P){const used=new Set(b.a.filter(x=>x!==a&&!x.cl&&x.uid).m
   return `<select data-p="${P}.uid"><option value="">اختر الوحدة</option>${(b.u||[]).filter(u=>!used.has(u.id)||u.id==a.uid).map(u=>`<option value="${u.id}"${u.id==a.uid?' selected':''}>${esc(uTxt(u))}</option>`).join('')}</select>${u0?`<small class="yend" style="white-space:normal">${esc(uTxt(u0))}</small>`:''}`}
 function unitSelY(b,y,P){const used=new Set([...b.a.filter(x=>!x.cl&&x.uid).map(x=>x.uid),...b.y.filter(x=>x!==y&&!x.lk&&x.uid).map(x=>x.uid)]);
   return `<select data-p="${P}.uid" style="min-width:120px"><option value="">بدون وحدة</option>${(b.u||[]).filter(u=>!used.has(u.id)||u.id==y.uid).map(u=>`<option value="${u.id}"${u.id==y.uid?' selected':''}>${esc(uShort(u))}</option>`).join('')}</select>`}
-function unitsSec(b,bi){const P=`b.${bi}`,st=u=>{const a=b.a.find(a=>!a.cl&&a.uid==u.id);if(a)return `<span class="ust ust-o">مؤجرة${a.tn?' · '+esc(a.tn):''}</span>`;if(b.y.some(y=>!y.lk&&y.uid==u.id))return '<span class="ust ust-d">محجوزة يومي</span>';return '<span class="ust ust-v">فاضية</span>'};
-  return `<h2 class="hp" id="secU" data-act="tg" data-k="U${b.id}"><span class="ar">${ar('U'+b.id)}</span><button data-act="addU">+ وحدة</button> 🏢 وحدات العمارة (${(b.u||[]).length})</h2><div${isO('U'+b.id)?'':' hidden'}><div class="ap">${(b.u||[]).map((u,i)=>`<div class="ac"><div class="ft"><input data-p="${P}.u.${i}.n" value="${esc(u.n)}" placeholder="رقم الوحدة" style="font-weight:700;flex:1;min-width:90px">${st(u)}<button class="x" data-act="delU" data-i="${i}">حذف</button></div><div class="r r3"><div><label>الطابق</label>${selH(`${P}.u.${i}.fl`,FLO,u.fl)}</div><div><label>الغرف</label>${selH(`${P}.u.${i}.rm`,RMO,u.rm)}</div><div><label>الصالات</label>${selH(`${P}.u.${i}.hl`,HLO,u.hl)}</div></div></div>`).join('')||'<p>لا توجد وحدات. اضغط «+ وحدة» وأضف شقق العمارة.</p>'}</div></div>`}
 const uShort=u=>[u.n||'بدون رقم',u.fl===''?'':u.fl=='0'?'أرضي':'ط'+u.fl].filter(Boolean).join(' · ');
 window.openUnit=(bi,i)=>{let b=D.b[bi];const nw=i<0;let u=nw?{id:uid(),n:'',fl:'',rm:'',hl:''}:b&&b.u[i];if(!u||!window.mdg)return;
   const sl=(k,L,v)=>`<select data-f="${k}" style="width:100%;margin-bottom:8px">${L.map(x=>`<option value="${x[0]}"${String(v)==x[0]?' selected':''}>${x[1]}</option>`).join('')}</select>`;
@@ -263,9 +261,6 @@ window.openUnit=(bi,i)=>{let b=D.b[bi];const nw=i<0;let u=nw?{id:uid(),n:'',fl:'
   const fresh=()=>{const b2=D.b.find(x=>x.id==b.id),u2=nw?u:b2&&(b2.u||[]).find(x=>x.id==u.id);if(!b2||!u2){alert('هذي الوحدة انحذفت من جهاز ثاني');o.remove();return false}b=b2;u=u2;i=nw?-1:b.u.indexOf(u);return true};
   o.querySelector('[data-k=ok]').onclick=()=>{if(!fresh())return;const nn=g('n').trim();if(!nn){alert('اكتب رقم الوحدة');return}if((b.u||[]).some(x=>x!==u&&String(x.n).trim()==nn)){alert('رقم الوحدة مكرر');return}{const lb={fl:FLO,rm:RMO,hl:HLO},tx=(k,v)=>{const z=(lb[k]||[]).find(q=>q[0]==String(v==null?'':v));return z?z[1]:(v||'—')},nm={n:'رقم الوحدة',fl:'الطابق',rm:'الغرف',hl:'الصالات'},nv={n:nn,fl:g('fl'),rm:g('rm'),hl:g('hl')};let msg;if(nw)msg='إضافة وحدة جديدة:\n'+Object.keys(nm).map(k=>nm[k]+': '+(k=='n'?nn:tx(k,nv[k]))).join('\n');else{const ch=Object.keys(nm).filter(k=>String(u[k]==null?'':u[k])!=String(nv[k]));if(!ch.length){o.remove();return}msg='تأكيد تعديل الوحدة:\n'+ch.map(k=>nm[k]+': من '+(k=='n'?(u.n||'—'):tx(k,u[k]))+' إلى '+(k=='n'?nn:tx(k,nv[k]))).join('\n')}if(!confirm(msg))return}u.n=nn;u.fl=g('fl');u.rm=g('rm');u.hl=g('hl');stamp(u,nw);logA((nw?'أضاف وحدة':'عدّل وحدة')+' — '+b.n+' · وحدة '+nn);if(nw)(b.u=b.u||[]).push(u);b.a.forEach(a=>{if(a.uid==u.id)a.un=u.n});save();o.remove();route(1)};
   if(!nw&&!isV())o.querySelector('[data-k=del]').onclick=()=>{if(!fresh())return;if(b.a.some(x=>!x.cl&&x.uid==u.id)||b.y.some(x=>!x.lk&&x.uid==u.id)){alert('هذي الوحدة عليها مستأجر أو إيجار يومي غير مقفل. اقفله أول ثم احذفها');return}if(!confirm('حذف الوحدة '+(u.n||'')+'؟'))return;b.a.forEach(x=>{if(x.uid==u.id)x.uid=''});b.y.forEach(x=>{if(x.uid==u.id)x.uid=''});logA('حذف وحدة — '+b.n+' · وحدة '+(u.n||''));b.u.splice(i,1);save();o.remove();route(1)}};
-function ubox(b){const U=b.u||[],st=u=>{const a=b.a.find(a=>!a.cl&&a.uid==u.id);return a?['o','مؤجرة'+(a.tn?' · '+a.tn:'')]:b.y.some(y=>!y.lk&&y.uid==u.id)?['d','إيجار يومي']:['v','فاضية']};
-  const R=U.map((u,i)=>({u,i,s:st(u)})).sort((x,y)=>(x.s[0]=='v'?0:1)-(y.s[0]=='v'?0:1)),vc=R.filter(r=>r.s[0]=='v').length;
-  return `<div class="box ubx" id="secU" style="grid-column:span 2"><div class="ubh"><span>🏢 الوحدات <b style="font-size:15px">${U.length}</b> · فاضية <b style="font-size:15px;color:#4ade80">${vc}</b>${ls(b).exp?` · <span style="color:#f87171">${ls(b).exp} عقد منتهي</span>`:''}</span><button data-act="addU">+ وحدة</button></div>${R.length?R.map(r=>`<div class="ur" data-act="edU" data-i="${r.i}" title="اضغط للتعديل"><i class="udot u${r.s[0]}"></i><span>${esc(uTxt(r.u))}</span><em>${esc(r.s[1])}</em></div>`).join(''):'<small>لا توجد وحدات، اضغط «+ وحدة»</small>'}</div>`}
 function ls(b){const O=b.a.filter(a=>!a.cl),L=O.map(a=>({a,l:lease(a)})),ex=L.filter(x=>x.l&&x.l.days<0).length,nx=L.filter(x=>x.l&&x.l.days>=0).sort((p,q)=>p.l.days-q.l.days)[0],U=b.u||[];
   if(!U.length){const act=O.length-ex,tt=Math.max(Math.trunc(N(b.units)),0)||b.a.length;return{act,exp:ex,cls:b.a.length-O.length,tot:Math.max(tt,act),vac:Math.max(tt-act,0),nxt:nx,vl:[]}}
   const ten=new Set(O.map(a=>a.uid).filter(Boolean)),dly=new Set(b.y.filter(y=>!y.lk&&y.uid).map(y=>y.uid)),vl=U.filter(u=>!ten.has(u.id)&&!dly.has(u.id)),extra=O.filter(a=>!a.uid||!U.some(u=>u.id==a.uid)).length,tt=U.length+extra;
@@ -629,22 +624,7 @@ function logPage(){const L=(D.lg||[]).slice().reverse(),ppl=uniq(L.map(x=>x.n)),
   return `<h1>📜 سجل التعديلات</h1><div class="ac" style="margin-bottom:12px"><label>عرض تعديلات</label><select id="lgf"><option value="">الكل</option>${ppl.map(n=>`<option${n==LGF?' selected':''}>${esc(n)}</option>`).join('')}</select></div>
   <div class="ac" style="padding:0">${F.slice(0,500).map(x=>`<div class="lgr"><time>${esc(x.t)}</time><b>${esc(x.n)}</b><small>(${RLN[x.r]||esc(x.r)})</small><span>${esc(x.m)}</span></div>`).join('')||'<p style="padding:12px">لا توجد تعديلات مسجلة بعد. أي إضافة أو تعديل من الآن يظهر هنا.</p>'}</div>`}
 /* ---------- إدارة الموظفين ---------- */
-const CH='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-const genCode=()=>Array.from(crypto.getRandomValues(new Uint8Array(8)),x=>CH[x%CH.length]).join('');
 const ROL={manager:'مدير كامل الصلاحيات',viewer:'موظف (بدون المبالغ المالية)'};
-function staffList(){const L=window.STAFF||[];
-  return L.map(s=>`<div class="ac"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><strong>${esc(s.name||'بدون اسم')}</strong><span class="cs"><span>${s.role=='manager'?'مدير':'موظف'}</span></span></div><div class="net"><span>الرقم السري: <b dir="ltr" style="font-family:monospace;letter-spacing:2px">${esc(s.code)}</b></span><span>الجوال: <b dir="ltr">${esc(s.phone||'-')}</b></span></div><div class="ib2"><button data-act="stEd" data-code="${esc(s.code)}">✏️ تعديل</button><button class="x" data-act="stDel" data-code="${esc(s.code)}">حذف</button></div></div>`).join('')||'<p>لا يوجد موظفون بعد.</p>'}
-function pendList(){const L=window.PEND||[];
-  return L.length?`<h2 style="color:#e8b84a">⏳ في انتظار الاعتماد (${L.length})</h2>`+L.map(s=>`<div class="ac"><div class="r"><div style="grid-column:1/-1"><label>الاسم</label><div><b>${esc(s.name)}</b></div></div><div style="grid-column:1/-1"><label>الجوال</label><div dir="ltr" style="text-align:right">${esc(s.phone||'-')}</div></div><div style="grid-column:1/-1"><label>الصلاحية عند الاعتماد</label><select data-pr="${esc(s.code)}"><option value="viewer">${ROL.viewer}</option><option value="manager">${ROL.manager}</option></select></div></div><div class="ib2"><button class="p" data-act="pdOk" data-code="${esc(s.code)}">✓ اعتماد</button><button class="x" data-act="pdNo" data-code="${esc(s.code)}">رفض</button></div></div>`).join(''):''}
-function staffPage(){
-  return `<h1>الموظفون والصلاحيات</h1><div id="pdl">${pendList()}</div>
-  <div class="ac" style="max-width:480px"><h4 style="color:var(--acc)">إضافة موظف أو مدير</h4>
-  <div class="r"><div style="grid-column:1/-1"><label>الاسم (يظهر أعلى الصفحة عند دخوله)</label><input id="sn" placeholder="مثال: أحمد"></div>
-  <div style="grid-column:1/-1"><label>الصلاحية</label><select id="sr"><option value="viewer">${ROL.viewer}</option><option value="manager">${ROL.manager}</option></select></div>
-  <div style="grid-column:1/-1"><label>الرقم السري (أرقام أو حروف إنجليزية، من 6 إلى 20)</label><input id="sc" autocomplete="off" style="font-family:monospace;letter-spacing:2px;text-align:center"></div>
-  <div style="grid-column:1/-1"><label>رقم الجوال (اختياري)</label><input id="sp" type="tel" inputmode="numeric" placeholder="05xxxxxxxx" style="direction:ltr;text-align:left"></div></div>
-  <div class="ib2"><button class="p" data-act="stAdd">إضافة</button></div></div>
-  <h2>القائمة (<span id="stc">${(window.STAFF||[]).length}</span>)</h2><div class="ap" id="stl">${staffList()}</div>`}
 
 function calc(){if(isV()){calcV();return}const m=/^#b(\d+)$/.exec(location.hash);if(!m)return;const b=D.b[+m[1]];if(!b)return;const t=pStat(b,'b'),$=id=>document.getElementById(id);
   const s=ls(b);$('sum').innerHTML=box('إجمالي الدخل',t.inc)+(t.rP?nbox('إجمالي الصرف',f(t.exp),'منه إيجار الشركة المسدد '+f(t.rP)):box('إجمالي الصرف',t.exp))+box('صافي الربح',t.net,cl(t.net))+nbox('أقرب انتهاء إيجار',s.nxt?s.nxt.l.days+' يوم':'—',s.nxt?nxTxt(s.nxt.a)+' · '+s.nxt.l.end:'')+ibox(insT([b]));
@@ -670,8 +650,6 @@ document.addEventListener('input',e=>{const t=e.target;if(t.dataset.p)return;if(
   o[ps[ps.length-1]]=v;onEdit(t.dataset.p);save();calc()});
 document.addEventListener('change',e=>{const t=e.target;
   if(isV()&&t.dataset&&t.dataset.p&&!vOK(t.dataset.p))return;
-  if(t.dataset&&t.dataset.sf){const nv=t.value.trim();if(t.dataset.sf=='name'&&!nv){alert('الاسم لا يمكن أن يكون فارغاً');route(1);return}if(nv===String(t.defaultValue).trim())return;if(!confirm('تأكيد التعديل\n\nمن: '+(t.defaultValue||'—')+'\nإلى: '+(nv||'(فارغ)'))){t.value=t.defaultValue;return}
-    window.FBX.updStaff(t.dataset.code,t.dataset.sf,nv).then(()=>toast('✓ تم الحفظ')).catch(er=>{alert(er.message||'تعذر الحفظ');route(1)});return}
   if(t.dataset&&t.dataset.p){const P0=fixP(t.dataset.p);if(!P0){alert('هذا السطر تغيّر أو انحذف من جهاز ثاني. تحدّثت الصفحة، أعد التعديل.');PR=false;route(1);return}const ps=P0.split('.');let o=D;for(let i=0;i<ps.length-1;i++)o=o[ps[i]];const k=ps[ps.length-1],old=o[k];let v=t.tagName=='SELECT'?t.value:t.value.trim();
     if(t.classList.contains('n')){v=v.replace(/[٠-٩]/g,d=>d.charCodeAt(0)-1632).replace(/٫/g,'.').replace(/[,،\s]/g,'');v=v===''?null:parseFloat(v);if(isNaN(v))v=null}
     if(k=='map'&&v&&!mapUrl(v)){alert('الرابط غير صالح');t.value=old||'';return}
@@ -706,16 +684,6 @@ document.addEventListener('click',e=>{if(!isV()&&e.target.closest&&e.target.clos
     for(const k of L){try{if(await window.FBF.has(k)){have++;continue}const bl=await fget(k);if(!bl){miss++;continue}if(bl.size>5*1024*1024){big++;continue}await window.FBF.put(k,bl);up++}catch(e){er++}}
     alert(`تم: رفع ${up} عقد للسحابة\nموجود مسبقًا في السحابة: ${have}\nغير موجود على هذا الجهاز: ${miss}`+(big?`\nأكبر من 5 ميجا (ما انرفع): ${big}`:'')+(er?`\nتعذر رفع ${er} (تأكد من نشر قواعد Firebase الجديدة)`:''))})();return}
   if(a=='xl'){exportXlsx();return}
-  if(a=='pdOk'){const sl=document.querySelector('select[data-pr="'+t.dataset.code+'"]');if(!confirm('اعتماد هذا الحساب بصلاحية '+(sl&&sl.value=='manager'?'مدير':'موظف')+'؟'))return;window.FBX.approve(t.dataset.code,sl?sl.value:'viewer').then(()=>toast('✓ تم اعتماد الحساب')).catch(er=>alert(er.message||'تعذر الاعتماد'));return}
-  if(a=='pdNo'){if(!confirm('رفض هذا الطلب وحذفه؟'))return;window.FBX.reject(t.dataset.code).then(()=>toast('✓ تم الرفض')).catch(er=>alert(er.message||'تعذر الرفض'));return}
-  if(a=='stAdd'){const g=id=>document.getElementById(id),n=g('sn').value.trim(),r=g('sr').value,c=window.FBX.latin(g('sc').value).trim().toUpperCase(),ph=window.FBX.latin(g('sp').value).replace(/[\s-]/g,'');
-    if(!n){alert('اكتب اسم الموظف');return}
-    if(!/^[A-Z0-9]{6,20}$/.test(c)){alert('الرقم السري: أرقام أو حروف إنجليزية فقط بدون مسافات، من 6 إلى 20');return}
-    if(ph&&!/^05\d{8}$/.test(ph)){alert('رقم الجوال غير صحيح، اكتبه بهذا الشكل: 05xxxxxxxx');return}
-    if(!confirm('إضافة حساب جديد:\nالاسم: '+n+'\nالصلاحية: '+(r=='manager'?'مدير':'موظف')+'\nالرقم السري: '+c+(ph?'\nالجوال: '+ph:'')+'\n\nتأكيد؟'))return;
-    window.FBX.addStaff(n,r,c,ph).then(()=>{toast('✓ تمت الإضافة');g('sn').value='';g('sc').value='';g('sp').value=''}).catch(er=>alert(er.message||'تعذرت الإضافة'));return}
-  if(a=='stDel'){if(!confirm('حذف هذا الحساب؟ لن يستطيع الدخول بعد الحذف.'))return;window.FBX.delStaff(t.dataset.code).then(()=>toast('✓ تم الحذف')).catch(er=>alert(er.message||'تعذر الحذف'));return}
-  if(a=='stEd'){window.openStaffEdit(t.dataset.code);return}
   if(a=='tg'){const k=t.dataset.k;TG.has(k)?TG.delete(k):TG.add(k);route(1);return}
   if(a=='opT'){const k=D.b.findIndex(x=>x.id==t.dataset.b);if(k<0||!D.b[k].a.some(x=>x.id==t.dataset.a)){route(1);return}TAB[D.b[k].id]='A';EXP.add(t.dataset.a);SCR='t_'+t.dataset.a;location.hash='#b'+k;return}
   if(a=='addB'){const n=(prompt('اسم العقار الجديد:')||'').trim();if(!n)return;const c=(prompt('رقم العقد (اختياري):')||'').trim();if(!confirm('إضافة العقار «'+n+'»'+(c?' برقم عقد '+c:'')+'؟'))return;D.b.push({id:uid(),n,c,cf:'',map:'',units:null,u:[],inv:{total:null,np:null,d1:'',iv:null,p:[]},a:[],x:[],y:[]});stamp(D.b[D.b.length-1],1);logA('أضاف عقار — '+n);save();location.hash='#b'+(D.b.length-1);return}
@@ -779,19 +747,17 @@ window.APP={ORIG,uniq,norm,calc,route,
     if(op.size)v.b.forEach(b=>[...b.x,...b.y].forEach(x=>{if(op.has(JSON.stringify(x)))OPN.add(x)}));
     if(cb){const k=v.b.findIndex(b=>b.id==cb.id);if(k!==+m[1])history.replaceState(null,'',k<0?'#h':'#b'+k)}},
   setUser:(r,w)=>{ROLE=r;WHO=w},
-  refresh:()=>{const e=document.activeElement;if(e&&e.closest&&e.closest('#app')&&/^(INPUT|SELECT|TEXTAREA)$/.test(e.tagName))PR=true;else route(1)},
-  staffRefresh:()=>{const nv=document.getElementById('navstaff');if(nv){const n=(window.PEND||[]).length;nv.textContent='👥 الموظفون'+(n?' ('+n+')':'')}const pd=document.getElementById('pdl');if(pd){const e0=document.activeElement;if(!(e0&&pd.contains(e0)&&e0.tagName=='SELECT'))pd.innerHTML=pendList()}const l=document.getElementById('stl');if(!l)return;const e=document.activeElement;if(e&&l.contains(e)&&/^(INPUT|SELECT)$/.test(e.tagName))return;l.innerHTML=staffList();const c=document.getElementById('stc');if(c)c.textContent=(window.STAFF||[]).length}};
+  refresh:()=>{const e=document.activeElement;if(e&&e.closest&&e.closest('#app')&&/^(INPUT|SELECT|TEXTAREA)$/.test(e.tagName))PR=true;else route(1)}};
 setTimeout(()=>{const e=document.getElementById('lgl');if(e&&!e.hidden)e.textContent='تعذر الاتصال بخدمة Firebase. تأكد من الإنترنت ثم حدّث الصفحة.'},15000);
 
 </script>
 <script type="module">
 import{initializeApp,getApps}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import{getAuth,onAuthStateChanged,signInWithEmailAndPassword,signInAnonymously,signOut}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import{getFirestore,doc,getDoc,getDocFromServer,getDocs,setDoc,deleteDoc,updateDoc,onSnapshot,collection,query,where,serverTimestamp,runTransaction}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import{getAuth,onAuthStateChanged,signInAnonymously,signOut}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import{getFirestore,doc,getDoc,getDocFromServer,getDocs,setDoc,deleteDoc,onSnapshot,collection,query,where,serverTimestamp,runTransaction,Timestamp}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 // العقارات صارت داخل أساسي: نفس قاعدة البيانات ونفس تسجيل الدخول
 const firebaseConfig={apiKey:"AIzaSyBrsnBnMvFZBOrsSexqh99PBJ4GdcPndKg",authDomain:"asasi-8e7ec.firebaseapp.com",projectId:"asasi-8e7ec",storageBucket:"asasi-8e7ec.firebasestorage.app",messagingSenderId:"677247406141",appId:"1:677247406141:web:c546fa15fd9709a55c9a54"};
-const OLD_CFG={apiKey:"AIzaSyBKoLZTMGClX2N9-xvOJMqxIipkb07bZj8",authDomain:"akar-2860a.firebaseapp.com",projectId:"akar-2860a",storageBucket:"akar-2860a.firebasestorage.app",messagingSenderId:"752677941379",appId:"1:752677941379:web:2fb9785e60792866592bb6"};
 const OWNER='rakanms.office@gmail.com',COL='akar',FCOL='afiles';
 const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);
 const $=id=>document.getElementById(id),A=window.APP;
@@ -854,8 +820,34 @@ function start(r,w,c){
   },e=>{stop();started=false;showLogin(msgErr(e)+' ['+(e&&e.code||'')+']')}));
   // أسماء الأشخاص والمحلات من أساسي (لحساب الدفع)
   // السحوبات من أساسي على العمارات
-  unsubs.push(onSnapshot(query(collection(db,'entries'),where('sec','==','akar')),s=>{A.setExt(s.docs.map(d=>({id:d.id,...d.data()})).filter(x=>!x.del));A.refresh()},e=>console.error('ext',e)));
-  unsubs.push(onSnapshot(collection(db,'hacc'),s=>{window.HACC.clear();s.docs.forEach(d=>window.HACC.set(d.id,d.data().name||''));A.refresh()},()=>{}));
+  smartListen();
+}
+
+/* القراءة الذكية (مثل أساسي): سحوبات العمارات وأسماء الأشخاص والمحلات تنحفظ في الجهاز،
+   وكل مرة ننزّل من السحابة بس اللي انضاف أو انعدل أو انحذف بعد آخر مرة (الحقل u). أول مرة أو بعد 30 يوم يحمّل كامل */
+const AKSV=1;
+const akIDB=()=>new Promise((ok,no)=>{const r=indexedDB.open('akar_sync',1);r.onupgradeneeded=()=>r.result.createObjectStore('c');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+const akGet=async k=>{try{const d=await akIDB();return await new Promise(ok=>{const q=d.transaction('c').objectStore('c').get(k);q.onsuccess=()=>ok(q.result||null);q.onerror=()=>ok(null)})}catch(e){return null}};
+const akPut=async(k,v)=>{try{const d=await akIDB();await new Promise(ok=>{const t=d.transaction('c','readwrite');t.objectStore('c').put(v,k);t.oncomplete=ok;t.onerror=ok})}catch(e){}};
+async function smartListen(){
+  const key='c_'+((auth.currentUser&&auth.currentUser.uid)||'x'),c=await akGet(key);if(!started)return;
+  const C=c&&c.v===AKSV&&Date.now()-(c.at||0)<30*864e5&&c.E&&c.H?c:{v:AKSV,q:{},E:{},H:{}};
+  const showE=()=>{A.setExt(Object.values(C.E));A.refresh()},showH=()=>{window.HACC.clear();Object.entries(C.H).forEach(([id,n])=>window.HACC.set(id,n));A.refresh()};
+  if(c===C){showE();showH()}
+  let svT=null;const keep=()=>{clearTimeout(svT);svT=setTimeout(()=>{C.at=Date.now();akPut(key,C)},1500)};
+  const L=(base,tag,store,val,show)=>{const mx=C.q[tag],q=mx?query(base,where('u','>',new Timestamp(mx.s,mx.n))):base;
+    unsubs.push(onSnapshot(q,sn=>{
+      sn.docChanges().forEach(ch=>{const d=ch.doc.data(),id=ch.doc.id;
+        const v=ch.type==='removed'||d.del?null:val(d,id);if(v==null)delete store[id];else store[id]=v;
+        const u=d.u;if(u&&u.seconds!=null&&!ch.doc.metadata.hasPendingWrites){const m=C.q[tag];if(!m||u.seconds>m.s||(u.seconds===m.s&&u.nanoseconds>m.n))C.q[tag]={s:u.seconds,n:u.nanoseconds}}});
+      if(!sn.metadata.fromCache){if(!C.q[tag])C.q[tag]={s:0,n:0};keep()}
+      show()},e=>{console.error(tag,e);
+      // لو الاستعلام المختصر ما اشتغل نرجع نحمّل الكامل لهذا الجزء
+      if(mx&&/failed-precondition|invalid-argument/.test(e.code||'')){delete C.q[tag];L(base,tag,store,val,show)}}))};
+  // المدير يقرأ كل الحركات (عشان لو حركة انتقلت من عمارة لقسم ثاني تنشال من هنا)، والموظف بس حركات العقارات
+  const all=mgr;
+  L(all?collection(db,'entries'):query(collection(db,'entries'),where('sec','==','akar')),all?'EA':'E',C.E,(d,id)=>{if(d.sec!=='akar')return null;const {u,del,...x}=d;return {id,...x}},showE);
+  L(collection(db,'hacc'),'H',C.H,d=>d.name||'',showH);
 }
 
 /* الحفظ مثل أساسي: التعديل ما يثبت إلا بعد ما تأكد السحابة. نقرأ آخر نسخة من السحابة وندمج معها تعديلنا (عشان ما نمسح شغل جهاز ثاني) ثم نحفظ.
@@ -864,10 +856,10 @@ let svBusy=0;
 async function pushOnce(){const j=JSON.stringify(A.getD());if(!lastJson||j===lastJson)return 'same';
   if(navigator.onLine===false)throw {code:'offline'};
   const base=lastJson,ref=doc(db,COL,DOC);
-  const work=(async()=>{const s=await getDocFromServer(ref);const cur=s.exists()?s.data().json:'';
+  let gaveUp=false;const work=(async()=>{const s=await getDocFromServer(ref);const cur=s.exists()?s.data().json:'';
     const out=cur&&cur!==base?merge3(base,j,cur):j;flying=out;
-    if(out!==cur)await setDoc(ref,{json:out,upd:serverTimestamp(),by:who});return {cur,out}})();
-  const {cur,out}=await Promise.race([work,new Promise((_,no)=>setTimeout(()=>no({code:'timeout'}),20000))]);
+    if(out!==cur)await runTransaction(db,async tx=>{if(gaveUp)throw {code:'cancelled'};tx.set(ref,{json:out,upd:serverTimestamp(),by:who})},{maxAttempts:3});return {cur,out}})();
+  const {cur,out}=await Promise.race([work,new Promise((_,no)=>setTimeout(()=>{gaveUp=true;no({code:'timeout'})},20000))]);
   if(cur!==out)backup(cur);
   const now=JSON.stringify(A.getD());lastJson=out;flying='';
   if(out!==j){A.setD(A.norm(JSON.parse(merge3(j,now,out))));A.refresh()}
@@ -897,21 +889,8 @@ window.addEventListener('beforeunload',e=>{if((svBusy||flying)&&canW&&lastJson){
 
 const latin=v=>String(v||'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d));
 const cleanCode=c=>latin(c).trim().toUpperCase().replace(/[^A-Z0-9]/g,'');
-const PH=/^05\d{8}$/;
 window.FBX={latin,logout(){location.href='./'}};
 
-async function enterCode(c){
-  c=cleanCode(c);if(c.length<6)throw new Error('اكتب الرقم السري كاملاً');
-  busy=true;
-  try{
-    if(auth.currentUser&&!auth.currentUser.isAnonymous)await signOut(auth);
-    if(!auth.currentUser)await signInAnonymously(auth);
-    const sd=await getDoc(doc(db,'staff',c));
-    if(!sd.exists()){if((await getDoc(doc(db,'pending',c))).exists())throw new Error('حسابك في انتظار اعتماد المدير. حاول الدخول بعد التفعيل');throw new Error('الرقم السري غير صحيح')}
-    await setDoc(doc(db,'sessions',auth.currentUser.uid),{code:c,at:serverTimestamp()});
-    try{localStorage.setItem(LS,c)}catch(e){}
-    const d=sd.data();start(d.role=='manager'?'manager':'viewer',d.name||'موظف',c);
-  }finally{busy=false}}
 
 function md(html){const o=document.createElement('div');o.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:50;display:flex;align-items:center;justify-content:center;padding:14px';
   o.innerHTML='<div class="ac" style="width:100%;max-width:400px;max-height:90vh;overflow:auto">'+html+'<div class="ib2" style="margin-top:14px"><button class="p" data-k="ok" style="flex:1">حفظ</button><button data-k="no">إلغاء</button></div></div>';
@@ -985,76 +964,8 @@ onAuthStateChanged(auth,async u=>{
       if(d.role!=='admin'&&!(d.perms&&d.perms.akar==1)){showLogin('ما عندك صلاحية «عقارات». اطلبها من المدير في أساسي');return}
     }
     start(isOwner?'admin':d.role==='admin'?'manager':'viewer',(d&&d.name)||'راكان','');
-    if(isOwner)ownerTools();
   }catch(e){showLogin(msgErr(e))}
 });
-
-/* ===== نقل البيانات من موقع العقارات القديم + المقارنة (للمدير الأساسي فقط) ===== */
-const esc2=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const fm=v=>(+v||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
-function stats(json,fileDocs){
-  const d=window.norm(JSON.parse(json)),S={},B=d.b;
-  const add=(k,v)=>S[k]=(S[k]||0)+v;
-  S['العمارات']=B.length;
-  B.forEach(b=>{const t=window.tot(b);
-    add('الوحدات',(b.u||[]).length);add('المستأجرين (كل السجلات)',b.a.length);add('المستأجرين الحاليين',b.a.filter(a=>!a.cl).length);
-    add('دفعات الإيجار',b.a.reduce((s,a)=>s+(a.p||[]).length,0));add('مصروفات الشقق',b.a.reduce((s,a)=>s+(a.e||[]).length,0));
-    add('مصروفات العمارات',b.x.length);add('الإيجارات اليومية',b.y.length);add('دفعات إيجار الشركة',(b.inv.p||[]).length);
-    add('العقود المرفقة',(b.cf?1:0)+b.a.filter(a=>a.cf).length);
-    add('$إجمالي الدخل',t.inc);add('$إجمالي المصروف',t.exp);add('$صافي الربح',t.net)});
-  add('سجل التعديلات',(d.lg||[]).length);
-  if(fileDocs){const keys=new Set(fileDocs.map(x=>x.key));S['ملفات العقود في السحابة']=keys.size;S['أجزاء الملفات']=fileDocs.length;S['حجم الملفات (حرف)']=fileDocs.reduce((s,x)=>s+String(x.data||'').length,0)}
-  const per=B.map(b=>{const t=window.tot(b);return [b.n,b.a.length,b.x.length,t.inc,t.exp]});
-  return {S,per}}
-function cmpHtml(o,n){
-  const keys=[...new Set([...Object.keys(o.S),...Object.keys(n.S)])];let bad=0;
-  const row=k=>{const a=o.S[k]||0,b=n.S[k]||0,m=k[0]=='$',ok=m?Math.abs(a-b)<0.005:a===b;if(!ok)bad++;
-    return `<tr><td>${esc2(m?k.slice(1):k)}</td><td>${m?fm(a):a}</td><td>${m?fm(b):b}</td><td>${ok?'✅':'❌'}</td></tr>`};
-  const rows=keys.map(row).join('');
-  const pr=o.per.map((p,i)=>{const q=n.per[i]||[];const ok=JSON.stringify(p.map(x=>typeof x=='number'?Math.round(x*100):x))===JSON.stringify(q.map(x=>typeof x=='number'?Math.round(x*100):x));if(!ok)bad++;
-    return `<tr><td>${esc2(p[0])}</td><td>${p[1]} / ${q[1]??'—'}</td><td>${fm(p[3])} / ${q[3]==null?'—':fm(q[3])}</td><td>${fm(p[4])} / ${q[4]==null?'—':fm(q[4])}</td><td>${ok?'✅':'❌'}</td></tr>`}).join('');
-  return `<div style="font-weight:700;margin:4px 0 10px;color:${bad?'var(--neg)':'var(--pos)'}">${bad?'⚠ فيه '+bad+' اختلاف':'✅ كل شي متطابق 100%'}</div>
-  <table style="width:100%;font-size:13px;border-collapse:collapse"><tr style="color:var(--mut)"><td>البند</td><td>القديم</td><td>الجديد</td><td></td></tr>${rows}</table>
-  <h4 style="color:var(--acc);margin:14px 0 6px">كل عمارة (القديم / الجديد)</h4>
-  <table style="width:100%;font-size:12px;border-collapse:collapse"><tr style="color:var(--mut)"><td>العمارة</td><td>المستأجرين</td><td>الدخل</td><td>المصروف</td><td></td></tr>${pr}</table>`}
-async function oldDb(pw){const app2=getApps().find(x=>x.name=='old')||initializeApp(OLD_CFG,'old'),a2=getAuth(app2);
-  if(!a2.currentUser||a2.currentUser.isAnonymous){if(!pw)throw {code:'need-pw'};await signInWithEmailAndPassword(a2,OWNER,pw)}
-  return {a2,db2:getFirestore(app2)}}
-const readFiles=async d=>(await getDocs(collection(d,FCOL==='afiles'&&d!==db?'files':FCOL))).docs.map(x=>({id:x.id,...x.data()}));
-function migModal(){
-  const o=window.mdg(`<h4 style="color:var(--acc);margin:0 0 10px">🔁 نقل العقارات من الموقع القديم</h4>
-  <p style="font-size:13px;color:var(--mut);margin:0 0 8px">ينسخ كل بيانات موقع العقارات القديم (العمارات والمستأجرين والدفعات والمصروفات والعقود وملفاتها) إلى هنا. الموقع القديم ما يتغير فيه شي. بعد النقل تطلع لك مقارنة القديم بالجديد.</p>
-  <label>كلمة مرور المدير في موقع العقارات القديم (${OWNER})</label><input data-f="p" type="password" autocomplete="off" style="width:100%;margin-bottom:8px;direction:ltr">
-  <div id="migm" style="font-size:13px;min-height:20px;color:var(--mut)"></div>
-  <div style="display:flex;gap:6px;margin-top:6px"><button data-k="cmp" style="flex:1">مقارنة فقط (بدون نقل)</button></div>`);
-  const ok=o.querySelector('[data-k=ok]'),cmp=o.querySelector('[data-k=cmp]'),m=o.querySelector('#migm'),pw=()=>o.querySelector('[data-f=p]').value;ok.textContent='نقل الآن';
-  const fail=e=>{ok.disabled=cmp.disabled=false;m.style.color='var(--neg)';m.textContent=/need-pw/.test(e&&e.code||'')?'اكتب كلمة المرور':msgErr(e);console.error(e)};
-  const compare=async(db2,box)=>{m.textContent='جاري المقارنة…';
-    const [os,ns]=await Promise.all([getDoc(doc(db2,'data','live')),getDoc(doc(db,COL,DOC))]);
-    if(!os.exists())throw new Error('ما لقيت بيانات في الموقع القديم');if(!ns.exists())throw new Error('ما فيه بيانات عقارات في أساسي بعد. اضغط «نقل الآن»');
-    const [of,nf]=await Promise.all([readFiles(db2),readFiles(db)]);
-    box.innerHTML=cmpHtml(stats(os.data().json,of),stats(ns.data().json,nf));m.textContent=''};
-  const result=()=>{const r=window.mdg('<h4 style="color:var(--acc);margin:0 0 10px">📊 مقارنة الموقع القديم بالجديد</h4><div id="cmpb">…</div>');const b=r.querySelector('[data-k=ok]');b.textContent='تم';b.onclick=()=>r.remove();return r.querySelector('#cmpb')};
-  cmp.onclick=async()=>{ok.disabled=cmp.disabled=true;m.style.color='';m.textContent='جاري الدخول للموقع القديم…';
-    try{const {a2,db2}=await oldDb(pw());const box=result();await compare(db2,box);try{await signOut(a2)}catch(_){}o.remove()}catch(e){fail(e)}};
-  ok.onclick=async()=>{ok.disabled=cmp.disabled=true;m.style.color='';m.textContent='جاري الدخول للموقع القديم…';let a2=null;
-    try{const r=await oldDb(pw());a2=r.a2;const db2=r.db2;
-      const os=await getDoc(doc(db2,'data','live'));if(!os.exists())throw new Error('ما لقيت بيانات في الموقع القديم');
-      const ex=await getDoc(doc(db,COL,DOC));
-      if(ex.exists()&&!confirm('فيه بيانات عقارات موجودة في أساسي. تبي تستبدلها بنسخة الموقع القديم؟\n(أي شي أضفته هنا بعد النقل بيروح)')){ok.disabled=cmp.disabled=false;m.textContent='';return}
-      if(ex.exists())await setDoc(doc(db,COL,'bk_before_mig'),{json:ex.data().json,day:new Date().toISOString(),upd:serverTimestamp()});
-      m.textContent='جاري قراءة ملفات العقود…';const of=await readFiles(db2);
-      const nk=new Set((await readFiles(db)).map(x=>x.id));
-      for(let i=0;i<of.length;i++){const {id,...x}=of[i];m.textContent=`جاري نقل ملفات العقود… ${i+1} من ${of.length}`;if(!nk.has(id))await setDoc(doc(db,FCOL,id),x)}
-      m.textContent='جاري نقل البيانات…';
-      await setDoc(doc(db,COL,DOC),{json:os.data().json,upd:serverTimestamp(),by:'نقل من الموقع القديم'});
-      const box=result();await compare(db2,box);try{await signOut(a2)}catch(_){}o.remove();
-    }catch(e){try{a2&&await signOut(a2)}catch(_){}fail(e)}};
-}
-function ownerTools(){
-  const b=document.createElement('button');b.textContent='🔁 نقل / مقارنة مع الموقع القديم';b.style.cssText='position:fixed;bottom:10px;right:10px;z-index:6;font-size:12px;padding:5px 10px';b.onclick=migModal;document.body.appendChild(b);
-  getDoc(doc(db,COL,DOC)).then(s=>{if(!s.exists())migModal()}).catch(()=>{});
-}
 
 </script>
 </body>
