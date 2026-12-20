@@ -1374,20 +1374,74 @@ async function onAuth(u){
   clearTimeout(bkT);if(isAdmin())bkT=setTimeout(()=>dailyBackup(u.uid),5000);
  }catch(e){console.error(e);lmsg=['err','تعذر تحميل الحساب: '+(e.code||e.message)];await auth.signOut()}
 }
-function listen(){
- const on=(q,key,first)=>{UNSUB.push(q.onSnapshot(sn=>{sn.docChanges().forEach(c=>{if(c.type==='removed')delete RAW[key][c.doc.id];else RAW[key][c.doc.id]={id:c.doc.id,...c.doc.data()}});schedule()},e=>{console.error(key,e);schedule()}))};
+/* ========== القراءة الذكية ==========
+ البيانات تنحفظ في الجهاز، وكل مرة ينفتح الموقع نجيب من السحابة بس اللي انضاف أو انعدل أو انحذف بعد آخر مرة (الحقل u = وقت آخر تعديل في السيرفر).
+ الحذف يصير علامة del عشان توصل لكل الأجهزة. أول مرة على جهاز جديد (أو بعد 30 يوم) يحمّل كل شي من جديد. */
+const SYNCV=1,DCOL={entries:'E',projects:'P',assets:'A',sales:'SL',payroll:'PY',hacc:'H',dues:'D'};
+const stripD=d=>{const {u,del,...x}=d;return x};
+const scIDB=()=>new Promise((ok,no)=>{const r=indexedDB.open('asasi_sync',1);r.onupgradeneeded=()=>r.result.createObjectStore('c');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+const scGet=async k=>{try{const d=await scIDB();return await new Promise(ok=>{const q=d.transaction('c').objectStore('c').get(k);q.onsuccess=()=>ok(q.result||null);q.onerror=()=>ok(null)})}catch(e){return null}};
+const scPut=async(k,v)=>{try{const d=await scIDB();await new Promise(ok=>{const t=d.transaction('c','readwrite');t.objectStore('c').put(v,k);t.oncomplete=ok;t.onerror=ok})}catch(e){}};
+let SC=null,scT=null,LGEN=0;
+const scSig=()=>[me.id,me.role,JSON.stringify(me.perms||{}),SYNCV].join('|');
+const scSave=()=>{clearTimeout(scT);const g=LGEN;scT=setTimeout(()=>{if(SC&&me&&g===LGEN)scPut('c_'+me.id,{sig:SC.sig,q:SC.q,at:Date.now(),docs:Object.fromEntries(Object.values(DCOL).map(k=>[k,RAW[k]||{}]))})},1500)};
+function dListen(q,key,tag,onFirst){
+ const g=LGEN,mx=SC.q[tag],qq=mx?q.where('u','>',new firebase.firestore.Timestamp(mx.s,mx.n)):q;let first=true;
+ UNSUB.push(qq.onSnapshot(sn=>{if(g!==LGEN)return;let ch=0;
+  sn.docChanges().forEach(c=>{const d=c.doc.data(),id=c.doc.id;ch=1;
+   if(c.type==='removed'||d.del)delete RAW[key][id];else RAW[key][id]={id,...stripD(d)};
+   const u=d.u;if(u&&u.seconds!=null&&!c.doc.metadata.hasPendingWrites){const m=SC.q[tag];if(!m||u.seconds>m.s||(u.seconds===m.s&&u.nanoseconds>m.n))SC.q[tag]={s:u.seconds,n:u.nanoseconds}}});
+  if(!sn.metadata.fromCache){if(first){first=false;if(!SC.q[tag])SC.q[tag]={s:0,n:0};onFirst&&onFirst()}scSave()}else if(ch)scSave();
+  schedule()},e=>{console.error(tag,e);
+  // فهرس ناقص أو أي خطأ في الاستعلام المختصر: نرجع نحمّل الكامل لهذا الجزء
+  if(g===LGEN&&mx&&/failed-precondition|invalid-argument/.test(e.code||'')){delete SC.q[tag];dListen(q,key,tag,onFirst)}else if(key==='PY'){RAW.META.py=false;RAW.META.pyErr='تعذر تحميل الرواتب. حدّث الصفحة'}
+  schedule()}))}
+function legacyListen(){
+ const on=(q,key,first)=>{UNSUB.push(q.onSnapshot(sn=>{sn.docChanges().forEach(c=>{if(c.type==='removed')delete RAW[key][c.doc.id];else{const d=c.doc.data();if(d.del)delete RAW[key][c.doc.id];else RAW[key][c.doc.id]={id:c.doc.id,...stripD(d)}}});schedule()},e=>{console.error(key,e);schedule()}))};
  const C=n=>db.collection(n);
- if(isAdmin())on(C('users'),'U');else UNSUB.push(C('users').doc(me.id).onSnapshot(d=>{if(d.exists)RAW.U[d.id]={id:d.id,...d.data()};else{auth.signOut();return}schedule()},()=>schedule()));
  if(isAdmin())on(C('entries'),'E');else ['personal','office','contracting','projects'].filter(s=>can(s)).forEach(s=>on(C('entries').where('sec','==',s),'E'));
  if(can('projects'))on(C('projects'),'P');
  if(can('assets')){on(C('assets'),'A');on(C('sales'),'SL')}
- if(isAdmin())UNSUB.push(C('payroll').onSnapshot(sn=>{sn.docChanges().forEach(c=>{if(c.type==='removed')delete RAW.PY[c.doc.id];else RAW.PY[c.doc.id]={id:c.doc.id,...c.doc.data()}});if(!sn.metadata.fromCache||sn.size)RAW.META.py=true;schedule()},e=>{console.error('PY',e);RAW.META.py=false;RAW.META.pyErr='تعذر تحميل الرواتب. حدّث الصفحة';schedule()}));
+ if(isAdmin())UNSUB.push(C('payroll').onSnapshot(sn=>{sn.docChanges().forEach(c=>{if(c.type==='removed')delete RAW.PY[c.doc.id];else{const d=c.doc.data();if(d.del)delete RAW.PY[c.doc.id];else RAW.PY[c.doc.id]={id:c.doc.id,...stripD(d)}}});if(!sn.metadata.fromCache||sn.size)RAW.META.py=true;schedule()},e=>{console.error('PY',e);RAW.META.py=false;RAW.META.pyErr='تعذر تحميل الرواتب. حدّث الصفحة';schedule()}));
  on(C('hacc'),'H');
- if(isAdmin()||can('akar'))UNSUB.push(C('akar').doc('live').onSnapshot(d=>{if(!d.exists&&d.metadata.fromCache)return;RAW.AK=d.exists?d.data().json:'';RAW.META.ak=true;schedule()},e=>{console.error('AK',e);schedule()}));
  if(isAdmin())on(C('dues'),'D');else{on(C('dues').where('by','==',me.id),'D');on(C('dues').where('appr','==',me.id),'D')}
+}
+async function listen(){
+ const g=++LGEN;
+ const on=(q,key,first)=>{UNSUB.push(q.onSnapshot(sn=>{sn.docChanges().forEach(c=>{if(c.type==='removed')delete RAW[key][c.doc.id];else{const d=c.doc.data();if(d.del)delete RAW[key][c.doc.id];else RAW[key][c.doc.id]={id:c.doc.id,...stripD(d)}}});schedule()},e=>{console.error(key,e);schedule()}))};
+ const C=n=>db.collection(n);
+ if(isAdmin())on(C('users'),'U');else UNSUB.push(C('users').doc(me.id).onSnapshot(d=>{if(d.exists)RAW.U[d.id]={id:d.id,...d.data()};else{auth.signOut();return}schedule()},()=>schedule()));
+ if(isAdmin()||can('akar'))UNSUB.push(C('akar').doc('live').onSnapshot(d=>{if(!d.exists&&d.metadata.fromCache)return;RAW.AK=d.exists?d.data().json:'';RAW.META.ak=true;schedule()},e=>{console.error('AK',e);schedule()}));
  UNSUB.push(C('meta').doc('people').onSnapshot(d=>{if(!d.exists&&d.metadata.fromCache)return;RAW.META.people=d.exists?d.data():null;RAW.META.pplOk=true;schedule()},()=>schedule()));
  UNSUB.push(C('meta').doc('cats').onSnapshot(d=>{if(!d.exists&&d.metadata.fromCache)return;RAW.META.cats=d.exists?d.data():{};RAW.META.ok=true;schedule()},()=>schedule()));
  setTimeout(()=>{if(booting){booting=false;schedule()}},4000);
+ let ok=false;try{const s=await C('meta').doc('sync').get();ok=s.exists&&s.data().v===SYNCV}catch(e){console.warn('sync',e)}
+ if(g!==LGEN)return;
+ if(!ok){SC=null;legacyListen();if((me.email||'').toLowerCase()===OWNER)setTimeout(()=>stampAll(g),4000);return}
+ const T=[];
+ if(isAdmin())T.push([C('entries'),'E','E']);else ['personal','office','contracting','projects'].filter(s=>can(s)).forEach(s=>T.push([C('entries').where('sec','==',s),'E','E:'+s]));
+ if(can('projects'))T.push([C('projects'),'P','P']);
+ if(can('assets'))T.push([C('assets'),'A','A'],[C('sales'),'SL','SL']);
+ if(isAdmin())T.push([C('payroll'),'PY','PY']);
+ T.push([C('hacc'),'H','H']);
+ if(isAdmin())T.push([C('dues'),'D','D']);else T.push([C('dues').where('by','==',me.id),'D','D:by'],[C('dues').where('appr','==',me.id),'D','D:appr']);
+ const c=await scGet('c_'+me.id);if(g!==LGEN)return;
+ const good=c&&c.sig===scSig()&&Date.now()-(c.at||0)<30*864e5&&T.every(t=>c.q&&c.q[t[2]]);
+ SC={sig:scSig(),q:good?{...c.q}:{}};
+ if(good){Object.values(DCOL).forEach(k=>{RAW[k]={...(c.docs[k]||{})}});if(isAdmin())RAW.META.py=true}
+ T.forEach(([q,k,t])=>dListen(q,k,t,k==='PY'?()=>{RAW.META.py=true}:null));
+ schedule();
+}
+/* مرة وحدة: نحط وقت التعديل u على كل البيانات الموجودة، بعدها كل الأجهزة تشتغل بالقراءة الذكية (للمدير الأساسي) */
+async function stampAll(g){
+ if(g!==LGEN||!me||(me.email||'').toLowerCase()!==OWNER)return;
+ try{
+  const ts=firebase.firestore.FieldValue.serverTimestamp();let n=0;
+  for(const col of Object.keys(DCOL)){const q=await db.collection(col).get({source:'server'});const L=q.docs.filter(d=>!d.data().u);
+   for(let i=0;i<L.length;i+=400){const b=db.batch();L.slice(i,i+400).forEach(d=>b.update(d.ref,{u:ts}));await b.commit();n+=Math.min(400,L.length-i)}}
+  await db.collection('meta').doc('sync').set({v:SYNCV,at:Date.now(),n});
+  console.log('sync stamped',n);
+ }catch(e){console.warn('stampAll',e)}
 }
 /* نسخة احتياطية تلقائية: أول ما يفتح المدير الموقع كل يوم (backups/day_01 إلى day_31)، من السيرفر مباشرة وبدون ملفات العقود */
 let bkT=null;
@@ -1398,12 +1452,15 @@ async function dailyBackup(uid){
   const day=today(),ref=db.collection('backups').doc('day_'+day.slice(8)),h=await ref.get({source:'server'});
   if(h.exists&&h.data().day===day)return;
   const rows=[],counts={};
-  for(const c of ['entries','projects','assets','sales','meta','users','payroll','hacc','dues']){const q=await db.collection(c).get({source:'server'});counts[c]=q.size;q.forEach(d=>rows.push(JSON.stringify([c,d.id,d.data()])))}
+  const fixU=[],purge=[],old=Date.now()-40*864e5;
+  for(const c of ['entries','projects','assets','sales','meta','users','payroll','hacc','dues']){const q=await db.collection(c).get({source:'server'});counts[c]=q.size;if(DCOL[c])q.forEach(d=>{const x=d.data();if(!x.u)fixU.push(d.ref);else if(x.del&&x.u.toMillis&&x.u.toMillis()<old)purge.push(d.ref)});q.forEach(d=>rows.push(JSON.stringify([c,d.id,d.data()])))}
   if(!ok()||!(counts.entries+counts.projects+counts.assets))return; // فاضي: ما نكتب فوق نسخة قديمة
   const te=new TextEncoder(),parts=[[]];let z=0;
   rows.forEach(x=>{const n=te.encode(x).length+1;if(z+n>700000&&z){parts.push([]);z=0}parts[parts.length-1].push(x);z+=n});
   const b=db.batch();parts.forEach((p,i)=>b.set(ref.collection('parts').doc(String(i)),{day,json:'['+p.join(',')+']'}));
   b.set(ref,{day,at:Date.now(),parts:parts.length,counts});await b.commit();
+  try{const ts=firebase.firestore.FieldValue.serverTimestamp();for(let i=0;i<fixU.length;i+=400){const b2=db.batch();fixU.slice(i,i+400).forEach(r=>b2.update(r,{u:ts}));await b2.commit()}
+   for(let i=0;i<purge.length;i+=400){const b3=db.batch();purge.slice(i,i+400).forEach(r=>b3.delete(r));await b3.commit()}}catch(e){console.warn('sync fix',e)}
  }catch(e){console.warn('backup',e);if(ok()&&e.code!=='permission-denied'){clearTimeout(bkT);bkT=setTimeout(()=>dailyBackup(uid),10*60000)}}
 }
 function schedule(){clearTimeout(rbT);rbT=setTimeout(()=>{rebuild();booting=false;if($('#ov')||$('#ov2'))dirty=true;else render()},60)}
@@ -1454,9 +1511,14 @@ async function cloudSave(){
  // قبل ما توصل قائمة التصنيفات ما نكتب عليها، عشان ما تنمسح
  if(!S.catsOk&&([S.ledgers.personal,S.ledgers.office,S.ledgers.contracting,S.assets].some(l=>l.cats.length)||S.payAcc.length||Object.keys(S.projGrp||{}).length))setTimeout(()=>toast('قائمة التصنيفات ما وصلت من السحابة بعد، فالتصنيف الجديد ما انحفظ في القائمة. تأكد من النت وجرب بعد شوي'),50);
  now.forEach((v,p)=>{if(LAST.get(p)!==v)ops.push(['set',p,JSON.parse(v)])});
- LAST.forEach((v,p)=>{if(!now.has(p))ops.push(['del',p])});
+ LAST.forEach((v,p)=>{if(!now.has(p))ops.push(['del',p,v])});
+ // نحدّث النسخة المحلية فوراً، والسحابة تأكد بعدين
+ ops.forEach(([t,p,v])=>{const [col,id]=p.split('/'),k=DCOL[col];if(!k||!RAW[k])return;if(t==='set')RAW[k][id]={id,...v};else delete RAW[k][id]});
+ const TS=firebase.firestore.FieldValue.serverTimestamp(),wr=ops.map(([t,p,v])=>{const col=p.split('/')[0];if(!DCOL[col])return [t,p,v];
+  if(t==='set')return ['set',p,{...v,u:TS}];
+  let o={};try{o=JSON.parse(v)}catch(e){}const tb={del:true,u:TS};['sec','pid','by','appr','k'].forEach(x=>{if(o[x]!=null)tb[x]=o[x]});return ['set',p,tb]});
  LAST=now;if(!ops.length)return;
- try{for(let i=0;i<ops.length;i+=400){const b=db.batch();ops.slice(i,i+400).forEach(([t,p,v])=>t==='set'?b.set(db.doc(p),v):b.delete(db.doc(p)));await b.commit()}}
+ try{for(let i=0;i<ops.length;i+=400){const b=db.batch();wr.slice(i,i+400).forEach(([t,p,v])=>t==='set'?b.set(db.doc(p),v):b.delete(db.doc(p)));await b.commit()}}
  catch(e){console.error(e);toast('تعذر الحفظ: '+(e.code==='permission-denied'?'ما عندك صلاحية':'تحقق من الاتصال'))}
 }
 /* الملفات في السحابة: تنقسم أجزاء داخل Firestore */

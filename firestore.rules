@@ -16,13 +16,16 @@ service cloud.firestore {
                       && request.resource.data.role == 'emp');
       allow update, delete: if admin();
     }
+    // علامة الحذف (del) للمدير بس
+    function noDel() { return admin() || request.resource.data.get('del', false) == false; }
     match /entries/{id} {
       allow read: if can(resource.data.sec);
-      allow create, update: if can(request.resource.data.sec);
+      allow create, update: if can(request.resource.data.sec) && noDel();
       allow delete: if admin();
     }
     match /projects/{id} {
-      allow read, create, update: if can('projects');
+      allow read: if can('projects');
+      allow create, update: if can('projects') && noDel();
       allow delete: if admin();
     }
     match /files/{id} {
@@ -34,11 +37,13 @@ service cloud.firestore {
       }
     }
     match /assets/{id} {
-      allow read, create, update: if can('assets');
+      allow read: if can('assets');
+      allow create, update: if can('assets') && noDel();
       allow delete: if admin();
     }
     match /sales/{id} {
-      allow read, create, update: if can('assets');
+      allow read: if can('assets');
+      allow create, update: if can('assets') && noDel();
       allow delete: if admin();
     }
     // الرواتب والخصومات: للمدير فقط
@@ -47,7 +52,8 @@ service cloud.firestore {
     }
     // حسابات الأشخاص والمحلات: أي موظف يشوف الأسماء ويضيف جديد، والتعديل والحذف للمدير
     match /hacc/{id} {
-      allow read, create: if active();
+      allow read: if active();
+      allow create: if active() && noDel();
       allow update, delete: if admin();
     }
     // الاستحقاقات: الموظف يضيف باسمه، واللي عليه الاعتماد يعتمد أو يرفض بس
@@ -56,7 +62,7 @@ service cloud.firestore {
       allow create: if admin() || (active() && request.resource.data.by == request.auth.uid && request.resource.data.status == 'pending');
       allow update: if admin() || (active() && resource.data.appr == request.auth.uid && resource.data.status == 'pending'
                       && request.resource.data.status in ['ok', 'rej']
-                      && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'decAt', 'decName', 'rejNote']))
+                      && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'decAt', 'decName', 'rejNote', 'u']))
                    || (active() && resource.data.by == request.auth.uid && resource.data.status == 'rej'
                       && request.resource.data.by == request.auth.uid && request.resource.data.status == 'pending');
       allow delete: if admin();
