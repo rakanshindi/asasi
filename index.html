@@ -1358,7 +1358,7 @@ async function cloudInit(){
 }
 async function onAuth(u){
  UNSUB.forEach(f=>f());UNSUB=[];RAW={U:{},E:{},P:{},A:{},SL:{},PY:{},H:{},D:{},META:{}};LAST=new Map();
- if(!u){me=null;booting=false;view={name:'login'};render();return}
+ if(!u){me=null;PQ=[];pqBar();booting=false;view={name:'login'};render();return}
  booting=true;render();
  try{
   const ref=db.collection('users').doc(u.uid);let snap=await ref.get();
@@ -1370,7 +1370,7 @@ async function onAuth(u){
   }
   const d=snap.data();
   if(d.status!=='active'){lmsg=['err','حسابك بانتظار اعتماد المدير'];ltab='in';await auth.signOut();return}
-  me={id:u.uid,...d};listen();
+  me={id:u.uid,...d};pqLoad();listen();setTimeout(pqFlush,3000);
   clearTimeout(bkT);if(isAdmin())bkT=setTimeout(()=>dailyBackup(u.uid),5000);
  }catch(e){console.error(e);lmsg=['err','تعذر تحميل الحساب: '+(e.code||e.message)];await auth.signOut()}
 }
@@ -1466,6 +1466,7 @@ async function dailyBackup(uid){
 }
 function schedule(){clearTimeout(rbT);rbT=setTimeout(()=>{rebuild();booting=false;if($('#ov')||$('#ov2'))dirty=true;else render()},60)}
 function rebuild(){
+ pqOverlay();
  const by=(a,b)=>(a.at||0)-(b.at||0)||String(a.id).localeCompare(String(b.id));
  S.catsOk=!!RAW.META.ok; // التصنيفات وصلت فعلاً من السحابة
  const cats=RAW.META.cats||{},E=Object.values(RAW.E).sort(by);
@@ -1517,13 +1518,41 @@ async function cloudSave(){
  LAST.forEach((v,p)=>{if(!now.has(p))ops.push(['del',p,v])});
  // نحدّث النسخة المحلية فوراً، والسحابة تأكد بعدين
  ops.forEach(([t,p,v])=>{const [col,id]=p.split('/'),k=DCOL[col];if(!k||!RAW[k])return;if(t==='set')RAW[k][id]={id,...v};else delete RAW[k][id]});
- const TS=firebase.firestore.FieldValue.serverTimestamp(),wr=ops.map(([t,p,v])=>{const col=p.split('/')[0];if(!DCOL[col])return [t,p,v];
-  if(t==='set')return ['set',p,{...v,u:TS}];
-  let o={};try{o=JSON.parse(v)}catch(e){}const tb={del:true,u:TS};['sec','pid','by','appr','k'].forEach(x=>{if(o[x]!=null)tb[x]=o[x]});return ['set',p,tb]});
  LAST=now;if(!ops.length)return;
- try{for(let i=0;i<ops.length;i+=400){const b=db.batch();wr.slice(i,i+400).forEach(([t,p,v])=>t==='set'?b.set(db.doc(p),v):b.delete(db.doc(p)));await b.commit()}}
- catch(e){console.error(e);toast('تعذر الحفظ: '+(e.code==='permission-denied'?'ما عندك صلاحية':'تحقق من الاتصال'))}
+ // كل عملية تدخل قائمة «بانتظار الحفظ» المحفوظة في الجهاز، وما تطلع منها إلا بعد ما تأكد السحابة إنها انحفظت
+ ops.forEach(([t,p,v])=>{let o=v,tomb=0;if(t==='del'){const col=p.split('/')[0];if(DCOL[col]){tomb=1;let x={};try{x=JSON.parse(v)}catch(e){}o={};['sec','pid','by','appr','k'].forEach(f=>{if(x[f]!=null)o[f]=x[f]})}else o=null}
+  const i=PQ.findIndex(q=>q.p===p),it={p,t,v:o,tomb,n:++PQN};if(i>=0)PQ[i]=it;else PQ.push(it)});
+ pqStore();pqFlush();
 }
+/* ========== العمليات اللي ما انحفظت في السحابة: شريط أحمر + إعادة محاولة تلقائية ========== */
+let PQ=[],PQN=0,pqBusy=false,pqT=null,pqErr='';
+const pqKey=()=>me?'asasi_pq_'+me.id:'';
+function pqStore(){try{const k=pqKey();if(k){if(PQ.length)localStorage.setItem(k,JSON.stringify(PQ));else localStorage.removeItem(k)}}catch(e){}pqBar()}
+function pqLoad(){PQ=[];pqErr='';try{const k=pqKey();if(k)PQ=JSON.parse(localStorage.getItem(k)||'[]')||[]}catch(e){PQ=[]}PQN=PQ.reduce((m,q)=>Math.max(m,q.n||0),0);pqBar()}
+/* نطبّق العمليات اللي تنتظر على النسخة المحلية عشان تبان، حتى بعد إعادة فتح الموقع */
+function pqOverlay(){PQ.forEach(q=>{const [col,id]=q.p.split('/'),k=DCOL[col];if(!k||!RAW[k]||!id)return;if(q.t==='set')RAW[k][id]={id,...q.v};else delete RAW[k][id]})}
+function pqBar(){let e=document.getElementById('pqbar');
+ if(!PQ.length){if(e)e.remove();return}
+ if(!e){e=document.createElement('div');e.id='pqbar';e.style.cssText='position:fixed;top:0;left:0;right:0;z-index:60;background:#b3261e;color:#fff;font-weight:800;text-align:center;padding:8px 10px;font-size:14px;line-height:1.5;box-shadow:0 2px 8px rgba(0,0,0,.3)';document.body.appendChild(e)}
+ e.innerHTML=`⚠ فيه ${PQ.length} عملية ما انحفظت في السحابة بعد — محفوظة في هذا الجهاز وجاري إعادة المحاولة تلقائياً. لا تمسح بيانات المتصفح.${pqErr?`<br><span style="font-weight:400;font-size:12.5px">${esc(pqErr)}</span>`:''} <button id="pqnow" style="margin-inline-start:8px;background:#fff;color:#b3261e;border:0;border-radius:8px;padding:2px 10px;font-weight:800;cursor:pointer">إعادة المحاولة الآن</button>`;
+ e.querySelector('#pqnow').onclick=()=>{clearTimeout(pqT);pqFlush()}}
+async function pqFlush(){
+ if(pqBusy||!PQ.length||!db||!me)return;pqBusy=true;clearTimeout(pqT);
+ const items=PQ.slice(),TS=firebase.firestore.FieldValue.serverTimestamp();let fail=null;
+ for(let i=0;i<items.length;i+=400){const part=items.slice(i,i+400),b=db.batch();
+  part.forEach(q=>{const ref=db.doc(q.p),col=q.p.split('/')[0];
+   if(q.t==='set')b.set(ref,DCOL[col]?{...q.v,u:TS}:q.v);else if(q.tomb)b.set(ref,{...q.v,del:true,u:TS});else b.delete(ref)});
+  try{await b.commit();const done=new Map(part.map(q=>[q.p,q.n]));PQ=PQ.filter(q=>done.get(q.p)!==q.n);pqStore()}
+  catch(e){console.error('save',e);fail=e;break}}
+ pqBusy=false;
+ if(fail){
+  if(fail.code==='permission-denied'){/* ما عنده صلاحية: إعادة المحاولة ما تفيد */const bad=new Set(items.map(q=>q.p));PQ=PQ.filter(q=>!bad.has(q.p));pqErr='';pqStore();toast('تعذر الحفظ: ما عندك صلاحية');return}
+  pqErr=fail.code==='resource-exhausted'?'السبب: خلص حد Firebase اليومي، بتنحفظ لحالها أول ما يرجع':'السبب: '+(fail.code==='unavailable'?'ما فيه اتصال بالإنترنت':(fail.code||fail.message||'خطأ'));
+  pqBar();pqT=setTimeout(pqFlush,fail.code==='resource-exhausted'?5*60000:30000);return}
+ pqErr='';pqBar();if(PQ.length)pqFlush();
+}
+addEventListener('online',()=>{clearTimeout(pqT);pqFlush()});
+addEventListener('beforeunload',e=>{if(PQ.length){e.preventDefault();e.returnValue=''}});
 /* الملفات في السحابة: تنقسم أجزاء داخل Firestore */
 const CH=700000;
 const cloudFiles={
