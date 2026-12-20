@@ -1294,16 +1294,79 @@ function paysAllWS(){
  sh.blank().row([withFill(tx('إجمالي المستلم من كل العقود'),TOT),withFill(ct(''),TOT),withFill(ct(''),TOT),{v:rc,s:numS('22764A',1,TOT)}]);
  return sh.build([24,12,11,16,16,28]);
 }
+/* ===== العقارات في التصدير الشامل: نفس حسبة الرئيسية (akTot + السحوبات من أساسي على العمارة) ===== */
+const akApt=(b,a,i)=>{const u=(b.u||[]).find(u=>u.id===a.uid);return (u&&u.n)||a.n||('شقة '+(i+1))};
+function akRows(b){const o=[],add=(date,type,cat,note,amount,vat,pay)=>{amount=akN(amount);if(amount)o.push({date:date||'',type,cat,note:note||'',amount,vat:vat||0,pay:pay||''})};
+ b.a.forEach((a,i)=>{const n=akApt(b,a,i)+(a.tn?' — '+a.tn:'');
+  a.p.filter(p=>p.ok).forEach(p=>add(p.d,'in','إيجار شقة',n,p.m));
+  add(a.s,'in','عربون',n,a.dp);add('','in','خصم تأمين',n,akIns(a));
+  a.e.forEach(e=>add(e.d,'out','مصروف شقة',n+(e.t?' — '+e.t:''),e.m))});
+ b.x.forEach(x=>add(x.d,'out',x.k||'مصروف العمارة',x.t,x.m,x.v==='y'?vatOf(x.m):0,x.pay?payName(x.pay):''));
+ b.y.forEach(y=>{const k=y.k?' — '+y.k:'';add(y.d,'in','إيجار يومي'+k,y.t,y.r);add(y.d,'out','مصروف إيجار يومي'+k,y.t,y.e);add(y.d,'in','خصم تأمين (يومي)',y.t,akIns(y))});
+ b.inv.p.filter(p=>p.ok).forEach(p=>add(p.d,'out','إيجار الشركة (الاستثمار)','',p.m));
+ ((S.akL||{})[b.id]?.items||[]).forEach(x=>add(x.date,x.type,x.cat||(x.holdName?'سحب من '+x.holdName:''),[x.holdName&&x.cat?'من '+x.holdName:'',x.note].filter(Boolean).join(' — '),x.amount,enVat(x),x.pay?payName(x.pay):''));
+ return o.sort((x,y)=>x.date.localeCompare(y.date))}
+const akBT=b=>{const R=akRows(b);return {i:r2(R.filter(x=>x.type==='in').reduce((t,x)=>t+x.amount,0)),o:r2(R.filter(x=>x.type!=='in').reduce((t,x)=>t+x.amount,0)),v:r2(R.filter(x=>x.type!=='in').reduce((t,x)=>t+x.vat,0)),R}};
+function akSumWS(){
+ const sh=Sheet(6),B=S.ak?.b||[];sh.title(`${CO} — العقارات`).info(`تاريخ التصدير: ${stamp()}`).blank().head(['العمارة','الدخل','المصروف','الصافي','ضريبة المصروف','عدد الحركات']);
+ const T={i:0,o:0,v:0,c:0};B.forEach((b,ix)=>{const z=ix%2?'F5F5F0':null,t=akBT(b);T.i+=t.i;T.o+=t.o;T.v+=t.v;T.c+=t.R.length;
+  sh.row([withFill(tx(b.n),z),nIn(t.i,z),nOut(t.o,z),nN(t.i-t.o,1,z),nN(t.v,0,z),withFill(ct(t.R.length),z)])});
+ if(!B.length)sh.row([tx('ما فيه عمارات')]);
+ sh.row([withFill(tx('المجموع'),TOT),{v:r2(T.i),s:numS('22764A',1,TOT)},{v:r2(T.o),s:numS('B23A2A',1,TOT)},nN(r2(T.i-T.o),1,TOT),nN(r2(T.v),1,TOT),withFill(ct(T.c),TOT)]);
+ return sh.build([30,17,17,17,15,12]);
+}
+function akBldWS(b){
+ const sh=Sheet(8),t=akBT(b);sh.title(`${CO} — عقارات: ${b.n}`).info(`تاريخ التصدير: ${stamp()}${b.c?'   |   عقد رقم '+b.c:''}`).blank().head(['التاريخ','النوع','التصنيف','الملاحظة','الدخل','المصروف','الضريبة','حساب الدفع']);
+ t.R.forEach((x,ix)=>{const z=ix%2?'F5F5F0':null;sh.row([withFill(ct(x.date?dshow(x.date):''),z),withFill(ct(x.type==='in'?'دخل':'مصروف'),z),withFill(tx(x.cat),z),withFill(tx(x.note),z),x.type==='in'?nIn(x.amount,z):withFill(ct(''),z),x.type!=='in'?nOut(x.amount,z):withFill(ct(''),z),x.vat?nN(x.vat,0,z):withFill(ct(''),z),withFill(ct(x.pay),z)])});
+ if(!t.R.length)sh.row([ct('—'),ct(''),tx('ما فيه حركات')]);
+ sh.row([withFill(tx('المجموع'),TOT),withFill(ct(''),TOT),withFill(ct(''),TOT),withFill(tx(t.R.length+' حركة'),TOT),{v:t.i,s:numS('22764A',1,TOT)},{v:t.o,s:numS('B23A2A',1,TOT)},nN(t.v,1,TOT),withFill(ct(''),TOT)]);
+ sh.row([withFill(tx('الصافي'),TOT),withFill(ct(''),TOT),withFill(ct(''),TOT),withFill(ct(''),TOT),{v:r2(t.i-t.o),s:numS(t.i-t.o<0?'B23A2A':'1F5C57',1,TOT)}]);
+ return sh.build([13,10,24,40,15,15,12,18]);
+}
+/* ===== حسابات الأشخاص والمحلات والاستحقاقات في التصدير الشامل ===== */
+function hdSumWS(){
+ const sh=Sheet(6),L=HD().hacc.slice().sort((a,b)=>a.name.localeCompare(b.name,'ar')),T={a:0,o:0,r:0};
+ sh.title(`${CO} — حسابات الأشخاص والمحلات`).info(`تاريخ التصدير: ${stamp()}`).blank().head(['الحساب','النوع','المسجل','المسحوب','الرصيد','ملاحظة']);
+ L.forEach((a,ix)=>{const z=ix%2?'F5F5F0':null,x=hdAccT(a.id);T.a+=x.a;T.o+=x.o;T.r+=x.r;sh.row([withFill(tx(a.name),z),withFill(ct(HDT[a.type]||''),z),nN(x.a,0,z),nOut(x.o,z),nN(x.r,1,z),withFill(tx(a.note),z)])});
+ if(!L.length)sh.row([tx('ما فيه حسابات')]);
+ sh.row([withFill(tx('المجموع'),TOT),withFill(ct(''),TOT),nN(r2(T.a),1,TOT),{v:r2(T.o),s:numS('B23A2A',1,TOT)},nN(r2(T.r),1,TOT),withFill(ct(''),TOT)]);
+ return sh.build([30,10,16,16,16,30]);
+}
+function hdMovesWS(){
+ const sh=Sheet(7),rows=[];
+ sh.title(`${CO} — حركات الأشخاص والمحلات`).info(`تاريخ التصدير: ${stamp()}`).blank().head(['الحساب','التاريخ','الحركة','المكان','مسجل','مسحوب','الملاحظة']);
+ HD().hacc.forEach(a=>{const recs=HD().hrec.filter(r=>r.acc===a.id),rid=new Set(recs.map(r=>r.id));
+  recs.forEach(r=>rows.push([a.name,r.date||'','مبلغ مسجل','',+r.amount||0,0,r.note||'']));
+  hdEnt(x=>rid.has(x.hold)).forEach(x=>rows.push([a.name,x.date||'',x.due?'سحب من استحقاق':'سحب',locName(x._k),0,+x.amount||0,[x.cat,x.note].filter(Boolean).join(' — ')]));
+  hdEnt(x=>x.pay===HP+a.id).forEach(x=>rows.push([a.name,x.date||'','مصروف مدفوع من الحساب',locName(x._k),0,+x.amount||0,[x.cat,x.note].filter(Boolean).join(' — ')]));
+  (S.dues||[]).filter(d=>d.acc===a.id&&d.status==='ok').forEach(d=>rows.push([a.name,d.date||'','استحقاق معتمد',dueLoc(d),0,+d.amount||0,[d.cat,d.note].filter(Boolean).join(' — ')]))});
+ rows.sort((x,y)=>x[0].localeCompare(y[0],'ar')||x[1].localeCompare(y[1]));let A=0,O=0;
+ rows.forEach((r,ix)=>{const z=r[4]?'DCEBDF':null;A+=r[4];O+=r[5];sh.row([withFill(tx(r[0]),z),withFill(ct(r[1]?dshow(r[1]):''),z),withFill(ct(r[2]),z),withFill(tx(r[3]),z),r[4]?nIn(r[4],z):withFill(ct(''),z),r[5]?nOut(r[5],z):withFill(ct(''),z),withFill(tx(r[6]),z)])});
+ if(!rows.length)sh.row([tx('ما فيه حركات')]);
+ sh.row([withFill(tx('المجموع'),TOT),withFill(ct(''),TOT),withFill(tx(rows.length+' حركة'),TOT),withFill(ct(''),TOT),{v:r2(A),s:numS('22764A',1,TOT)},{v:r2(O),s:numS('B23A2A',1,TOT)},withFill(tx('الرصيد: '+fmt(r2(A-O))),TOT)]);
+ return sh.build([26,13,20,26,15,15,36]);
+}
+function duesWS(){
+ const sh=Sheet(14),L=(S.dues||[]).slice().sort((a,b)=>(a.date||'').localeCompare(b.date||'')||(a.at||0)-(b.at||0));
+ sh.title(`${CO} — الاستحقاقات`).info(`تاريخ التصدير: ${stamp()}`).blank().head(['التاريخ','الشخص / المحل','المبلغ','الضريبة','المورد','المكان','التصنيف','الحالة','أضافه','يعتمده','قرار من','المسحوب منه','الباقي','الملاحظة']);
+ const T={a:0,v:0,w:0};
+ L.forEach(d=>{const ok=d.status==='ok',z=d.status==='rej'?'FBE3E1':d.status==='pending'?'FFF3D6':null,w=ok?dueOut(d.id):0,v=d.vat==='y'?(+d.vatAmt||0):0;if(ok){T.a+=+d.amount||0;T.v+=v;T.w+=w}
+  sh.row([withFill(ct(d.date?dshow(d.date):''),z),withFill(tx(dueAccName(d.acc)),z),nN(+d.amount||0,1,z),v?nN(v,0,z):withFill(ct(''),z),withFill(tx(d.seller||''),z),withFill(tx(dueLoc(d)),z),withFill(tx(d.cat||''),z),withFill(ct(DST[d.status]||d.status||''),z),withFill(tx(d.byName||''),z),withFill(tx(d.apprName||''),z),withFill(tx(d.status!=='pending'?(d.decName||''):''),z),ok?nOut(w,z):withFill(ct(''),z),ok?nN(r2((+d.amount||0)-w),0,z):withFill(ct(''),z),withFill(tx([d.note,d.status==='rej'&&d.rejNote?'سبب الرفض: '+d.rejNote:''].filter(Boolean).join(' — ')),z)])});
+ if(!L.length)sh.row([ct('—'),tx('ما فيه استحقاقات')]);
+ sh.row([withFill(tx('المعتمد'),TOT),withFill(tx(L.filter(d=>d.status==='ok').length+' استحقاق'),TOT),nN(r2(T.a),1,TOT),nN(r2(T.v),1,TOT),withFill(ct(''),TOT),withFill(ct(''),TOT),withFill(ct(''),TOT),withFill(ct(''),TOT),withFill(ct(''),TOT),withFill(ct(''),TOT),withFill(ct(''),TOT),{v:r2(T.w),s:numS('B23A2A',1,TOT)},nN(r2(T.a-T.w),1,TOT),withFill(ct(''),TOT)]);
+ sh.blank().note('الأصفر: بانتظار الاعتماد · الأحمر: مرفوض. المجاميع تحسب المعتمد فقط.');
+ return sh.build([13,24,14,12,22,22,18,14,14,14,14,14,14,30]);
+}
 function summaryWS(){
  const sh=Sheet(4),P=S.ledgers.personal.items,O=S.ledgers.office.items,K=S.ledgers.contracting.items,PR=S.projects.flatMap(p=>p.items);
- const pe=prExp(),all=sums([...P,...O,...K,...PR]),sl=salesT(),av=aSum(S.assets.items).v,inc=all.i+sl,exp=all.o+av+pe;all.o+=pe;all.n-=pe;
+ const pe=prExp(),all=sums([...P,...O,...K,...PR]),sl=salesT(),av=aSum(S.assets.items).v,ak=akAll(),inc=all.i+sl+ak.i,exp=all.o+av+pe+ak.o,A=[...P,...O,...K,...PR],vo=r2(vatT(A)+ak.v),vi=vatI(A);all.o+=pe+ak.o;all.i+=ak.i;all.n=all.i-all.o;
  sh.title(`${CO} — الملخص الشامل`).info(`تاريخ التصدير: ${stamp()}   |   صادر من: ${me.name}`).blank();
  sh.sec('الإجماليات').head(['البند','المبلغ','','']);
- [['الدخل (شخصي + المشاريع + المكتب + المقاولات + مبيعات الأصول)',inc,'22764A'],['المصروف (شخصي + المشاريع + المكتب + المقاولات + الرواتب والسلف + قيمة الأصول)',exp,'B23A2A'],['الرواتب والسلف',pe],['مبيعات الأصول',sl],['قيمة الأصول',av]].forEach(([a,b,c])=>sh.row([tx(a),{v:b,s:numS(c)}]));
+ [['الدخل (شخصي + المشاريع + المكتب + المقاولات + العقارات + مبيعات الأصول)',inc,'22764A'],['المصروف (شخصي + المشاريع + المكتب + المقاولات + العقارات + الرواتب والسلف + قيمة الأصول)',exp,'B23A2A'],['الرواتب والسلف',pe],['مبيعات الأصول',sl],['قيمة الأصول',av],['ضريبة المصروف',vo],...(vi?[['ضريبة الدخل',vi]]:[])].forEach(([a,b,c])=>sh.row([tx(a),{v:b,s:numS(c)}]));
  sh.row([withFill(tx('المتبقي النهائي'),'1F5C57'),{v:inc-exp,s:{...numS('FFFFFF',1,'1F5C57')}}]).blank();
  sh.sec('حسب القسم').head(['القسم','الدخل','المصروف','الصافي']);
  const line=(n,s2,z)=>sh.row([withFill(tx(n),z),nIn(s2.i,z),nOut(s2.o,z),nN(s2.n,0,z)]);
- line('شخصي',sums(P));line('المكتب',sums(O),'F5F5F0');line('المقاولات',sums(K));line('الرواتب والسلف',{i:0,o:pe,n:-pe},'F5F5F0');
+ line('شخصي',sums(P));line('المكتب',sums(O),'F5F5F0');line('المقاولات',sums(K));line('الرواتب والسلف',{i:0,o:pe,n:-pe},'F5F5F0');line('العقارات',{i:ak.i,o:ak.o,n:ak.i-ak.o});
  S.projects.forEach((p,i)=>line('مشروع: '+p.name+(p.closed?' (مقفل)':''),sums(p.items),i%2?null:'F5F5F0'));
  sh.row([withFill(tx('المجموع'),TOT),{v:all.i,s:numS('22764A',1,TOT)},{v:all.o,s:numS('B23A2A',1,TOT)},nN(all.n,1,TOT)]);
  return sh.build([48,18,18,18]);
@@ -1330,10 +1393,12 @@ function exportPage(){
 }
 function exportAll(){
  if(!S.prOk)return toast(S.prErr||'انتظر تحميل الرواتب وجرب مرة ثانية');
+ if((isAdmin()||can('akar'))&&!S.akOk)return toast('انتظر تحميل العقارات وجرب مرة ثانية');
  const sh=[['الملخص',summaryWS()],['شخصي',ledgerWS('personal',S.ledgers.personal.items,'الكل')],['المكتب',ledgerWS('office',S.ledgers.office.items,'الكل')],['المقاولات',ledgerWS('contracting',S.ledgers.contracting.items,'الكل')]];
  S.projects.forEach(p=>sh.push(['مشروع '+p.name,ledgerWS('p:'+p.id,p.items,'الكل')]));
  sh.push(['المشاريع',projectsWS()],['دفعات العقود',paysAllWS()],['الأصول',assetsWS(S.assets.items,'الكل')],['سجل المبيعات',salesWS()]);
- if(isAdmin())sh.push(['الرواتب المصروفة',slipsWS(S.payroll.slips.filter(isPaid))],['ملخص السلف',advSumWS()],['حركات السلف',advWS(S.payroll.emps)]);
+ if(isAdmin()||can('akar')){sh.push(['العقارات',akSumWS()]);(S.ak?.b||[]).forEach(b=>sh.push(['عقار '+b.n,akBldWS(b)]))}
+ if(isAdmin())sh.push(['الرواتب المصروفة',slipsWS(S.payroll.slips.filter(isPaid))],['ملخص السلف',advSumWS()],['حركات السلف',advWS(S.payroll.emps)],['حسابات الأشخاص والمحلات',hdSumWS()],['حركات الأشخاص والمحلات',hdMovesWS()],['الاستحقاقات',duesWS()]);
  saveWB(sh,`${CO} شامل ${today()}`);
 }
 
