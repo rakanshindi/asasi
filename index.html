@@ -1391,7 +1391,7 @@ function dListen(q,key,tag,onFirst){
   sn.docChanges().forEach(c=>{const d=c.doc.data(),id=c.doc.id;ch=1;
    if(c.type==='removed'||d.del)delete RAW[key][id];else RAW[key][id]={id,...stripD(d)};
    const u=d.u;if(u&&u.seconds!=null&&!c.doc.metadata.hasPendingWrites){const m=SC.q[tag];if(!m||u.seconds>m.s||(u.seconds===m.s&&u.nanoseconds>m.n))SC.q[tag]={s:u.seconds,n:u.nanoseconds}}});
-  if(!sn.metadata.fromCache){if(first){first=false;if(!SC.q[tag])SC.q[tag]={s:0,n:0};onFirst&&onFirst()}scSave()}else if(ch)scSave();
+  if(!sn.metadata.fromCache){if(first){first=false;if(!SC.q[tag])SC.q[tag]={s:0,n:0};onFirst&&onFirst()}scSave()}else{if(ch)scSave();if(key==='PY'&&sn.size)RAW.META.py=true}
   schedule()},e=>{console.error(tag,e);
   // فهرس ناقص أو أي خطأ في الاستعلام المختصر: نرجع نحمّل الكامل لهذا الجزء
   if(g===LGEN&&mx&&/failed-precondition|invalid-argument/.test(e.code||'')){delete SC.q[tag];dListen(q,key,tag,onFirst)}else if(key==='PY'){RAW.META.py=false;RAW.META.pyErr='تعذر تحميل الرواتب. حدّث الصفحة'}
@@ -1426,9 +1426,10 @@ async function listen(){
  T.push([C('hacc'),'H','H']);
  if(isAdmin())T.push([C('dues'),'D','D']);else T.push([C('dues').where('by','==',me.id),'D','D:by'],[C('dues').where('appr','==',me.id),'D','D:appr']);
  const c=await scGet('c_'+me.id);if(g!==LGEN)return;
- const good=c&&c.sig===scSig()&&Date.now()-(c.at||0)<30*864e5&&T.every(t=>c.q&&c.q[t[2]]);
- SC={sig:scSig(),q:good?{...c.q}:{}};
- if(good){Object.values(DCOL).forEach(k=>{RAW[k]={...(c.docs[k]||{})}});if(isAdmin())RAW.META.py=true}
+ // اللي محفوظ في الجهاز يبان على طول، والجزء الناقص بس يتحمّل كامل
+ const good=c&&c.sig===scSig()&&Date.now()-(c.at||0)<30*864e5&&c.docs;
+ SC={sig:scSig(),q:good?{...(c.q||{})}:{}};
+ if(good){Object.values(DCOL).forEach(k=>{RAW[k]={...(c.docs[k]||{})}});if(isAdmin()&&SC.q.PY)RAW.META.py=true}
  T.forEach(([q,k,t])=>dListen(q,k,t,k==='PY'?()=>{RAW.META.py=true}:null));
  schedule();
 }
