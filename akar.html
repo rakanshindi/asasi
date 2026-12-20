@@ -486,7 +486,10 @@ const cutR=(b,k,i,o)=>i>=25&&!LIM.has(k+b.id)&&!OPN.has(o);
 const HACC=new Map();window.HACC=HACC;
 const paySel=(Q,x)=>{const L=[...HACC].sort((p,q)=>p[1].localeCompare(q[1],'ar'));const v=x.pay||'';if(v&&!HACC.has(v.slice(2)))L.push([v.slice(2),'حساب محذوف']);
   return `<select data-p="${Q}.pay" style="width:100%"><option value="">بدون</option>${L.map(([id,n])=>`<option value="H:${esc(id)}"${v=='H:'+id?' selected':''}>${esc(n)}</option>`).join('')}</select>`};
+let EXT=[];
+function injExt(){D.b.forEach(b=>{b.x=(b.x||[]).filter(x=>!x._ext).concat(EXT.filter(e=>e.bid===b.id).map(e=>({_ext:1,id:e.id,d:e.date||'',m:+e.amount||0,k:'',t:e.note||'',v:+e.vat>0?'y':'n',hold:e.hold||'',due:e.due||'',holdName:e.holdName||''})))})}
 function xRow(b,x,i,P){if(cutR(b,'x',i,x))return '';const o=OPN.has(x),Q=`${P}.x.${i}`;
+  if(x._ext)return `<div class="cr${o?' op':''}"><div class="crh" data-act="opX" data-i="${i}" role="button"><span class="crm"><b>${x.due?'سحب من استحقاق':'سحب'} من ${esc(x.holdName)} ↩</b><small>${esc(x.d)||'بدون تاريخ'}${x.t?' · '+esc(x.t):''}</small></span><span class="cra"><b>${f(x.m)}</b><small id="xv${i}"></small></span><i>${o?'▲':'▼'}</i></div>${o?`<div class="ac crb"><div class="lz">↩ ${x.due?'سحب من استحقاق':'سحب'} من حساب «${esc(x.holdName)}» في أساسي · ${x.v=='y'?'شامل ضريبة '+f(vat(x.m)):'بدون ضريبة'}<br>التعديل والحذف من أساسي (حسابات الأشخاص والمحلات)</div></div>`:''}</div>`;
   return `<div class="cr${o?' op':''}"><div class="crh" data-act="opX" data-i="${i}" role="button"><span class="crm"><b>${esc(x.k)||(x.hold||x.due?'سحب من '+esc(x.holdName||''):'بدون تصنيف')}${x.src?' 📥':''}${x.hold||x.due?' ↩':''}</b><small>${esc(x.d)||'بدون تاريخ'}${x.pay&&HACC.has(x.pay.slice(2))?' · الدفع: '+esc(HACC.get(x.pay.slice(2))):''}${x.t?' · '+esc(x.t):''}</small></span><span class="cra"><b>${x.m==null?'—':f(x.m)}</b><small id="xv${i}"></small></span><i>${o?'▲':'▼'}</i></div>${o?`<div class="ac crb"><div class="r"><div><label>التاريخ</label>${x.hold||x.due?`<div class="stb">${esc(x.d)||'—'}</div>`:I(Q+'.d',x.d,'d')}</div><div><label>المبلغ</label>${x.hold||x.due?`<div class="stb">${f(x.m)}</div>`:I(Q+'.m',x.m,'n')}</div><div><label>التصنيف</label><input list="dx" data-cat="cx" data-p="${Q}.k" value="${esc(x.k)}"></div><div><label>شامل ضريبة؟</label><select data-p="${Q}.v"${x.hold||x.due?' disabled':''}><option value="">اختر</option><option value="y"${x.v=='y'?' selected':''}>نعم</option><option value="n"${x.v=='n'?' selected':''}>لا</option></select></div>${x.hold||x.due?'':`<div style="grid-column:1/-1"><label>حساب الدفع</label>${paySel(Q,x)}</div>`}<div style="grid-column:1/-1"><label>ملاحظة</label>${I(Q+'.t',x.t)}</div></div>${x.src?'<small class="src">📥 مسحوب من الفواتير</small>':''}${x.hold||x.due?`<small class="src">↩ ${x.due?'سحب من استحقاق':'سحب'} من حساب «${esc(x.holdName||'')}» في أساسي — المبلغ والتاريخ يتعدلون من أساسي</small>`:''}${byLine(x)}<div class="ib2"><button class="x" data-act="delX" data-i="${i}">حذف</button></div></div>`:''}</div>`}
 function yRow(b,y,i,P){if(!yShow(y)||cutR(b,'y',i,y))return '';const o=OPN.has(y),Q=`${P}.y.${i}`,u=(b.u||[]).find(z=>z.id==y.uid),due=yDue(y);
   return `<div class="cr${o?' op':''}${due?' yx':''}" id="yr${i}"><div class="crh" data-act="opY" data-i="${i}" role="button"><span class="crm"><b>${y.lk?'🔒 ':''}${esc(y.k)||'إيجار يومي'}${u?' · '+esc(uShort(u)):''}${y.t?' 📝':''}</b><small>${esc(y.d)||'بدون تاريخ'}</small><small class="yend" id="ye${i}"></small></span><span class="cra"><b id="yn${i}"></b>${due?`<button class="p" data-act="lkY" data-i="${i}">🔓 اقفله</button>`:'<small>الصافي</small>'}</span><i>${o?'▲':'▼'}</i></div>${o?`<div class="ac crb"><div class="r"><div><label>التاريخ</label>${I(Q+'.d',y.d,'d')}</div><div><label>الوحدة</label>${unitSelY(b,y,Q)}</div><div style="grid-column:1/-1"><label>التصنيف</label><input list="dy" data-cat="cy" data-p="${Q}.k" value="${esc(y.k)}"></div><div><label>أشهر</label>${I(Q+'.mo',y.mo,'n')}</div><div><label>أيام</label>${I(Q+'.dy',y.dy,'n')}</div><div><label>الإيجار</label>${I(Q+'.r',y.r,'n')}</div><div><label>العربون</label>${I(Q+'.dp',y.dp,'n')}</div><div><label>المصروف</label>${I(Q+'.e',y.e,'n')}</div><div><label>المتبقي بعد العربون</label><div class="stb">${f(Math.max(N(y.r)-N(y.dp),0))}</div></div><div style="grid-column:1/-1"><label>ملاحظة</label>${I(Q+'.t',y.t)}</div></div>${insBlock(y,'y',i,Q)}${byLine(y)}<div class="ib2"><button class="${y.lk?'':'p'}" data-act="lkY" data-i="${i}">${y.lk?'🔒 مقفل (اضغط للفتح)':'🔓 اقفله'}</button><button class="x" data-act="delY" data-i="${i}">حذف</button></div></div>`:''}</div>`}
@@ -769,7 +772,10 @@ document.addEventListener('click',e=>{if(!isV()&&e.target.closest&&e.target.clos
   save();route(1);});
 /* جسر بين الواجهة وطبقة السحابة */
 window.APP={ORIG,uniq,norm,calc,route,
-  getD:()=>D,setD:v=>{const m=/^#b(\d+)$/.exec(location.hash),cb=m&&D.b[+m[1]],op=new Set([...OPN].map(x=>JSON.stringify(x)));D=v;OPN.clear();
+  // السحوبات من أساسي تنعرض داخل مصروفات العمارة بس وما تنحفظ في ملف العماير
+  getD:()=>JSON.parse(JSON.stringify(D,(k,v)=>k==='x'&&Array.isArray(v)?v.filter(z=>!(z&&z._ext)):v)),
+  setExt:L=>{EXT=L;injExt()},
+  setD:v=>{const m=/^#b(\d+)$/.exec(location.hash),cb=m&&D.b[+m[1]],op=new Set([...OPN].map(x=>JSON.stringify(x)));D=v;injExt();OPN.clear();
     if(op.size)v.b.forEach(b=>[...b.x,...b.y].forEach(x=>{if(op.has(JSON.stringify(x)))OPN.add(x)}));
     if(cb){const k=v.b.findIndex(b=>b.id==cb.id);if(k!==+m[1])history.replaceState(null,'',k<0?'#h':'#b'+k)}},
   setUser:(r,w)=>{ROLE=r;WHO=w},
@@ -847,6 +853,8 @@ function start(r,w,c){
     first=false;A.refresh();setSt('✓ متصل بالسحابة');
   },e=>{stop();started=false;showLogin(msgErr(e)+' ['+(e&&e.code||'')+']')}));
   // أسماء الأشخاص والمحلات من أساسي (لحساب الدفع)
+  // السحوبات من أساسي على العمارات
+  unsubs.push(onSnapshot(query(collection(db,'entries'),where('sec','==','akar')),s=>{A.setExt(s.docs.map(d=>({id:d.id,...d.data()})).filter(x=>!x.del));A.refresh()},e=>console.error('ext',e)));
   unsubs.push(onSnapshot(collection(db,'hacc'),s=>{window.HACC.clear();s.docs.forEach(d=>window.HACC.set(d.id,d.data().name||''));A.refresh()},()=>{}));
 }
 
