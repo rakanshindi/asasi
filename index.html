@@ -75,7 +75,7 @@ form label input,.fld input,.fld select,.fld textarea{margin-top:4px;color:var(-
 .ic{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;color:#fff;flex:none}
 .ic svg{width:22px;height:22px}
 .tap{font-size:12px;font-weight:700;color:var(--mute);background:var(--card2);border-radius:20px;padding:3px 10px}
-.c-personal .ic{background:#3c6e8f}.c-projects .ic{background:var(--gold)}.c-office .ic{background:var(--pri)}.c-contracting .ic{background:#8a5a3c}.c-assets .ic{background:#6b5b8a}.c-payroll .ic{background:#4d7a4a}.c-holds .ic{background:#9a6b2f}
+.c-personal .ic{background:#3c6e8f}.c-projects .ic{background:var(--gold)}.c-office .ic{background:var(--pri)}.c-contracting .ic{background:#8a5a3c}.c-assets .ic{background:#6b5b8a}.c-payroll .ic{background:#4d7a4a}.c-holds .ic{background:#9a6b2f}.c-dues .ic{background:#a0522d}
 .hdw{grid-column:1/-1;font-size:13px;color:var(--mute);background:var(--card2);border-radius:10px;padding:6px 10px;margin:4px 0;line-height:1.7}.hdw b{color:var(--ink)}.rc.lnk{background:none;border:0;padding:0;font:inherit;font-weight:800;cursor:pointer;color:inherit;text-decoration:underline}
 .cn{font-size:19px;font-weight:800}
 .cnet{font-size:23px;font-weight:800;line-height:1.1;justify-self:start}
@@ -322,6 +322,7 @@ const ICON={
  office:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18"/></svg>',
  payroll:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6.5 12h.01M17.5 12h.01"/></svg>',
  holds:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M3 9l1.5-5h15L21 9"/><path d="M3 9h18v1a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0z"/><path d="M5 13v8h14v-8M10 21v-5h4v5"/></svg>',
+ dues:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13l2 2 4-4"/></svg>',
  edit:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>',
  del:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>'
 };
@@ -347,6 +348,7 @@ linkPC([...(S.projCats||[]),...Object.keys(S.projGrp||{})]);
 if(!S.payroll)S.payroll={emps:[],advs:[],slips:[],reps:[]};
 if(!S.payroll.reps)S.payroll.reps=[];
 if(!S.payroll.hacc)S.payroll.hacc=[];if(!S.payroll.hrec)S.payroll.hrec=[];
+if(!S.dues)S.dues=[];
 S.prOk=!CLOUD;S.prErr='';
 function save(){if(CLOUD)return cloudSave();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('تعذر الحفظ على هذا الجهاز')}}
 let me=null;if(!CLOUD){try{const id=localStorage.getItem(SK);me=S.users.find(u=>u.id===id&&u.status==='active')||null}catch(e){}}
@@ -382,6 +384,7 @@ function render(){
  else if(view.name==='users')b=isAdmin()?usersHTML():deny();
  else if(view.name==='payroll')b=isAdmin()?payrollHTML():deny();
  else if(view.name==='holds')b=isAdmin()?holdsHTML():deny();
+ else if(view.name==='dues')b=duesHTML();
  else if(view.name==='assets')b=can('assets')?assetsHTML():deny();
  else{b=homeHTML();hm=' class="home"'}
  if(!hm&&['projects','ledger','assets'].includes(view.name))hm=` class="pgc pg-${view.name}"`;
@@ -424,7 +427,7 @@ function homeHTML(){
  let kr='';
  if(isAdmin()){const all=sums([...S.ledgers.personal.items,...S.ledgers.office.items,...S.ledgers.contracting.items,...S.projects.flatMap(p=>p.items)]),sl=salesT(),av=aSum(S.assets.items).v,inc=all.i+sl,exp=all.o+av+prExp();
   kr=`<div class="krow"><div>الدخل<b class="num cin">${fmt(inc)}</b></div><div>المصروف<b class="num cout">${S.prOk?fmt(exp):'…'}</b></div><div>مبيعات الأصول<b class="num">${fmt(sl)}</b></div><div>قيمة الأصول<b class="num">${fmt(av)}</b></div><div class="fin">المتبقي النهائي<b class="num">${S.prOk?fmt(inc-exp):'…'}</b></div></div>`}
- return `${kr}<p class="hello">أهلاً ${esc(me.name)}</p><div class="phead"><h2>الرئيسية</h2>${isAdmin()?'<button class="btn ghost" data-act="payacc">حسابات الدفع ('+S.payAcc.length+')</button><button class="btn xl" data-act="xall">تصدير إكسل شامل</button>':''}</div>${list.length?`<div class="cards">${list.map(s=>s==='assets'?acard():card(s)).join('')}${isAdmin()?prCard()+hdCard():''}</div>`:'<div class="empty">ما عندك صفحات مسموحة إلى الآن. تواصل مع المدير.</div>'}`;
+ return `${kr}<p class="hello">أهلاً ${esc(me.name)}</p><div class="phead"><h2>الرئيسية</h2>${isAdmin()?'<button class="btn ghost" data-act="payacc">حسابات الدفع ('+S.payAcc.length+')</button><button class="btn xl" data-act="xall">تصدير إكسل شامل</button>':''}</div><div class="cards">${list.map(s=>s==='assets'?acard():card(s)).join('')}${isAdmin()?prCard()+hdCard():''}${dCard()}</div>`;
 }
 
 function projectsHTML(){
@@ -509,7 +512,7 @@ function paint(k){
  $('#lsum').innerHTML=`<div class="sbox i"><span>الدخل</span><b class="num cin">${fmt(t.i)}</b></div><div class="sbox o"><span>المصروف</span><b class="num cout">${fmt(t.o)}</b></div><div class="sbox"><span>الصافي</span><b class="num ${t.n<0?'cout':''}">${fmt(t.n)}</b></div>`;
  $('#lcount').textContent=list.length+' حركة';
  const xk='l:'+k;
- $('#llist').innerHTML=list.length?cut(xk,list).map(x=>`<div class="row"><span class="rd">${dshow(x.date)}</span><span><span class="rc">${x.cat&&grpOf(k)[x.cat]?`<span class="rd">${esc(grpOf(k)[x.cat])} ›</span> `:''}${esc(x.cat||'بدون تصنيف')}</span>${x.ref?' <span class="tag ref">مرجع تلقائي</span>':''}${x.hold?' <span class="tag ref">مسحوب من: '+esc(x.holdName||'')+'</span>':''}<br><span class="rn">${esc(x.note)}</span>${x.pay?`<br><span class="rn rpay">حساب الدفع: <b>${esc(payName(x.pay))}</b></span>`:''}</span><span class="ra num ${x.type==='in'?'cin':'cout'}">${x.type==='in'?'+':'−'}${fmt(x.amount)}</span><span class="racts">${lk||x.ref?'':`<button class="icon-b" data-act="edit" data-id="${x.id}" aria-label="تعديل">${ICON.edit}</button>${isAdmin()?`<button class="icon-b" data-act="del" data-id="${x.id}" aria-label="حذف">${ICON.del}</button>`:''}`}</span></div>`).join('')+expB(xk,list.length):'<div class="empty" style="border:0">ما فيه حركات.</div>';
+ $('#llist').innerHTML=list.length?cut(xk,list).map(x=>`<div class="row"><span class="rd">${dshow(x.date)}</span><span><span class="rc">${x.cat&&grpOf(k)[x.cat]?`<span class="rd">${esc(grpOf(k)[x.cat])} ›</span> `:''}${esc(x.cat||'بدون تصنيف')}</span>${x.ref?' <span class="tag ref">مرجع تلقائي</span>':''}${x.hold?' <span class="tag ref">مسحوب من: '+esc(x.holdName||'')+'</span>':''}${x.due?' <span class="tag ref">استحقاق: '+esc(x.holdName||'')+'</span>':''}<br><span class="rn">${esc(x.note)}</span>${x.pay?`<br><span class="rn rpay">حساب الدفع: <b>${esc(payName(x.pay))}</b></span>`:''}</span><span class="ra num ${x.type==='in'?'cin':'cout'}">${x.type==='in'?'+':'−'}${fmt(x.amount)}</span><span class="racts">${lk||x.ref?'':`<button class="icon-b" data-act="edit" data-id="${x.id}" aria-label="تعديل">${ICON.edit}</button>${isAdmin()?`<button class="icon-b" data-act="del" data-id="${x.id}" aria-label="حذف">${ICON.del}</button>`:''}`}</span></div>`).join('')+expB(xk,list.length):'<div class="empty" style="border:0">ما فيه حركات.</div>';
  const base=filt(L.items,f,true,k),g={};
  const tops=grpTotals(k,base,x=>x.type==='in'?{i:+x.amount,o:0}:{i:0,o:+x.amount}),tt=sums(base);
  const tr=(c,v,cls)=>`<tr class="pick ${cls||''} ${f.cats.includes(c)?'sel':''}" data-act="pickcat" data-c="${esc(c)}"><td>${cls==='kid'?'<span class="rd">↳</span> ':''}${c==='__none'?'بدون تصنيف':esc(c)} <span class="rd">(${v.c})</span></td><td class="num cin">${v.i?fmt(v.i):'—'}</td><td class="num cout">${v.o?fmt(v.o):'—'}</td><td class="num">${fmt(v.i-v.o)}</td></tr>`;
@@ -657,7 +660,7 @@ const catMatch=(k,sel,c)=>!sel||!sel.length||sel.includes(c||'__none')||(!!c&&se
 const catSumTxt=sel=>!sel||!sel.length?'كل التصنيفات':sel.length<=2?sel.map(c=>c==='__none'?'بدون تصنيف':c).join('، '):sel.length+' تصنيفات';
 /* كل أسماء التصنيفات لصفحة (لقائمة البحث والفلتر) */
 function catNames(k){
- const lists=k==='split'?S.projects.filter(p=>!p.closed):[getL(k)],G=grpOf(k),n=new Set();
+ const op=S.projects.filter(p=>!p.closed),lists=k==='split'?(op.length?op:[{cats:S.projCats||[],items:[]}]):[getL(k)].filter(Boolean),G=grpOf(k),n=new Set();
  lists.forEach(L=>{L.cats.forEach(c=>n.add(c));L.items.forEach(x=>x.cat&&n.add(x.cat))});
  if(k==='split'||k.startsWith('p:'))Object.entries(G).forEach(([a,b])=>{n.add(a);n.add(b)});
  else Object.values(G).forEach(b=>n.add(b));
@@ -675,7 +678,7 @@ function catTree(k){
 const CBX={};
 const cbxHTML=(k,val)=>{CBX.e_c=k;return `<div class="cbx"><input id="e_c" value="${esc(val||'')}" placeholder="اكتب للبحث… أو اسم جديد" autocomplete="off" data-cbx="1"><div class="cbl" id="e_c_l" hidden></div></div>`};
 function cbxShow(){
- const inp=$('#e_c'),l=$('#e_c_l');if(!inp||!l)return;if(!CBX.e_c&&$('#hw_k')){l.innerHTML='<div class="rd" style="padding:8px">اختر المكان أول</div>';l.hidden=false;return}const k=CBX.e_c,G=grpOf(k),v=inp.value.trim(),q=catN(v);
+ const inp=$('#e_c'),l=$('#e_c_l');if(!inp||!l)return;if(!CBX.e_c&&($('#hw_k')||$('#du_s'))){l.innerHTML=`<div class="rd" style="padding:8px">${$('#du_s')?'اختر القسم أول':'اختر المكان أول'}</div>`;l.hidden=false;return}const k=CBX.e_c,G=grpOf(k),v=inp.value.trim(),q=catN(v);
  const t=catTree(k),rows=[];
  t.pars.forEach(({p,kids})=>{const pm=!q||catN(p).includes(q),km=kids.filter(c=>pm||catN(c).includes(q));
   if(pm)rows.push(`<div class="cbi par" data-v="${esc(p)}">${esc(p)} <span class="rd">(رئيسي)</span></div>`);
@@ -1303,7 +1306,7 @@ function exportAll(){
 }
 
 /* ========== Firebase (الوضع السحابي) ========== */
-let fb=null,auth=null,db=null,UNSUB=[],RAW={U:{},E:{},P:{},A:{},SL:{},PY:{},META:{}},LAST=new Map(),rbT=null,dirty=false;
+let fb=null,auth=null,db=null,UNSUB=[],RAW={U:{},E:{},P:{},A:{},SL:{},PY:{},H:{},D:{},META:{}},LAST=new Map(),rbT=null,dirty=false;
 const clean=o=>JSON.parse(JSON.stringify(o,(k,v)=>v===undefined?null:v));
 function loadJS(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=rej;document.head.appendChild(s)})}
 async function cloudInit(){
@@ -1315,7 +1318,7 @@ async function cloudInit(){
  auth.onAuthStateChanged(onAuth);
 }
 async function onAuth(u){
- UNSUB.forEach(f=>f());UNSUB=[];RAW={U:{},E:{},P:{},A:{},SL:{},PY:{},META:{}};LAST=new Map();
+ UNSUB.forEach(f=>f());UNSUB=[];RAW={U:{},E:{},P:{},A:{},SL:{},PY:{},H:{},D:{},META:{}};LAST=new Map();
  if(!u){me=null;booting=false;view={name:'login'};render();return}
  booting=true;render();
  try{
@@ -1340,6 +1343,9 @@ function listen(){
  if(can('projects'))on(C('projects'),'P');
  if(can('assets')){on(C('assets'),'A');on(C('sales'),'SL')}
  if(isAdmin())UNSUB.push(C('payroll').onSnapshot(sn=>{sn.docChanges().forEach(c=>{if(c.type==='removed')delete RAW.PY[c.doc.id];else RAW.PY[c.doc.id]={id:c.doc.id,...c.doc.data()}});if(!sn.metadata.fromCache||sn.size)RAW.META.py=true;schedule()},e=>{console.error('PY',e);RAW.META.py=false;RAW.META.pyErr='تعذر تحميل الرواتب. حدّث الصفحة';schedule()}));
+ on(C('hacc'),'H');
+ if(isAdmin())on(C('dues'),'D');else{on(C('dues').where('by','==',me.id),'D');on(C('dues').where('appr','==',me.id),'D')}
+ UNSUB.push(C('meta').doc('people').onSnapshot(d=>{if(!d.exists&&d.metadata.fromCache)return;RAW.META.people=d.exists?d.data():null;RAW.META.pplOk=true;schedule()},()=>schedule()));
  UNSUB.push(C('meta').doc('cats').onSnapshot(d=>{if(!d.exists&&d.metadata.fromCache)return;RAW.META.cats=d.exists?d.data():{};RAW.META.ok=true;schedule()},()=>schedule()));
  setTimeout(()=>{if(booting){booting=false;schedule()}},4000);
 }
@@ -1352,7 +1358,7 @@ async function dailyBackup(uid){
   const day=today(),ref=db.collection('backups').doc('day_'+day.slice(8)),h=await ref.get({source:'server'});
   if(h.exists&&h.data().day===day)return;
   const rows=[],counts={};
-  for(const c of ['entries','projects','assets','sales','meta','users','payroll']){const q=await db.collection(c).get({source:'server'});counts[c]=q.size;q.forEach(d=>rows.push(JSON.stringify([c,d.id,d.data()])))}
+  for(const c of ['entries','projects','assets','sales','meta','users','payroll','hacc','dues']){const q=await db.collection(c).get({source:'server'});counts[c]=q.size;q.forEach(d=>rows.push(JSON.stringify([c,d.id,d.data()])))}
   if(!ok()||!(counts.entries+counts.projects+counts.assets))return; // فاضي: ما نكتب فوق نسخة قديمة
   const te=new TextEncoder(),parts=[[]];let z=0;
   rows.forEach(x=>{const n=te.encode(x).length+1;if(z+n>700000&&z){parts.push([]);z=0}parts[parts.length-1].push(x);z+=n});
@@ -1375,10 +1381,20 @@ function rebuild(){
  S.payAcc=[...(cats.payacc||[])];
  linkPC([...(cats.projects||[]),...Object.keys(S.projGrp)]);
  S.assets={grp:{...(G.assets||{})},cats:[...(cats.assets||[])],items:Object.values(RAW.A).sort(by).map(x=>({...x})),sales:Object.values(RAW.SL).sort(by).map(x=>({...x}))};
- const PY=Object.values(RAW.PY).sort(by),pk=k=>PY.filter(x=>x.k===k).map(({k:_,...x})=>clean(x));S.payroll={emps:pk('emp'),advs:pk('adv'),slips:pk('slip'),reps:pk('rep'),hacc:pk('hacc'),hrec:pk('hrec')};S.prOk=!!RAW.META.py;S.prErr=RAW.META.pyErr||'';
+ const PY=Object.values(RAW.PY).sort(by),pk=k=>PY.filter(x=>x.k===k).map(({k:_,...x})=>clean(x));const HL=Object.values(RAW.H).sort(by).map(x=>clean(x)),legH=pk('hacc').filter(x=>!RAW.H[x.id]);
+ S.payroll={emps:pk('emp'),advs:pk('adv'),slips:pk('slip'),reps:pk('rep'),hacc:[...HL,...legH],hrec:pk('hrec')};
+ S.dues=Object.values(RAW.D).sort(by).map(x=>clean(x));S.people=RAW.META.people||null;S.prOk=!!RAW.META.py;S.prErr=RAW.META.pyErr||'';
  const mu=RAW.U[me?.id];if(me&&mu){if(mu.status!=='active'){auth.signOut();return}Object.assign(me,mu)}
  LAST=toDocs();
+ // نقل حسابات الأشخاص والمحلات القديمة من الرواتب إلى مكانها الجديد
+ const leg=Object.values(RAW.PY).filter(x=>x.k==='hacc');let need=false;
+ if(isAdmin()&&leg.length){leg.forEach(x=>{LAST.delete('hacc/'+x.id);LAST.set('payroll/'+x.id,'legacy')});need=true}
+ if(isAdmin()&&RAW.META.pplOk&&S.users.length&&normP(RAW.META.people)!==normP(peopleDoc())){LAST.delete('meta/people');need=true}
+ if(need){clearTimeout(migT);migT=setTimeout(()=>save(),1500)}
 }
+let migT=null;
+const peopleDoc=()=>({list:people(),projects:S.projects.filter(p=>!p.closed).map(p=>({id:p.id,name:p.name}))});
+const normP=d=>JSON.stringify(d?{l:(d.list||[]).map(u=>[u.id,u.name,u.role,u.owner?1:0]),p:(d.projects||[]).map(p=>[p.id,p.name])}:null);
 function toDocs(){
  const m=new Map(),put=(p,o)=>{const {id,...rest}=o;m.set(p,JSON.stringify(clean(rest)))};
  linkPC();
@@ -1386,7 +1402,9 @@ function toDocs(){
  ['personal','office','contracting'].forEach(k=>S.ledgers[k].items.forEach(x=>put('entries/'+x.id,{...x,sec:k})));
  S.projects.forEach(p=>{const {items,...pp}=p;put('projects/'+p.id,{...pp,at:pp.at||0});items.forEach(x=>put('entries/'+x.id,{...x,sec:'projects',pid:p.id}))});
  S.assets.items.forEach(x=>put('assets/'+x.id,x));S.assets.sales.forEach(x=>put('sales/'+x.id,x));
- [['emp','emps'],['adv','advs'],['slip','slips'],['rep','reps'],['hacc','hacc'],['hrec','hrec']].forEach(([k,l])=>S.payroll[l].forEach(x=>put('payroll/'+x.id,{...x,k})));
+ [['emp','emps'],['adv','advs'],['slip','slips'],['rep','reps'],['hrec','hrec']].forEach(([k,l])=>S.payroll[l].forEach(x=>put('payroll/'+x.id,{...x,k})));
+ S.payroll.hacc.forEach(x=>put('hacc/'+x.id,x));(S.dues||[]).forEach(x=>put('dues/'+x.id,x));
+ if(isAdmin())put('meta/people',peopleDoc());
  if(S.catsOk)put('meta/cats',{personal:S.ledgers.personal.cats,office:S.ledgers.office.cats,contracting:S.ledgers.contracting.cats,assets:S.assets.cats,payacc:S.payAcc,projects:S.projCats||[],grp:{personal:S.ledgers.personal.grp||{},office:S.ledgers.office.grp||{},contracting:S.ledgers.contracting.grp||{},assets:S.assets.grp||{},projects:S.projGrp||{}}});
  return m;
 }
@@ -1431,16 +1449,18 @@ const hdEnt=f=>{const o=[];LEDK.forEach(k=>S.ledgers[k].items.forEach(x=>{if(f(x
 function hdAlloc(aid,skip){
  const recs=HD().hrec.filter(r=>r.acc===aid).sort((a,b)=>(a.date||'').localeCompare(b.date||'')||(a.at||0)-(b.at||0)),m={},rem={};
  recs.forEach(r=>{m[r.id]=hdEnt(x=>x.hold===r.id&&x.id!==skip).map(x=>({...x,part:+x.amount||0}));rem[r.id]=r2((+r.amount||0)-m[r.id].reduce((t,x)=>t+x.part,0))});
- const pays=hdEnt(x=>x.pay===HP+aid&&x.id!==skip).sort((a,b)=>(a.date||'').localeCompare(b.date||'')||(a.at||0)-(b.at||0));let over=0;
- pays.forEach(x=>{let left=r2(+x.amount||0);for(const r of recs){if(left<=0)break;const v=r2(Math.min(left,Math.max(0,rem[r.id])));if(v>0){m[r.id].push({...x,part:v,viaPay:1});rem[r.id]=r2(rem[r.id]-v);left=r2(left-v)}}over=r2(over+left)});
+ const pays=[...hdEnt(x=>x.pay===HP+aid&&x.id!==skip),...(S.dues||[]).filter(d=>d.acc===aid&&d.status==='ok').map(d=>({...d,_due:1}))].sort((a,b)=>(a.date||'').localeCompare(b.date||'')||(a.at||0)-(b.at||0));let over=0;
+ pays.forEach(x=>{let left=r2(+x.amount||0);for(const r of recs){if(left<=0)break;const v=r2(Math.min(left,Math.max(0,rem[r.id])));if(v>0){m[r.id].push({...x,part:v,viaPay:1,viaDue:x._due?1:0});rem[r.id]=r2(rem[r.id]-v);left=r2(left-v)}}over=r2(over+left)});
  Object.values(m).forEach(a=>a.sort((x,y)=>(x.at||0)-(y.at||0)));return {m,over};
 }
 const hdWd=rid=>{const r=HD().hrec.find(x=>x.id===rid);return r?(hdAlloc(r.acc).m[rid]||[]):[]};
 const hdOut=rid=>r2(hdWd(rid).reduce((t,x)=>t+x.part,0));
-const hdAccRem=(aid,skip)=>{const tot=HD().hrec.filter(r=>r.acc===aid).reduce((t,r)=>t+(+r.amount||0),0),used=hdEnt(x=>x.id!==skip&&(x.pay===HP+aid||HD().hrec.some(r=>r.acc===aid&&r.id===x.hold))).reduce((t,x)=>t+(+x.amount||0),0);return r2(tot-used)};
+const hdAccT=(aid,skip)=>{const a=r2(HD().hrec.filter(r=>r.acc===aid).reduce((t,r)=>t+(+r.amount||0),0)),o=r2(hdEnt(x=>x.id!==skip&&(x.pay===HP+aid||HD().hrec.some(r=>r.acc===aid&&r.id===x.hold))).reduce((t,x)=>t+(+x.amount||0),0)+(S.dues||[]).filter(d=>d.acc===aid&&d.status==='ok').reduce((t,d)=>t+(+d.amount||0),0));return {a,o,r:r2(a-o)}};
+const hdAccRem=(aid,skip)=>hdAccT(aid,skip).r;
+const hdAllT=()=>HD().hacc.reduce((t,a)=>{const x=hdAccT(a.id);t.a=r2(t.a+x.a);t.o=r2(t.o+x.o);t.r=r2(t.r+x.r);return t},{a:0,o:0,r:0});
 const hdT=recs=>recs.reduce((t,r)=>{const o=hdOut(r.id);t.a=r2(t.a+(+r.amount||0));t.o=r2(t.o+o);t.r=r2(t.a-t.o);return t},{a:0,o:0,r:0});
 const HDT={person:'شخص',shop:'محل'};
-const hdCard=()=>{const ok=S.prOk,t=ok?hdT(HD().hrec):null;return `<div class="card c-holds"><button class="cmain" data-act="go" data-v="holds"><span class="ichd"><span class="ic">${ICON.holds}</span><span class="tap">اضغط للعرض</span></span><span class="cn">حسابات الأشخاص والمحلات</span><span class="cnet num">${ok?fmt(t.r):'…'}</span><span class="csub">${ok?`باقي ما انسحب<br>${HD().hacc.length} حساب · مسجل <span class="num">${fmt(t.a)}</span> · مسحوب <span class="num">${fmt(t.o)}</span>`:esc(S.prErr||'جاري التحميل…')}</span></button><div class="qa"><button class="btn pri" data-act="hdaccm">+ حساب</button></div></div>`};
+const hdCard=()=>{const ok=S.prOk,t=ok?hdAllT():null;return `<div class="card c-holds"><button class="cmain" data-act="go" data-v="holds"><span class="ichd"><span class="ic">${ICON.holds}</span><span class="tap">اضغط للعرض</span></span><span class="cn">حسابات الأشخاص والمحلات</span><span class="cnet num">${ok?fmt(t.r):'…'}</span><span class="csub">${ok?`الرصيد الباقي<br>${HD().hacc.length} حساب · مسجل <span class="num">${fmt(t.a)}</span> · مسحوب <span class="num">${fmt(t.o)}</span>`:esc(S.prErr||'جاري التحميل…')}</span></button><div class="qa"><button class="btn pri" data-act="hdaccm">+ حساب</button></div></div>`};
 
 function holdsHTML(){
  const acc=view.arg&&hdAcc(view.arg);
@@ -1448,23 +1468,24 @@ function holdsHTML(){
  if(!S.prOk)return top+`<div class="empty">${esc(S.prErr||'جاري التحميل…')}</div>`;
  const box=(n,v,c)=>`<div class="sbox ${c||''}"><span>${n}</span><b class="num">${fmt(v)}</b></div>`;
  if(!acc){
-  const L=HD().hacc.slice().sort((a,b)=>a.name.localeCompare(b.name,'ar')),t=hdT(HD().hrec);
+  const L=HD().hacc.slice().sort((a,b)=>a.name.localeCompare(b.name,'ar')),t=hdAllT();
   return top+`<div class="phead"><h2>حسابات الأشخاص والمحلات</h2><button class="btn pri" data-act="hdaccm">+ إضافة شخص أو محل</button></div>
   <div class="sum">${box('المسجل',t.a)}${box('المسحوب',t.o,'o')}${box('الباقي',t.r,'i')}</div>
-  <div class="panel"><h3><span>الحسابات</span><span class="rd">${L.length}</span></h3>${L.length?L.map(a=>{const s=hdT(hdRecs(a.id));
+  <div class="panel"><h3><span>الحسابات</span><span class="rd">${L.length}</span></h3>${L.length?L.map(a=>{const s=hdAccT(a.id);
    return `<div class="prr"><div class="prn"><button class="rc lnk" data-act="go" data-v="holds" data-k="${a.id}">${esc(a.name)}</button> <span class="tag">${HDT[a.type]||''}</span>${a.note?`<br><span class="rn">${esc(a.note)}</span>`:''}</div>
-   <div class="prv"><div>المسجل<b class="num">${fmt(s.a)}</b></div><div>المسحوب<b class="num cout">${fmt(s.o)}</b></div><div>الباقي<b class="num ${s.r?'cin':''}">${fmt(s.r)}</b></div></div>
+   <div class="prv"><div>المسجل<b class="num">${fmt(s.a)}</b></div><div>المسحوب<b class="num cout">${fmt(s.o)}</b></div><div>الباقي<b class="num ${s.r<0?'cout':s.r?'cin':''}">${fmt(s.r)}</b></div></div>
    <div class="pra"><button class="btn sm pri" data-act="go" data-v="holds" data-k="${a.id}">فتح</button></div></div>`}).join(''):'<div class="empty" style="border:0">ما فيه حسابات. أضف شخص أو محل.</div>'}</div>`;
  }
- const R=hdRecs(acc.id),t=hdT(R);
+ const R=hdRecs(acc.id),t=hdAccT(acc.id),DU=S.dues.filter(d=>d.acc===acc.id).sort((a,b)=>(b.at||0)-(a.at||0));
  return top+`<div class="phead"><h2>${esc(acc.name)} <span class="tag">${HDT[acc.type]||''}</span></h2><button class="btn pri" data-act="hdrecm">+ إضافة مبلغ</button><button class="icon-b" data-act="hdaccm" data-id="${acc.id}" aria-label="تعديل">${ICON.edit}</button><button class="icon-b" data-act="hdaccdel" data-id="${acc.id}" aria-label="حذف">${ICON.del}</button></div>
  ${acc.note?`<p class="rd" style="margin-top:-6px">${esc(acc.note)}</p>`:''}
- <div class="sum">${box('إجمالي المسجل',t.a)}${box('المسحوب',t.o,'o')}${box('الباقي',t.r,'i')}</div>
+ <div class="sum">${box('إجمالي المسجل',t.a)}${box('المخصوم',t.o,'o')}${box('الرصيد',t.r,t.r<0?'o':'i')}</div>
  <div class="panel"><h3><span>المبالغ</span><span class="rd">${R.length}</span></h3>${R.length?R.map(r=>{const w=hdWd(r.id),o=hdOut(r.id),rem=r2((+r.amount||0)-o);
   return `<div class="prr"><div class="prn"><span class="rd">${dshow(r.date)}</span> ${rem<=0?'<span class="tag ref">تم السحب بالكامل</span>':o>0?'<span class="tag pend">سحب جزئي</span>':''}${r.note?`<br><span class="rn">${esc(r.note)}</span>`:''}</div>
   <div class="prv"><div>المبلغ<b class="num">${fmt(r.amount)}</b></div><div>المسحوب<b class="num cout">${fmt(o)}</b></div><div>الباقي<b class="num ${rem?'cin':''}">${fmt(rem)}</b></div></div>
-  ${w.length?`<div class="hdw">${w.map(x=>`<div>↩ ${x.viaPay?'مصروف':'سحب'} <b class="num cout">${fmt(x.part)}</b>${x.viaPay&&r2(x.part)!==r2(x.amount)?` <span class="rd">(جزء من ${fmt(x.amount)})</span>`:''} إلى <b>${esc(locName(x._k))}</b> · ${dshow(x.date)}${x.cat?' · '+esc(x.cat):''}${x.note?' · '+esc(x.note):''}</div>`).join('')}</div>`:''}
-  <div class="pra">${rem>0?`<button class="btn sm out" data-act="hdwm" data-id="${r.id}">سحب</button>`:''}<button class="icon-b" data-act="hdrecm" data-id="${r.id}" aria-label="تعديل">${ICON.edit}</button><button class="icon-b" data-act="hdrecdel" data-id="${r.id}" aria-label="حذف">${ICON.del}</button></div></div>`}).join(''):'<div class="empty" style="border:0">ما فيه مبالغ مسجلة.</div>'}</div>`;
+  ${w.length?`<div class="hdw">${w.map(x=>x.viaDue?`<div>↩ استحقاق معتمد <b class="num cout">${fmt(x.part)}</b>${r2(x.part)!==r2(x.amount)?` <span class="rd">(جزء من ${fmt(x.amount)})</span>`:''} · ${dshow(x.date)}${x.note?' · '+esc(x.note):''}</div>`:`<div>↩ ${x.viaPay?'مصروف':'سحب'} <b class="num cout">${fmt(x.part)}</b>${x.viaPay&&r2(x.part)!==r2(x.amount)?` <span class="rd">(جزء من ${fmt(x.amount)})</span>`:''} إلى <b>${esc(locName(x._k))}</b> · ${dshow(x.date)}${x.cat?' · '+esc(x.cat):''}${x.note?' · '+esc(x.note):''}</div>`).join('')}</div>`:''}
+  <div class="pra">${rem>0?`<button class="btn sm out" data-act="hdwm" data-id="${r.id}">سحب</button>`:''}<button class="icon-b" data-act="hdrecm" data-id="${r.id}" aria-label="تعديل">${ICON.edit}</button><button class="icon-b" data-act="hdrecdel" data-id="${r.id}" aria-label="حذف">${ICON.del}</button></div></div>`}).join(''):'<div class="empty" style="border:0">ما فيه مبالغ مسجلة.</div>'}</div>
+ <div class="panel" style="margin-top:14px"><h3><span>الاستحقاقات</span><span class="rd">${DU.length}</span></h3>${DU.length?DU.map(d=>dueRow(d,'acc')).join(''):'<div class="empty" style="border:0">ما فيه استحقاقات.</div>'}</div>`;
 }
 function hdAccModal(id){
  const a=id?hdAcc(id):null;M={hid:id||null,ht:a?a.type:'shop'};
@@ -1495,7 +1516,7 @@ function hdWModal(rid){
 }
 const hdAct={
  hdaccm:d=>{if(S.prOk)hdAccModal(d.id)},
- hdtype:d=>{M.ht=d.t;document.querySelectorAll('#hdseg button').forEach(b=>b.classList.toggle('on',b.dataset.t===d.t))},
+ hdtype:d=>{M.ht=M.dt=d.t;document.querySelectorAll('#hdseg button').forEach(b=>b.classList.toggle('on',b.dataset.t===d.t))},
  hdaccsave:()=>{const id=M.hid,n=$('#ha_n').value.trim(),rec={name:n,type:M.ht,note:$('#ha_no').value.trim()};
   if(!n)return toast('اكتب الاسم');
   if(HD().hacc.some(a=>a.id!==id&&catN(a.name)===catN(n)))return toast('فيه حساب بنفس الاسم');
@@ -1504,17 +1525,17 @@ const hdAct={
     S.projects.forEach(p=>p.items.forEach(x=>{if(x.holdAcc===id)x.holdName=n}));LEDK.forEach(k=>S.ledgers[k].items.forEach(x=>{if(x.holdAcc===id)x.holdName=n}))}
    else{a={id:uid(),...rec,by:me.name,at:Date.now()};HD().hacc.push(a)}
    save();closeM();if(!id)go('holds',a.id);else render();toast('تم الحفظ')})},
- hdaccdel:d=>{const a=hdAcc(d.id);if(!a)return;if(hdRecs(a.id).length)return toast('احذف المبالغ اللي داخل الحساب أول');if(hdEnt(x=>x.pay===HP+a.id).length)return toast('فيه مصروفات حساب دفعها هذا الحساب، غيّرها أول');
+ hdaccdel:d=>{const a=hdAcc(d.id);if(!a)return;if(hdRecs(a.id).length)return toast('احذف المبالغ اللي داخل الحساب أول');if(S.dues.some(x=>x.acc===a.id))return toast('فيه استحقاقات على هذا الحساب');if(hdEnt(x=>x.pay===HP+a.id).length)return toast('فيه مصروفات حساب دفعها هذا الحساب، غيّرها أول');
   ask2(`حذف الحساب "${a.name}"؟`,'حذف',()=>{HD().hacc=HD().hacc.filter(x=>x.id!==a.id);save();go('holds');toast('تم الحذف')})},
  hdrecm:d=>hdRecModal(d.id),
  hdrecsave:()=>{const id=M.rid,a=r2(toNum($('#hr_a').value));if(!(a>0))return toast('اكتب المبلغ');
-  if(id){const o=hdOut(id);if(a<o)return toast('المبلغ ما يصير أقل من المسحوب منه ('+fmt(o)+')')}
+  if(id){const o=r2(hdEnt(x=>x.hold===id).reduce((t,x)=>t+(+x.amount||0),0));if(a<o)return toast('المبلغ ما يصير أقل من المسحوب منه مباشرة ('+fmt(o)+')')}
   const rec={acc:view.arg,date:$('#hr_d').value,amount:a,note:$('#hr_n').value.trim()};
   conf(!!id,`${id?'حفظ تعديل المبلغ إلى':'إضافة مبلغ'} ${fmt(a)} في حساب "${hdAcc(view.arg)?.name||''}"؟`,id?'حفظ التعديل':'إضافة',()=>{
    if(id)Object.assign(HD().hrec.find(x=>x.id===id),rec,{editedBy:me.name});else HD().hrec.push({id:uid(),...rec,by:me.name,at:Date.now()});
    save();closeM();render();toast('تم الحفظ')})},
  hdrecdel:d=>{const r=HD().hrec.find(x=>x.id===d.id);if(!r)return;
-  if(hdWd(r.id).length)return toast('هذا المبلغ انسحب منه. احذف السحوبات من صفحاتها أول');
+  if(hdEnt(x=>x.hold===r.id).length)return toast('هذا المبلغ انسحب منه. احذف السحوبات من صفحاتها أول');
   ask2(`حذف المبلغ ${fmt(r.amount)}؟`,'حذف',()=>{HD().hrec=HD().hrec.filter(x=>x.id!==r.id);save();render();toast('تم الحذف')})},
  hdwm:d=>hdWModal(d.id),
  hdwsave:()=>{const r=HD().hrec.find(x=>x.id===M.wr);if(!r)return;const rem=r2((+r.amount||0)-hdOut(r.id)),a=r2(toNum($('#hw_a').value)),k=$('#hw_k').value;
@@ -1531,10 +1552,115 @@ const hdAct={
 };
 document.addEventListener('change',e=>{if(e.target.id!=='hw_k')return;const k=e.target.value;M.wk=k;CBX.e_c=k;const i=$('#e_c');if(i){i.value='';$('#e_c_l').hidden=true}});
 
+/* ========== الاستحقاقات: يضيفها أي موظف، ويعتمدها اللي يختاره ========== */
+const DV={tab:''};
+const DST={pending:'بانتظار الاعتماد',ok:'معتمد',rej:'مرفوض'};
+const dueAccName=id=>(S.payroll.hacc||[]).find(a=>a.id===id)?.name||'حساب محذوف';
+const dueOut=id=>r2(hdEnt(x=>x.due===id).reduce((t,x)=>t+(+x.amount||0),0));
+const dueLoc=d=>d.sec==='projects'?'مشروع: '+(dueProjs(1).find(p=>p.id===d.pid)?.name||'')
+ :(SEC[d.sec]||'');
+function people(){
+ if(isAdmin()||!CLOUD)return S.users.filter(u=>u.status==='active').map(u=>({id:u.id,name:u.name,role:u.role,owner:(u.email||'').toLowerCase()===OWNER||(!CLOUD&&u.username==='admin')?1:0}));
+ return (S.people?.list||[]).slice();
+}
+function dueProjs(all){
+ if(!CLOUD||(can('projects')&&S.projects.length))return S.projects.filter(p=>all||!p.closed).map(p=>({id:p.id,name:p.name}));
+ return (S.people?.projects||[]).slice();
+}
+const pLbl=u=>u.name+(u.owner?' (المدير الأساسي)':u.role==='admin'?' (مدير)':' (موظف)');
+const myWait=()=>S.dues.filter(d=>d.appr===me.id&&d.status==='pending');
+const myDues=()=>S.dues.filter(d=>d.by===me.id);
+const dCard=()=>{const w=myWait().length,m=myDues();return `<div class="card c-dues"><button class="cmain" data-act="duego"><span class="ichd"><span class="ic">${ICON.dues}</span><span class="tap">اضغط للعرض</span></span><span class="cn">الاستحقاقات</span><span class="cnet num ${w?'cout':''}">${w}</span><span class="csub">بانتظار اعتمادك<br>استحقاقاتي: ${m.length}${m.filter(d=>d.status==='pending').length?' · تنتظر '+m.filter(d=>d.status==='pending').length:''}</span></button><div class="qa"><button class="btn pri" data-act="duem">+ إضافة استحقاق</button></div></div>`};
+function dueRow(d,mode){
+ const out=d.status==='ok'&&isAdmin()?dueOut(d.id):0,rem=r2((+d.amount||0)-out);
+ const tag=`<span class="tag ${d.status==='ok'?'ref':d.status==='rej'?'pend':''}">${DST[d.status]||''}</span>`;
+ return `<div class="prr"><div class="prn"><span class="rc">${esc(dueAccName(d.acc))}</span> ${tag}<br><span class="rn">${dshow(d.date)} · ${esc(dueLoc(d))}${d.cat?' · '+esc(d.cat):''}</span>${d.note?`<br><span class="rn">${esc(d.note)}</span>`:''}<br><span class="rn rd">أضافه: ${esc(d.byName||'')} · يعتمده: ${esc(d.apprName||'')}${d.decName&&d.status!=='pending'?' · '+(d.status==='ok'?'اعتمده':'رفضه')+': '+esc(d.decName):''}</span></div>
+ <div class="prv"><div>المبلغ<b class="num">${fmt(d.amount)}</b></div>${d.status==='ok'&&isAdmin()?`<div>المسحوب<b class="num cout">${fmt(out)}</b></div><div>الباقي<b class="num ${rem?'cin':''}">${fmt(rem)}</b></div>`:''}</div>
+ <div class="pra">${mode==='wait'?`<button class="btn sm in" data-act="dueok" data-id="${d.id}">اعتماد</button><button class="btn sm out" data-act="duerej" data-id="${d.id}">رفض</button>`:''}${isAdmin()&&d.status==='ok'&&rem>0?`<button class="btn sm out" data-act="duewm" data-id="${d.id}">سحب</button>`:''}</div></div>`;
+}
+function duesHTML(){
+ const top=`<div class="crumbs"><button data-act="go" data-v="home">الرئيسية</button>›<span>الاستحقاقات</span></div>`;
+ const w=myWait(),m=myDues().slice().sort((a,b)=>(b.at||0)-(a.at||0));
+ if(!DV.tab)DV.tab=w.length?'wait':'mine';
+ const tb=(t,n)=>`<button data-act="duetab" data-t="${t}" class="${DV.tab===t?'on':''}">${n}</button>`;
+ let L,mode=DV.tab;
+ if(mode==='wait')L=w.slice().sort((a,b)=>(a.at||0)-(b.at||0));else if(mode==='all'&&isAdmin())L=S.dues.slice().sort((a,b)=>(b.at||0)-(a.at||0));else{mode='mine';L=m}
+ return top+`<div class="phead"><h2>الاستحقاقات</h2><button class="btn pri" data-act="duem">+ إضافة استحقاق</button></div>
+ <div class="tabs ${isAdmin()?'t3':''}">${tb('wait','بانتظار اعتمادي ('+w.length+')')}${tb('mine','استحقاقاتي ('+m.length+')')}${isAdmin()?tb('all','الكل ('+S.dues.length+')'):''}</div>
+ <div class="panel">${L.length?cut('du:'+mode,L).map(d=>dueRow(d,mode)).join('')+expB('du:'+mode,L.length):`<div class="empty" style="border:0">${mode==='wait'?'ما فيه استحقاقات تنتظر اعتمادك.':'ما فيه استحقاقات.'}</div>`}</div>`;
+}
+function dueModal(){
+ const accs=(S.payroll.hacc||[]).slice().sort((a,b)=>a.name.localeCompare(b.name,'ar'));
+ const ap=people().filter(u=>u.id!==me.id).sort((a,b)=>(b.owner-a.owner)||((a.role==='admin'?0:1)-(b.role==='admin'?0:1))||a.name.localeCompare(b.name,'ar'));
+ M={dnew:0,dt:'shop'};CBX.e_c='';
+ modal(`<h3>إضافة استحقاق</h3>
+ <label class="fld">الشخص أو المحل<select id="du_a"><option value="">— اختر —</option>${accs.map(a=>`<option value="${a.id}">${esc(a.name)} (${HDT[a.type]||''})</option>`).join('')}<option value="__new">+ إضافة شخص أو محل جديد</option></select></label>
+ <div id="du_nw" hidden><div class="seg" id="hdseg"><button data-act="hdtype" data-t="shop" class="p on">محل</button><button data-act="hdtype" data-t="person" class="p">شخص</button></div><label class="fld">الاسم الجديد<input id="du_an"></label></div>
+ <div class="g2"><label class="fld">المبلغ<input id="du_m" inputmode="decimal" placeholder="0"></label><label class="fld">التاريخ<input type="date" id="du_d" value="${today()}"></label></div>
+ <label class="fld">القسم<select id="du_s"><option value="">— اختر القسم —</option>${['personal','office','contracting','projects'].map(s=>`<option value="${s}">${SEC[s]}</option>`).join('')}</select></label>
+ <label class="fld" id="du_pw" hidden>المشروع<select id="du_p"><option value="">— اختر المشروع —</option>${dueProjs().map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('')}</select></label>
+ <label class="fld">التصنيف${cbxHTML('','')}</label>
+ <label class="fld">ملاحظة<textarea id="du_n" rows="2"></textarea></label>
+ <label class="fld">يعتمده<select id="du_r"><option value="">— اختر —</option>${ap.map(u=>`<option value="${u.id}">${esc(pLbl(u))}</option>`).join('')}</select></label>
+ <div class="mact"><button class="btn pri" data-act="duesave">حفظ</button><button class="btn" data-act="close">إلغاء</button></div>`);
+ CBX.e_c='';
+}
+function dueWModal(id){
+ const d=S.dues.find(x=>x.id===id);if(!d)return;const rem=r2((+d.amount||0)-dueOut(id)),locs=hdLocs();
+ const k0=d.sec==='projects'?'p:'+d.pid:d.sec,has=locs.some(l=>l.k===k0);
+ M={wdue:id,wk:has?k0:''};
+ modal(`<h3>سحب استحقاق — ${esc(dueAccName(d.acc))}</h3>
+ <p class="rd" style="margin-top:-6px">الاستحقاق <b class="num">${fmt(d.amount)}</b> · الباقي <b class="num cin">${fmt(rem)}</b><br>السحب من الاستحقاق ما ينخصم من رصيد الحساب مرة ثانية.</p>
+ <div class="g2"><label class="fld">المبلغ<input id="hw_a" inputmode="decimal" value="${rem}"></label><label class="fld">التاريخ<input type="date" id="e_d" value="${d.date||today()}"></label></div>
+ <label class="fld">المكان<select id="hw_k"><option value="">— اختر المكان —</option>${locs.map(l=>`<option value="${esc(l.k)}" ${l.k===M.wk?'selected':''}>${esc(l.n)}</option>`).join('')}</select></label>
+ <label class="fld">التصنيف${cbxHTML(M.wk,d.cat||'')}</label>
+ <label class="fld">ملاحظة<textarea id="e_n" rows="2">${esc(d.note||'')}</textarea></label>
+ <div class="mact"><button class="btn pri" data-act="duewsave">سحب</button><button class="btn" data-act="close">إلغاء</button></div>`);
+ CBX.e_c=M.wk;
+}
+const dueAct={
+ duetab:d=>{DV.tab=d.t;render()},
+ duego:()=>{DV.tab='';go('dues')},
+ duem:()=>dueModal(),
+ dueok:d=>{const x=S.dues.find(y=>y.id===d.id);if(!x||x.appr!==me.id)return;
+  ask(`اعتماد استحقاق ${fmt(x.amount)} لـ "${dueAccName(x.acc)}"؟ بينخصم من رصيده.`,'اعتماد',()=>{Object.assign(x,{status:'ok',decAt:Date.now(),decName:me.name});save();render();toast('تم الاعتماد')})},
+ duerej:d=>{const x=S.dues.find(y=>y.id===d.id);if(!x||x.appr!==me.id)return;
+  ask(`رفض استحقاق ${fmt(x.amount)} لـ "${dueAccName(x.acc)}"؟`,'رفض',()=>{Object.assign(x,{status:'rej',decAt:Date.now(),decName:me.name});save();render();toast('تم الرفض')},1)},
+ duesave:()=>{
+  let aid=$('#du_a').value;const nn=$('#du_an').value.trim(),amt=r2(toNum($('#du_m').value)),sec=$('#du_s').value,pid=sec==='projects'?$('#du_p').value:'',appr=$('#du_r').value;
+  if(!aid)return toast('اختر الشخص أو المحل');
+  if(aid==='__new'){if(!nn)return toast('اكتب اسم الشخص أو المحل');const ex=(S.payroll.hacc||[]).find(a=>catN(a.name)===catN(nn));if(ex)return toast('الاسم موجود، اختره من القائمة')}
+  if(!(amt>0))return toast('اكتب المبلغ');if(!$('#du_d').value)return toast('اختر التاريخ');
+  if(!sec)return toast('اختر القسم');if(sec==='projects'&&!pid)return toast('اختر المشروع');
+  const cat=String($('#e_c').value||'').replace(/\s+/g,' ').trim();if(!cat)return toast('اختر التصنيف');
+  if(!appr)return toast('اختر مين يعتمده');
+  const u=people().find(x=>x.id===appr),nm=aid==='__new'?nn:dueAccName(aid);
+  ask(`إضافة استحقاق ${fmt(amt)} لـ "${nm}"${aid==='__new'?' (جديد)':''} — ${sec==='projects'?'مشروع: '+(dueProjs().find(p=>p.id===pid)?.name||''):SEC[sec]} — ${cat}، يعتمده: ${u?u.name:''}؟`,'إضافة',()=>{
+   if(aid==='__new'){aid=uid();S.payroll.hacc.push({id:aid,name:nn,type:M.dt,note:'',by:me.name,byUid:me.id,at:Date.now()})}
+   S.dues.push({id:uid(),acc:aid,amount:amt,date:$('#du_d').value,sec,pid,cat,note:$('#du_n').value.trim(),by:me.id,byName:me.name,appr,apprName:u?u.name:'',status:'pending',at:Date.now()});
+   DV.tab='mine';save();closeM();if(view.name==='dues')render();else go('dues');toast('تم إرسال الاستحقاق للاعتماد')})},
+ duewm:d=>dueWModal(d.id),
+ duewsave:()=>{const d=S.dues.find(x=>x.id===M.wdue);if(!d)return;const rem=r2((+d.amount||0)-dueOut(d.id)),a=r2(toNum($('#hw_a').value)),k=$('#hw_k').value;
+  if(!(a>0))return toast('اكتب المبلغ');if(Math.round(a*100)>Math.round(rem*100))return toast('المبلغ أكبر من باقي الاستحقاق ('+fmt(rem)+')');
+  if(!k)return toast('اختر المكان');const L=getL(k);if(!L||locked(k))return toast('المكان غير متاح');
+  const c=canonCat($('#e_c').value,L),nm=dueAccName(d.acc);
+  const rec={type:'out',amount:a,date:$('#e_d').value,cat:c,note:$('#e_n').value.trim(),pay:'',due:d.id,holdAcc:d.acc,holdName:nm};
+  const dd=dupAll(rec);
+  withDup(dd,'يوجد قيد مشابه مسجّل مسبقاً',dd.map(dupCard),()=>ask(`سحب ${fmt(a)} من استحقاق "${nm}" ونزوله مصروف في ${locName(k)}${c?' — '+c:''}؟`,'سحب',()=>{
+   if(c&&!L.cats.includes(c))L.cats.push(c);L.items.push({id:uid(),...rec,by:me.name,at:Date.now()});
+   save();closeM();render();toast('تم السحب إلى '+locName(k))}));
+ }
+};
+document.addEventListener('change',e=>{
+ if(e.target.id==='du_a'){$('#du_nw').hidden=e.target.value!=='__new'}
+ if(e.target.id==='du_s'||e.target.id==='du_p'){const s=$('#du_s').value;$('#du_pw').hidden=s!=='projects';CBX.e_c=s==='projects'?'split':s;const i=$('#e_c');if(i&&e.target.id==='du_s'){i.value='';$('#e_c_l').hidden=true}}
+});
+
 /* ========== الأحداث ========== */
 const A={
  ...prAct,
  ...hdAct,
+ ...dueAct,
  ltab:d=>{ltab=d.t;lmsg=null;render()},
  go:d=>go(d.v,d.k),
  logout:()=>{if(CLOUD){auth.signOut();return}setSession(null);ltab='in';lmsg=null;view={name:'login'};render()},

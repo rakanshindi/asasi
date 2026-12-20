@@ -45,6 +45,20 @@ service cloud.firestore {
     match /payroll/{id} {
       allow read, write: if admin();
     }
+    // حسابات الأشخاص والمحلات: أي موظف يشوف الأسماء ويضيف جديد، والتعديل والحذف للمدير
+    match /hacc/{id} {
+      allow read, create: if active();
+      allow update, delete: if admin();
+    }
+    // الاستحقاقات: الموظف يضيف باسمه، واللي عليه الاعتماد يعتمد أو يرفض بس
+    match /dues/{id} {
+      allow read: if admin() || (active() && (resource.data.by == request.auth.uid || resource.data.appr == request.auth.uid));
+      allow create: if admin() || (active() && request.resource.data.by == request.auth.uid && request.resource.data.status == 'pending');
+      allow update: if admin() || (active() && resource.data.appr == request.auth.uid && resource.data.status == 'pending'
+                      && request.resource.data.status in ['ok', 'rej']
+                      && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'decAt', 'decName']));
+      allow delete: if admin();
+    }
     // النسخ الاحتياطية اليومية: للمدير فقط، وبدون حذف
     match /backups/{id} {
       allow read, create, update: if admin();
