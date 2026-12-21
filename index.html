@@ -630,7 +630,7 @@ function entryModal(k,type,id){
   <div class="qrs" id="du_qs" hidden></div>
   ${x&&x.img?`<p class="rd" style="margin:-4px 0 8px;font-size:13px">فيه صورة محفوظة <button type="button" class="lnk" data-act="entimg" data-id="${x.id}">عرض</button> — ارفع صورة جديدة لو تبي تغيّرها</p>`:''}
   <img id="du_pv" hidden alt="" style="max-width:100%;max-height:180px;border-radius:10px;border:1px solid var(--line);margin:0 0 10px">
-  <div class="g2" id="e_sup"><label class="fld">الرقم الضريبي للمورد<input id="du_vn" inputmode="numeric" maxlength="15" placeholder="15 رقم" value="${esc(x&&x.vatNo||'')}"></label><label class="fld">اسم المورد<input id="du_sl" placeholder="اسم المؤسسة / الشركة" value="${esc(x&&x.seller||'')}"></label></div>
+  <div id="e_sup">${supHTML(x)}</div>
  </div>`}
  <label class="fld">التصنيف${cbxHTML(k,x?x.cat:'')}</label>
  <label class="fld" id="e_pw" ${M.type==='out'?'':'hidden'}>حساب الدفع<select id="e_p">${payOpts(k,x?x.pay||'':'','بدون حساب')}</select></label>
@@ -1327,12 +1327,12 @@ function akBldWS(b){
 }
 /* ===== حسابات الأشخاص والمحلات والاستحقاقات في التصدير الشامل ===== */
 function hdSumWS(){
- const sh=Sheet(6),L=HD().hacc.slice().sort((a,b)=>a.name.localeCompare(b.name,'ar')),T={a:0,o:0,r:0};
- sh.title(`${CO} — حسابات الأشخاص والمحلات`).info(`تاريخ التصدير: ${stamp()}`).blank().head(['الحساب','النوع','المسجل','المسحوب','الرصيد','ملاحظة']);
- L.forEach((a,ix)=>{const z=ix%2?'F5F5F0':null,x=hdAccT(a.id);T.a+=x.a;T.o+=x.o;T.r+=x.r;sh.row([withFill(tx(a.name),z),withFill(ct(HDT[a.type]||''),z),nN(x.a,0,z),nOut(x.o,z),nN(x.r,1,z),withFill(tx(a.note),z)])});
+ const sh=Sheet(7),L=HD().hacc.slice().sort((a,b)=>a.name.localeCompare(b.name,'ar')),T={a:0,o:0,r:0};
+ sh.title(`${CO} — حسابات الأشخاص والمحلات`).info(`تاريخ التصدير: ${stamp()}`).blank().head(['الحساب','النوع','الرقم الضريبي','المسجل','المسحوب','الرصيد','ملاحظة']);
+ L.forEach((a,ix)=>{const z=ix%2?'F5F5F0':null,x=hdAccT(a.id);T.a+=x.a;T.o+=x.o;T.r+=x.r;sh.row([withFill(tx(a.name),z),withFill(ct(HDT[a.type]||''),z),withFill(ct(a.vatNo||''),z),nN(x.a,0,z),nOut(x.o,z),nN(x.r,1,z),withFill(tx(a.note),z)])});
  if(!L.length)sh.row([tx('ما فيه حسابات')]);
- sh.row([withFill(tx('المجموع'),TOT),withFill(ct(''),TOT),nN(r2(T.a),1,TOT),{v:r2(T.o),s:numS('B23A2A',1,TOT)},nN(r2(T.r),1,TOT),withFill(ct(''),TOT)]);
- return sh.build([30,10,16,16,16,30]);
+ sh.row([withFill(tx('المجموع'),TOT),withFill(ct(''),TOT),withFill(ct(''),TOT),nN(r2(T.a),1,TOT),{v:r2(T.o),s:numS('B23A2A',1,TOT)},nN(r2(T.r),1,TOT),withFill(ct(''),TOT)]);
+ return sh.build([30,10,20,16,16,16,30]);
 }
 function hdMovesWS(){
  const sh=Sheet(7),rows=[];
@@ -1723,12 +1723,13 @@ function holdsHTML(){
   return top+`<div class="phead"><h2>حسابات الأشخاص والمحلات</h2><button class="btn pri" data-act="hdaccm">+ إضافة شخص أو محل</button></div>
   <div class="sum">${box('المسجل',t.a)}${box('المسحوب',t.o,'o')}${box('الرصيد',t.r,'i')}</div>
   <div class="panel"><h3><span>الحسابات</span><span class="rd">${L.length}</span></h3>${L.length?L.map(a=>{const s=hdAccT(a.id);
-   return `<div class="prr"><div class="prn"><button class="rc lnk" data-act="go" data-v="holds" data-k="${a.id}">${esc(a.name)}</button> <span class="tag">${HDT[a.type]||''}</span>${a.note?`<br><span class="rn">${esc(a.note)}</span>`:''}</div>
+   return `<div class="prr"><div class="prn"><button class="rc lnk" data-act="go" data-v="holds" data-k="${a.id}">${esc(a.name)}</button> <span class="tag">${HDT[a.type]||''}</span>${a.vatNo?`<br><span class="rn">الرقم الضريبي: <span class="num">${esc(a.vatNo)}</span></span>`:''}${a.note?`<br><span class="rn">${esc(a.note)}</span>`:''}</div>
    <div class="prv"><div>المسجل<b class="num">${fmt(s.a)}</b></div><div>المسحوب<b class="num cout">${fmt(s.o)}</b></div><div>الرصيد<b class="num ${s.r<0?'cout':s.r?'cin':''}">${fmt(s.r)}</b></div></div>
    <div class="pra"><button class="btn sm pri" data-act="go" data-v="holds" data-k="${a.id}">فتح</button></div></div>`}).join(''):'<div class="empty" style="border:0">ما فيه حسابات. أضف شخص أو محل.</div>'}</div>`;
  }
  const R=hdRecs(acc.id),t=hdAccT(acc.id),DU=S.dues.filter(d=>d.acc===acc.id&&d.status!=='rej').sort((a,b)=>(b.at||0)-(a.at||0));
  return top+`<div class="phead"><h2>${esc(acc.name)} <span class="tag">${HDT[acc.type]||''}</span></h2><button class="btn pri" data-act="hdrecm">+ إضافة مبلغ</button><button class="icon-b" data-act="hdaccm" data-id="${acc.id}" aria-label="تعديل">${ICON.edit}</button><button class="icon-b" data-act="hdaccdel" data-id="${acc.id}" aria-label="حذف">${ICON.del}</button></div>
+ ${acc.vatNo?`<p class="rd" style="margin-top:-6px">الرقم الضريبي: <b class="num">${esc(acc.vatNo)}</b></p>`:''}
  ${acc.note?`<p class="rd" style="margin-top:-6px">${esc(acc.note)}</p>`:''}
  <div class="sum">${box('إجمالي المسجل',t.a)}${box('المخصوم',t.o,'o')}${box('الرصيد',t.r,t.r<0?'o':'i')}</div>
  <div class="panel"><h3><span>المبالغ</span><span class="rd">${R.length}</span></h3>${R.length?R.map(r=>{const w=hdWd(r.id),o=hdOut(r.id),rem=r2((+r.amount||0)-o);
@@ -1743,6 +1744,7 @@ function hdAccModal(id){
  modal(`<h3>${a?'تعديل الحساب':'إضافة شخص أو محل'}</h3>
  <div class="seg" id="hdseg"><button data-act="hdtype" data-t="shop" class="p ${M.ht==='shop'?'on':''}">محل</button><button data-act="hdtype" data-t="person" class="p ${M.ht==='person'?'on':''}">شخص</button></div>
  <label class="fld">الاسم<input id="ha_n" value="${esc(a?a.name:'')}"></label>
+ <label class="fld">الرقم الضريبي (اختياري)<input id="ha_v" inputmode="numeric" maxlength="15" placeholder="15 رقم" value="${esc(a&&a.vatNo||'')}"></label>
  <label class="fld">ملاحظة<textarea id="ha_no" rows="2">${esc(a?a.note||'':'')}</textarea></label>
  <div class="mact"><button class="btn pri" data-act="hdaccsave">حفظ</button><button class="btn" data-act="close">إلغاء</button></div>`);
 }
@@ -1775,8 +1777,8 @@ function asGo(rec,c2,nm){const o=asRead(c2);if(o.err)return toast(o.err);const s
 const hdAct={
  hdaccm:d=>{if(S.prOk)hdAccModal(d.id)},
  hdtype:d=>{M.ht=M.dt=d.t;document.querySelectorAll('#hdseg button').forEach(b=>b.classList.toggle('on',b.dataset.t===d.t))},
- hdaccsave:()=>{const id=M.hid,n=$('#ha_n').value.trim(),rec={name:n,type:M.ht,note:$('#ha_no').value.trim()};
-  if(!n)return toast('اكتب الاسم');
+ hdaccsave:()=>{const id=M.hid,n=$('#ha_n').value.trim(),vn=latD($('#ha_v').value).replace(/\D/g,''),rec={name:n,type:M.ht,vatNo:vn,note:$('#ha_no').value.trim()};
+  if(!n)return toast('اكتب الاسم');if($('#ha_v').value.trim()&&vn.length!==15)return toast('الرقم الضريبي لازم يكون 15 رقم، أو اتركه فاضي');if(vn===OWN_VAT)return toast('هذا الرقم الضريبي حق شركة غسان');
   if(HD().hacc.some(a=>a.id!==id&&catN(a.name)===catN(n)))return toast('فيه حساب بنفس الاسم');
   const go2=fn=>id?linkAsk(`حفظ تعديل ${HDT[rec.type]} "${n}"؟`,[...hdRecs(id).map(recLine),...S.dues.filter(x=>x.acc===id).map(dueLine),...hdEnt(x=>x.holdAcc===id||x.pay===HP+id).map(entLine)],'الاسم بيتعدّل في كل المربوط.','حفظ التعديل',fn):conf(false,`إضافة ${HDT[rec.type]} "${n}"؟`,'إضافة',fn);
   go2(()=>{
@@ -1872,7 +1874,7 @@ function dueModal(id,adm){
   <div class="qrs" id="du_qs" hidden></div>
   ${x&&x.img?`<p class="rd" style="margin:-4px 0 8px;font-size:13px">فيه صورة محفوظة <button type="button" class="lnk" data-act="dueimg" data-id="${x.id}">عرض</button> — ارفع صورة جديدة لو تبي تغيّرها</p>`:''}
   <img id="du_pv" hidden alt="" style="max-width:100%;max-height:180px;border-radius:10px;border:1px solid var(--line);margin:0 0 10px">
-  <div class="g2"><label class="fld">الرقم الضريبي للمورد<input id="du_vn" inputmode="numeric" maxlength="15" placeholder="15 رقم" value="${esc(x&&x.vatNo||'')}"></label><label class="fld">اسم المورد<input id="du_sl" placeholder="اسم المؤسسة / الشركة" value="${esc(x&&x.seller||'')}"></label></div>
+  ${supHTML(x)}
  </div>
  <label class="fld">القسم<select id="du_s"><option value="">— اختر القسم —</option>${['personal','office','contracting','projects','assets'].map(s=>`<option value="${s}" ${x&&x.sec===s?'selected':''}>${SEC[s]}</option>`).join('')}${dueBlds().length||(x&&x.sec==='akar')?`<option value="akar" ${x&&x.sec==='akar'?'selected':''}>عقارات</option>`:''}</select></label>
  <label class="fld" id="du_bw" ${x&&x.sec==='akar'?'':'hidden'}>العمارة<select id="du_b"><option value="">— اختر العمارة —</option>${dueBlds().map(b=>`<option value="${esc(b.id)}" ${x&&x.bid===b.id?'selected':''}>${esc(b.name)}</option>`).join('')}</select></label>
@@ -2081,9 +2083,27 @@ function duVatUI(){
  document.querySelectorAll('#du_vs button').forEach(x=>x.classList.toggle('on',x.dataset.v===v));
  b.hidden=v!=='y';i.innerHTML=v==='y'&&a>0?`المبلغ بدون ضريبة <b class="num">${fmt(r2(a-vatOf(a)))}</b> · الضريبة 15% <b class="num cout">${fmt(vatOf(a))}</b>`:'';
 }
+/* المورد: يختار من حسابات الأشخاص والمحلات وينكتب رقمه الضريبي، أو يكتب اسم جديد. ولو انقرأ باركود الفاتورة فرقمها هو المعتمد */
+const supHTML=x=>`<div class="fld">اسم المورد<div class="cbx"><input id="du_sl" placeholder="اختر أو اكتب الاسم" autocomplete="off" aria-label="اسم المورد" value="${esc(x&&x.seller||'')}"><div class="cbl" id="du_sll" hidden></div></div></div>
+ <label class="fld">الرقم الضريبي للمورد<input id="du_vn" inputmode="numeric" maxlength="15" placeholder="15 رقم" value="${esc(x&&x.vatNo||'')}"></label><p class="cout" id="du_sw" style="margin:-4px 0 10px;font-size:13px;font-weight:700" hidden></p>`;
+const supL=()=>(S.payroll.hacc||[]).slice().sort((a,b)=>a.name.localeCompare(b.name,'ar'));
+const supBy=n=>{const q=catN(n||'');return q?supL().find(a=>catN(a.name)===q):null};
+function supWarn(a){const w=$('#du_sw');if(!w)return;const bad=a&&a.vatNo&&M.qrv&&a.vatNo!==M.qrv;w.hidden=!bad;w.textContent=bad?`تنبيه: الرقم المسجل عند «${a.name}» هو ${a.vatNo}، ورقم الفاتورة ${M.qrv}. المعتمد رقم الفاتورة.`:''}
+function supSet(a){$('#du_sl').value=a.name;$('#du_vn').value=M.qrv||a.vatNo||'';supWarn(a)}
+function supShow(all){const i=$('#du_sl'),l=$('#du_sll');if(!i||!l)return;const q=all?'':catN(i.value.trim()),L=supL().filter(a=>!q||catN(a.name).includes(q)||(a.vatNo||'').includes(latD(i.value.trim())));
+ l.innerHTML=L.map(a=>`<div class="cbi" data-sup="${esc(a.id)}">${esc(a.name)} <span class="rd">${a.vatNo?'<span class="num">'+esc(a.vatNo)+'</span>':'بدون رقم ضريبي'}</span></div>`).join('')||`<div class="rd" style="padding:8px">${i.value.trim()?'الاسم مو مسجل، بينحفظ زي ما كتبته':'ما فيه أسماء مسجلة'}</div>`;l.hidden=false}
+/* الشخص أو المحل المختار في الاستحقاق يصير هو المورد لو له رقم ضريبي، وما نغيّر شي كتبه المستخدم أو جا من الفاتورة */
+function supAuto(id){const i=$('#du_sl'),n=$('#du_vn');if(!i||M.qrv)return;const a=(S.payroll.hacc||[]).find(z=>z.id===id),mine=M.sAuto&&i.value===M.sAuto.name&&n.value===M.sAuto.vatNo;
+ if((i.value.trim()||n.value.trim())&&!mine)return;if(a&&a.vatNo){supSet(a);M.sAuto={name:a.name,vatNo:a.vatNo}}else if(mine){i.value='';n.value='';M.sAuto=null}}
+['focusin','click'].forEach(t=>document.addEventListener(t,e=>{if(e.target.id==='du_sl')supShow(1)}));
+document.addEventListener('focusout',e=>{if(e.target.id==='du_sl')setTimeout(()=>{const l=$('#du_sll');if(l&&document.activeElement?.id!=='du_sl')l.hidden=true},180)});
+document.addEventListener('input',e=>{if(e.target.id==='du_sl'){supShow();supWarn(null)}});
+document.addEventListener('change',e=>{if(e.target.id==='du_a')supAuto(e.target.value);else if(e.target.id==='du_sl'){const a=supBy(e.target.value);if(a){if(!$('#du_vn').value.trim())supSet(a);else supWarn(a)}}});
+/* capture: عشان قائمة التصنيف ما تاخذ الاختيار */
+document.addEventListener('mousedown',e=>{const it=e.target.closest?.('[data-sup]');if(!it)return;e.preventDefault();e.stopImmediatePropagation();const a=(S.payroll.hacc||[]).find(z=>z.id===it.dataset.sup);if(a)supSet(a);$('#du_sll').hidden=true},true);
 const qrSt=(k,h)=>{const e=$('#du_qs');if(!e)return;e.className='qrs '+(k||'');e.innerHTML=h||'';e.hidden=!k};
 async function duFile(file){
- if(!file)return;const tok=M.ftok=uid();let src=file,qP;
+ if(!file)return;const tok=M.ftok=uid();M.qrv=null;supWarn(null);let src=file,qP;
  try{
   if(isPdfF(file)){qrSt('wait','⏳ جاري فتح ملف PDF...');let r;try{r=await pdfToImg(file)}catch(e){qrSt('');return toast(e&&e.name==='PasswordException'?'ملف PDF محمي بكلمة مرور':'تعذر فتح ملف PDF، تأكد من النت')}src=r.blob;qP=Promise.resolve(r.qr)}
   else{qrSt('wait','⏳ جاري قراءة الباركود...');qP=qrFromFile(file)}
@@ -2091,7 +2111,7 @@ async function duFile(file){
   if(url.length>900000)return qrSt('no','الصورة كبيرة، صوّرها مرة ثانية');
   M.img=url;const pv=$('#du_pv');if(pv){pv.src=url;pv.hidden=false}
   const qr=await qP;if(M.ftok!==tok)return;
-  if(qr&&$('#e_sup')&&$('#e_sup').hidden)qrSt('ok','✅ تم إرفاق الفاتورة');else if(qr){$('#du_vn').value=qr.vatNo||'';$('#du_sl').value=qr.seller||'';qrSt('ok','✅ تم قراءة الباركود'+(qr.seller?' — '+esc(qr.seller):'')+'<br><small>راجع البيانات</small>')}
+  if(qr&&$('#e_sup')&&$('#e_sup').hidden)qrSt('ok','✅ تم إرفاق الفاتورة');else if(qr){M.qrv=qr.vatNo||null;const pa=supBy($('#du_sl').value),keep=pa&&(!pa.vatNo||pa.vatNo===qr.vatNo);$('#du_vn').value=qr.vatNo||'';if(!keep)$('#du_sl').value=qr.seller||'';supWarn(pa);qrSt('ok','✅ تم قراءة الباركود'+(qr.seller?' — '+esc(qr.seller):'')+'<br><small>راجع البيانات</small>')}
   else qrSt('no',$('#e_sup')&&$('#e_sup').hidden?'📷 تم إرفاق الصورة':'📷 تم إرفاق الصورة (ما انقرأ الباركود) — اكتب الرقم الضريبي واسم المورد');
  }catch(e){console.error(e);qrSt('no','تعذر قراءة الملف، جرب مرة ثانية')}
 }
