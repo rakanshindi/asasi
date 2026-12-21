@@ -847,7 +847,7 @@ async function smartListen(){
   // المدير يقرأ كل الحركات (عشان لو حركة انتقلت من عمارة لقسم ثاني تنشال من هنا)، والموظف بس حركات العقارات
   const all=mgr;
   L(all?collection(db,'entries'):query(collection(db,'entries'),where('sec','==','akar')),all?'EA':'E',C.E,(d,id)=>{if(d.sec!=='akar')return null;const {u,del,...x}=d;return {id,...x}},showE);
-  L(collection(db,'hacc'),'H',C.H,d=>d.name||'',showH);
+  L(collection(db,'hacc'),'H',C.H,d=>d.vf?null:(d.name||''),showH);
 }
 
 /* الحفظ مثل أساسي: التعديل ما يثبت إلا بعد ما تأكد السحابة. نقرأ آخر نسخة من السحابة وندمج معها تعديلنا (عشان ما نمسح شغل جهاز ثاني) ثم نحفظ.

@@ -1528,7 +1528,9 @@ function rebuild(){
  S.payAcc=[...(cats.payacc||[])];
  linkPC([...(cats.projects||[]),...Object.keys(S.projGrp)]);
  S.assets={grp:{...(G.assets||{})},cats:[...(cats.assets||[])],items:Object.values(RAW.A).sort(by).map(x=>clean(x)),sales:Object.values(RAW.SL).sort(by).map(x=>({...x}))};
- const PY=Object.values(RAW.PY).sort(by),pk=k=>PY.filter(x=>x.k===k).map(({k:_,...x})=>clean(x));const HL=Object.values(RAW.H).sort(by).map(x=>clean(x));
+ const PY=Object.values(RAW.PY).sort(by),pk=k=>PY.filter(x=>x.k===k).map(({k:_,...x})=>clean(x));const HA=Object.values(RAW.H).sort(by).map(x=>clean(x)),HL=HA.filter(x=>!x.vf);S.haccV=HA.filter(x=>x.vf);
+ /* رقم ضريبي أضافه موظف لحساب ما له رقم: ينحفظ في مستند لحاله (vf) ويندمج هنا، والرقم المسجل في الحساب له الأولوية */
+ HL.forEach(a=>{if(a.vatNo)return;const v=S.haccV.find(x=>x.vf===a.id&&x.vatNo);if(v){a.vatNo=v.vatNo;a.vfv=1}});
  S.payroll={emps:pk('emp'),advs:pk('adv'),slips:pk('slip'),reps:pk('rep'),hacc:HL,hrec:pk('hrec')};
  S.akL={};E.filter(x=>x.sec==='akar'&&x.bid).forEach(x=>{const {sec,pid,bid,...r}=x;(S.akL[bid]||(S.akL[bid]={cats:[],grp:{},items:[]})).items.push(r)});
  S.ak=null;if(RAW.AK){try{S.ak=akNorm(JSON.parse(RAW.AK))}catch(e){console.error('AK',e)}}S.akOk=!!RAW.META.ak;
@@ -1551,7 +1553,7 @@ function toDocs(){
  Object.entries(S.akL||{}).forEach(([bid,L])=>L.items.forEach(x=>put('entries/'+x.id,{...x,sec:'akar',bid})));
  S.assets.items.forEach(x=>put('assets/'+x.id,x));S.assets.sales.forEach(x=>put('sales/'+x.id,x));
  [['emp','emps'],['adv','advs'],['slip','slips'],['rep','reps'],['hrec','hrec']].forEach(([k,l])=>S.payroll[l].forEach(x=>put('payroll/'+x.id,{...x,k})));
- S.payroll.hacc.forEach(x=>put('hacc/'+x.id,x));(S.dues||[]).forEach(x=>put('dues/'+x.id,x));
+ S.payroll.hacc.forEach(x=>{const {vfv,...y}=x;if(vfv)delete y.vatNo;put('hacc/'+x.id,y)});(S.haccV||[]).forEach(x=>put('hacc/'+x.id,x));(S.dues||[]).forEach(x=>put('dues/'+x.id,x));
  if(isAdmin())put('meta/people',peopleDoc());
  if(S.catsOk)put('meta/cats',{personal:S.ledgers.personal.cats,office:S.ledgers.office.cats,contracting:S.ledgers.contracting.cats,assets:S.assets.cats,payacc:S.payAcc,projects:S.projCats||[],grp:{personal:S.ledgers.personal.grp||{},office:S.ledgers.office.grp||{},contracting:S.ledgers.contracting.grp||{},assets:S.assets.grp||{},projects:S.projGrp||{}}});
  return m;
@@ -1776,18 +1778,18 @@ function asGo(rec,c2,nm){const o=asRead(c2);if(o.err)return toast(o.err);const s
   asPut({id:uid(),...rec,by:me.name,at:Date.now()},o);save();closeM();render();toast('تم السحب إلى أصول الشركة')}))}
 const hdAct={
  hdaccm:d=>{if(S.prOk)hdAccModal(d.id)},
- hdtype:d=>{M.ht=M.dt=d.t;document.querySelectorAll('#hdseg button').forEach(b=>b.classList.toggle('on',b.dataset.t===d.t))},
+ hdtype:d=>{M.ht=M.dt=d.t;if($('#du_a'))supAuto();document.querySelectorAll('#hdseg button').forEach(b=>b.classList.toggle('on',b.dataset.t===d.t))},
  hdaccsave:()=>{const id=M.hid,n=$('#ha_n').value.trim(),vn=latD($('#ha_v').value).replace(/\D/g,''),rec={name:n,type:M.ht,vatNo:vn,note:$('#ha_no').value.trim()};
   if(!n)return toast('اكتب الاسم');if($('#ha_v').value.trim()&&vn.length!==15)return toast('الرقم الضريبي لازم يكون 15 رقم، أو اتركه فاضي');if(vn===OWN_VAT)return toast('هذا الرقم الضريبي حق شركة غسان');
   if(HD().hacc.some(a=>a.id!==id&&catN(a.name)===catN(n)))return toast('فيه حساب بنفس الاسم');
   const go2=fn=>id?linkAsk(`حفظ تعديل ${HDT[rec.type]} "${n}"؟`,[...hdRecs(id).map(recLine),...S.dues.filter(x=>x.acc===id).map(dueLine),...hdEnt(x=>x.holdAcc===id||x.pay===HP+id).map(entLine)],'الاسم بيتعدّل في كل المربوط.','حفظ التعديل',fn):conf(false,`إضافة ${HDT[rec.type]} "${n}"؟`,'إضافة',fn);
   go2(()=>{
-   let a;if(id){a=hdAcc(id);Object.assign(a,rec,{editedBy:me.name});
+   let a;if(id){a=hdAcc(id);Object.assign(a,rec,{editedBy:me.name});delete a.vfv;S.haccV=(S.haccV||[]).filter(x=>x.vf!==id);
     S.projects.forEach(p=>p.items.forEach(x=>{if(x.holdAcc===id)x.holdName=n}));LEDK.forEach(k=>S.ledgers[k].items.forEach(x=>{if(x.holdAcc===id)x.holdName=n}));S.assets.items.forEach(z=>(z.wd||[]).forEach(x=>{if(x.holdAcc===id)x.holdName=n}))}
    else{a={id:uid(),...rec,by:me.name,at:Date.now()};HD().hacc.push(a)}
    save();closeM();if(!id)go('holds',a.id);else render();toast('تم الحفظ')})},
  hdaccdel:d=>{const a=hdAcc(d.id);if(!a)return;const R=hdRecs(a.id),D=S.dues.filter(x=>x.acc===a.id),E=hdEnt(x=>x.holdAcc===a.id||x.pay===HP+a.id||D.some(y=>y.id===x.due)||R.some(y=>y.id===x.hold));
-  linkAsk(`حذف الحساب "${a.name}" وكل اللي فيه؟`,[...R.map(recLine),...D.map(dueLine),...E.map(entLine)],R.length+D.length+E.length?'بينحذف الحساب مع كل المبالغ والاستحقاقات، والمصروفات المربوطة فيه من الأقسام.'+asSold(E):'','حذف',()=>{dropEnts(E);HD().hrec=HD().hrec.filter(x=>x.acc!==a.id);D.forEach(x=>{if(x.img)dimg.del(x.id)});S.dues=S.dues.filter(x=>x.acc!==a.id);HD().hacc=HD().hacc.filter(x=>x.id!==a.id);save();go('holds');toast('تم الحذف')})},
+  linkAsk(`حذف الحساب "${a.name}" وكل اللي فيه؟`,[...R.map(recLine),...D.map(dueLine),...E.map(entLine)],R.length+D.length+E.length?'بينحذف الحساب مع كل المبالغ والاستحقاقات، والمصروفات المربوطة فيه من الأقسام.'+asSold(E):'','حذف',()=>{dropEnts(E);HD().hrec=HD().hrec.filter(x=>x.acc!==a.id);D.forEach(x=>{if(x.img)dimg.del(x.id)});S.dues=S.dues.filter(x=>x.acc!==a.id);HD().hacc=HD().hacc.filter(x=>x.id!==a.id);S.haccV=(S.haccV||[]).filter(x=>x.vf!==a.id);save();go('holds');toast('تم الحذف')})},
  hdrecm:d=>hdRecModal(d.id),
  hdrecsave:()=>{const id=M.rid,a=r2(toNum($('#hr_a').value));if(!(a>0))return toast('اكتب المبلغ');
   if(id){const o=r2(hdEnt(x=>x.hold===id).reduce((t,x)=>t+(+x.amount||0),0));if(a<o)return toast('المبلغ ما يصير أقل من المسحوب منه مباشرة ('+fmt(o)+')')}
@@ -1925,25 +1927,26 @@ const dueAct={
   if(vat==='y'){if(!M.img&&!(od&&od.img))return toast('ارفع صورة الفاتورة');sel=readSel();if(sel.err)return toast(sel.err)}
   const VF={vat,vatAmt:vat==='y'?vatOf(amt):0,vatNo:sel.vatNo,seller:sel.seller,img:vat==='y'?(M.img?Date.now():(od&&od.img)||0):0};
   const vtx=vat==='y'?' — شامل ضريبة '+fmt(VF.vatAmt)+' — المورد: '+sel.seller:' — بدون ضريبة';
+  const svT=vat==='y'?supTgt(sel):null,svN=svT&&svT.id==='__new'?{vatNo:sel.vatNo}:{};
   const newImg=M.img,putImg=async id=>{if(vat==='y'&&newImg)await dimg.put(id,newImg);else if(vat!=='y'&&od&&od.img)dimg.del(id)};
   const imgErr=e=>{console.error(e);toast('تعذر حفظ صورة الفاتورة: '+(e.code==='permission-denied'?'ما عندك صلاحية':'تحقق من الاتصال'))};
   const u=people().find(x=>x.id===appr),nm=aid==='__new'?nn:dueAccName(aid);
   if(M.adm){const old=S.dues.find(y=>y.id===M.did);if(!old)return;const L=hdEnt(y=>y.due===old.id),o=r2(L.reduce((t,y)=>t+(+y.amount||0),0));
    if(amt<o)return toast('المبلغ ما يصير أقل من المسحوب منه ('+fmt(o)+')');
-   return linkAsk(`حفظ تعديل الاستحقاق: ${nm} · ${fmt(amt)}${vtx} · ${dueLoc({sec,pid,bid,an,ac})}${cat?' · '+cat:''}؟`,[dueLine(old)+'  (قبل)',...L.map(entLine)],aid!==old.acc&&L.length?'السحوبات بتنتقل معه للحساب الجديد.':'','حفظ التعديل',async()=>{
+   return linkAsk(`حفظ تعديل الاستحقاق: ${nm} · ${fmt(amt)}${vtx} · ${dueLoc({sec,pid,bid,an,ac})}${cat?' · '+cat:''}${supMsg(svT)}؟`,[dueLine(old)+'  (قبل)',...L.map(entLine)],aid!==old.acc&&L.length?'السحوبات بتنتقل معه للحساب الجديد.':'','حفظ التعديل',async()=>{
     try{await putImg(old.id)}catch(e){return imgErr(e)}
-    if(aid==='__new'){aid=uid();S.payroll.hacc.push({id:aid,name:nn,type:M.dt,note:'',by:me.name,byUid:me.id,at:Date.now()})}
+    if(aid==='__new'){aid=uid();S.payroll.hacc.push({id:aid,name:nn,type:M.dt,note:'',...svN,by:me.name,byUid:me.id,at:Date.now()})}
     if(aid!==old.acc)moveEnts(L,aid);
     Object.assign(old,{acc:aid,amount:amt,date:$('#du_d').value,sec,pid,bid,an,ac,cat,note:$('#du_n').value.trim(),appr,apprName:u?u.name:'',...VF,editedBy:me.name,editedAt:Date.now()});
-    dueVatSync(old);save();closeM();render();toast('تم التعديل')})}
-  ask(`إضافة استحقاق ${fmt(amt)} لـ "${nm}"${aid==='__new'?' (جديد)':''}${vtx} — ${dueLoc({sec,pid,bid,an,ac})}${cat?' — '+cat:''}، يعتمده: ${u?u.name:''}؟`,'إضافة',async()=>{
+    supSave(svT,sel.vatNo);dueVatSync(old);save();closeM();render();toast('تم التعديل')})}
+  ask(`إضافة استحقاق ${fmt(amt)} لـ "${nm}"${aid==='__new'?' (جديد)':''}${vtx} — ${dueLoc({sec,pid,bid,an,ac})}${cat?' — '+cat:''}، يعتمده: ${u?u.name:''}${supMsg(svT)}؟`,'إضافة',async()=>{
    const nid=od?od.id:uid();try{await putImg(nid)}catch(e){return imgErr(e)}
-   if(aid==='__new'){aid=uid();S.payroll.hacc.push({id:aid,name:nn,type:M.dt,note:'',by:me.name,byUid:me.id,at:Date.now()})}
+   if(aid==='__new'){aid=uid();S.payroll.hacc.push({id:aid,name:nn,type:M.dt,note:'',...svN,by:me.name,byUid:me.id,at:Date.now()})}
    const rec={acc:aid,amount:amt,date:$('#du_d').value,sec,pid,bid,an,ac,cat,note:$('#du_n').value.trim(),by:me.id,byName:me.name,appr,apprName:u?u.name:'',status:'pending',...VF};
    const old=od;
    if(old){Object.assign(old,rec,{decAt:null,decName:null,rejNote:null,resub:(old.resub||0)+1,lastRej:old.rejNote||'',editedAt:Date.now()})}
    else S.dues.push({id:nid,...rec,at:Date.now()});
-   DV.tab='mine';save();closeM();if(view.name==='dues')render();else go('dues');toast(M.did?'تم إعادة رفع الاستحقاق':'تم إرسال الاستحقاق للاعتماد')})},
+   supSave(svT,sel.vatNo);DV.tab='mine';save();closeM();if(view.name==='dues')render();else go('dues');toast(M.did?'تم إعادة رفع الاستحقاق':'تم إرسال الاستحقاق للاعتماد')})},
  duewm:d=>dueWModal(d.id),
  duewsave:()=>{const d=S.dues.find(x=>x.id===M.wdue);if(!d)return;const rem=r2((+d.amount||0)-dueOut(d.id)),a=r2(toNum($('#hw_a').value)),k=$('#hw_k').value;
   if(!(a>0))return toast('اكتب المبلغ');if(Math.round(a*100)>Math.round(rem*100))return toast('المبلغ أكبر من رصيد الاستحقاق ('+fmt(rem)+')');
@@ -2085,22 +2088,32 @@ function duVatUI(){
 }
 /* المورد: يختار من حسابات الأشخاص والمحلات وينكتب رقمه الضريبي، أو يكتب اسم جديد. ولو انقرأ باركود الفاتورة فرقمها هو المعتمد */
 const supHTML=x=>`<div class="fld">اسم المورد<div class="cbx"><input id="du_sl" placeholder="اختر أو اكتب الاسم" autocomplete="off" aria-label="اسم المورد" value="${esc(x&&x.seller||'')}"><div class="cbl" id="du_sll" hidden></div></div></div>
- <label class="fld">الرقم الضريبي للمورد<input id="du_vn" inputmode="numeric" maxlength="15" placeholder="15 رقم" value="${esc(x&&x.vatNo||'')}"></label><p class="cout" id="du_sw" style="margin:-4px 0 10px;font-size:13px;font-weight:700" hidden></p>`;
+ <label class="fld">الرقم الضريبي للمورد<input id="du_vn" inputmode="numeric" maxlength="15" placeholder="15 رقم" value="${esc(x&&x.vatNo||'')}"></label><p class="cout" id="du_sw" style="margin:-4px 0 10px;font-size:13px;font-weight:700" hidden></p>
+ <label id="du_svw" hidden style="display:none;gap:8px;align-items:center;margin:0 0 12px;font-size:14px;font-weight:700"><input type="checkbox" id="du_sv" style="width:20px;height:20px;flex:none"><span>احفظ الرقم الضريبي في حساب «<span id="du_svn"></span>»</span></label>`;
 const supL=()=>(S.payroll.hacc||[]).slice().sort((a,b)=>a.name.localeCompare(b.name,'ar'));
 const supBy=n=>{const q=catN(n||'');return q?supL().find(a=>catN(a.name)===q):null};
 function supWarn(a){const w=$('#du_sw');if(!w)return;const bad=a&&a.vatNo&&M.qrv&&a.vatNo!==M.qrv;w.hidden=!bad;w.textContent=bad?`تنبيه: الرقم المسجل عند «${a.name}» هو ${a.vatNo}، ورقم الفاتورة ${M.qrv}. المعتمد رقم الفاتورة.`:''}
-function supSet(a){$('#du_sl').value=a.name;$('#du_vn').value=M.qrv||a.vatNo||'';supWarn(a)}
+function supSet(a){$('#du_sl').value=a.name;$('#du_vn').value=M.qrv||a.vatNo||'';supWarn(a);supChk()}
 function supShow(all){const i=$('#du_sl'),l=$('#du_sll');if(!i||!l)return;const q=all?'':catN(i.value.trim()),L=supL().filter(a=>!q||catN(a.name).includes(q)||(a.vatNo||'').includes(latD(i.value.trim())));
  l.innerHTML=L.map(a=>`<div class="cbi" data-sup="${esc(a.id)}">${esc(a.name)} <span class="rd">${a.vatNo?'<span class="num">'+esc(a.vatNo)+'</span>':'بدون رقم ضريبي'}</span></div>`).join('')||`<div class="rd" style="padding:8px">${i.value.trim()?'الاسم مو مسجل، بينحفظ زي ما كتبته':'ما فيه أسماء مسجلة'}</div>`;l.hidden=false}
 /* الشخص أو المحل المختار في الاستحقاق يصير هو المورد لو له رقم ضريبي، وما نغيّر شي كتبه المستخدم أو جا من الفاتورة */
-function supAuto(id){const i=$('#du_sl'),n=$('#du_vn');if(!i||M.qrv)return;const a=(S.payroll.hacc||[]).find(z=>z.id===id),mine=M.sAuto&&i.value===M.sAuto.name&&n.value===M.sAuto.vatNo;
- if((i.value.trim()||n.value.trim())&&!mine)return;if(a&&a.vatNo){supSet(a);M.sAuto={name:a.name,vatNo:a.vatNo}}else if(mine){i.value='';n.value='';M.sAuto=null}}
+const supAcc=()=>{const v=$('#du_a')?.value;return !v?null:v==='__new'?{id:v,name:$('#du_an').value.trim(),type:M.dt}:(S.payroll.hacc||[]).find(z=>z.id===v)||null};
+function supAuto(){const i=$('#du_sl'),n=$('#du_vn');if(!i||!$('#du_a')||M.qrv)return supChk();const a=supAcc(),mine=M.sAuto&&i.value===M.sAuto.name&&n.value===M.sAuto.vatNo;
+ if((i.value.trim()||n.value.trim())&&!mine)return supChk();if(a&&a.name&&(a.vatNo||a.type==='shop')){supSet(a);M.sAuto={name:a.name,vatNo:a.vatNo||''}}else if(mine){i.value='';n.value='';M.sAuto=null}supChk()}
+/* اسم المورد غير اسم الحساب: نعرض خيار حفظ الرقم في الحساب */
+function supChk(){const w=$('#du_svw');if(!w)return;if(!M.qrv){const b=supBy($('#du_sl').value),v=latD($('#du_vn').value).replace(/\D/g,''),z=$('#du_sw'),bad=b&&b.vatNo&&v.length===15&&v!==b.vatNo;z.hidden=!bad;z.textContent=bad?`تنبيه: الرقم المسجل عند «${b.name}» هو ${b.vatNo}، وأنت كتبت رقم مختلف. الرقم المسجل ما بيتغير.`:''}const a=supAcc(),n=$('#du_sl').value.trim(),on=!!(a&&a.name&&!a.vatNo&&n&&catN(n)!==catN(a.name)&&!supBy(n));if(!on)$('#du_sv').checked=false;w.hidden=!on;w.style.display=on?'flex':'none';$('#du_svn').textContent=on?a.name:''}
+/* الحساب اللي بينحفظ فيه الرقم: المورد لو مسجل وما له رقم، أو الشخص/المحل نفسه */
+function supTgt(sel){if(!sel||!sel.vatNo)return null;const b=supBy(sel.seller);if(b)return b.vatNo?null:b;const a=supAcc();return a&&a.name&&!a.vatNo&&(catN(a.name)===catN(sel.seller)||$('#du_sv')?.checked)?a:null}
+function supSave(t,v){if(!t||t.id==='__new')return;const a=(S.payroll.hacc||[]).find(z=>z.id===t.id);if(!a||a.vatNo)return;
+ if(isAdmin())a.vatNo=v;else(S.haccV||(S.haccV=[])).push({id:uid(),vf:a.id,vatNo:v,name:'حدّث الصفحة',by:me.name,byUid:me.id,at:Date.now()})}
+const supMsg=t=>t?` — وينحفظ الرقم الضريبي في حساب "${t.name}"`:'';
+document.addEventListener('input',e=>{if(e.target.id==='du_an')supAuto();else if(e.target.id==='du_sl'||e.target.id==='du_vn')supChk()});
 ['focusin','click'].forEach(t=>document.addEventListener(t,e=>{if(e.target.id==='du_sl')supShow(1)}));
 document.addEventListener('focusout',e=>{if(e.target.id==='du_sl')setTimeout(()=>{const l=$('#du_sll');if(l&&document.activeElement?.id!=='du_sl')l.hidden=true},180)});
 document.addEventListener('input',e=>{if(e.target.id==='du_sl'){supShow();supWarn(null)}});
-document.addEventListener('change',e=>{if(e.target.id==='du_a')supAuto(e.target.value);else if(e.target.id==='du_sl'){const a=supBy(e.target.value);if(a){if(!$('#du_vn').value.trim())supSet(a);else supWarn(a)}}});
+document.addEventListener('change',e=>{if(e.target.id==='du_a')setTimeout(supAuto,0);else if(e.target.id==='du_sl'){const a=supBy(e.target.value);if(a){if(!$('#du_vn').value.trim())supSet(a);else supWarn(a)}}});
 /* capture: عشان قائمة التصنيف ما تاخذ الاختيار */
-document.addEventListener('mousedown',e=>{const it=e.target.closest?.('[data-sup]');if(!it)return;e.preventDefault();e.stopImmediatePropagation();const a=(S.payroll.hacc||[]).find(z=>z.id===it.dataset.sup);if(a)supSet(a);$('#du_sll').hidden=true},true);
+document.addEventListener('mousedown',e=>{const it=e.target.closest?.('[data-sup]');if(!it)return;e.preventDefault();e.stopImmediatePropagation();const a=(S.payroll.hacc||[]).find(z=>z.id===it.dataset.sup);if(a){M.sAuto=null;supSet(a)}$('#du_sll').hidden=true},true);
 const qrSt=(k,h)=>{const e=$('#du_qs');if(!e)return;e.className='qrs '+(k||'');e.innerHTML=h||'';e.hidden=!k};
 async function duFile(file){
  if(!file)return;const tok=M.ftok=uid();M.qrv=null;supWarn(null);let src=file,qP;
@@ -2111,7 +2124,7 @@ async function duFile(file){
   if(url.length>900000)return qrSt('no','الصورة كبيرة، صوّرها مرة ثانية');
   M.img=url;const pv=$('#du_pv');if(pv){pv.src=url;pv.hidden=false}
   const qr=await qP;if(M.ftok!==tok)return;
-  if(qr&&$('#e_sup')&&$('#e_sup').hidden)qrSt('ok','✅ تم إرفاق الفاتورة');else if(qr){M.qrv=qr.vatNo||null;const pa=supBy($('#du_sl').value),keep=pa&&(!pa.vatNo||pa.vatNo===qr.vatNo);$('#du_vn').value=qr.vatNo||'';if(!keep)$('#du_sl').value=qr.seller||'';supWarn(pa);qrSt('ok','✅ تم قراءة الباركود'+(qr.seller?' — '+esc(qr.seller):'')+'<br><small>راجع البيانات</small>')}
+  if(qr&&$('#e_sup')&&$('#e_sup').hidden)qrSt('ok','✅ تم إرفاق الفاتورة');else if(qr){M.qrv=qr.vatNo||null;const pa=supBy($('#du_sl').value),keep=pa&&(pa.vatNo?pa.vatNo===qr.vatNo:!(M.sAuto&&M.sAuto.name===$('#du_sl').value));$('#du_vn').value=qr.vatNo||'';if(!keep)$('#du_sl').value=qr.seller||'';supWarn(pa);supChk();qrSt('ok','✅ تم قراءة الباركود'+(qr.seller?' — '+esc(qr.seller):'')+'<br><small>راجع البيانات</small>')}
   else qrSt('no',$('#e_sup')&&$('#e_sup').hidden?'📷 تم إرفاق الصورة':'📷 تم إرفاق الصورة (ما انقرأ الباركود) — اكتب الرقم الضريبي واسم المورد');
  }catch(e){console.error(e);qrSt('no','تعذر قراءة الملف، جرب مرة ثانية')}
 }
@@ -2161,13 +2174,13 @@ const A={
   const rec={type:M.type,amount:Math.round(a*100)/100,date:$('#e_d').value,cat:c,note:$('#e_n').value.trim(),pay};
   const isNewCat=c&&!L.cats.includes(c),id=M.id,old=id&&L.items.find(x=>x.id===id);
   /* الضريبة: شامل 15%؛ المصروف بضريبة يحتاج صورة الفاتورة والمورد، والدخل الصورة اختيارية */
-  const vat=M.vat,nid=id||uid(),newImg=M.img;let vtx='';
+  const vat=M.vat,nid=id||uid(),newImg=M.img;let vtx='',svT=null;
   if(!M.edue){
    if(!vat)return toast('اختر: يوجد ضريبة أو لا يوجد ضريبة');
    let sel={vatNo:'',seller:''};
-   if(vat==='y'&&rec.type==='out'){if(!newImg&&!(old&&(old.img||enVat(old)>0)))return toast('ارفع صورة الفاتورة');sel=readSel();if(sel.err)return toast(sel.err)}
+   if(vat==='y'&&rec.type==='out'){if(!newImg&&!(old&&(old.img||enVat(old)>0)))return toast('ارفع صورة الفاتورة');sel=readSel();if(sel.err)return toast(sel.err);svT=supTgt(sel)}
    Object.assign(rec,{vat:vat==='y'?vatOf(rec.amount):0,vatNo:sel.vatNo,seller:sel.seller,img:vat==='y'?(newImg?Date.now():(old&&old.img)||0):0});
-   vtx=vat==='y'?' — شامل ضريبة '+fmt(rec.vat)+(sel.seller?' — المورد: '+sel.seller:''):' — بدون ضريبة';
+   vtx=vat==='y'?' — شامل ضريبة '+fmt(rec.vat)+(sel.seller?' — المورد: '+sel.seller:'')+supMsg(svT):' — بدون ضريبة';
   }
   if(old&&old.pay===PERS&&pay!==PERS&&!isAdmin())return toast('إلغاء الدفع من الشخصي للمدير بس');
   if(isHP(pay)){const r=hdAccRem(pay.slice(2),id);if(Math.round(rec.amount*100)>Math.round(r*100))return toast('المبلغ أكبر من رصيد حساب '+payName(pay)+' ('+fmt(r)+')')}
@@ -2177,7 +2190,7 @@ const A={
    if(isNewCat&&!L.cats.includes(c))L.cats.push(c);
    let it;if(id){it=L.items.find(x=>x.id===id);if(!it)return;Object.assign(it,rec,{editedBy:me.name});entVatFix(it)}
    else{it={id:nid,...rec,by:me.name,at:Date.now()};L.items.push(it)}
-   syncRef(M.k,it);
+   syncRef(M.k,it);supSave(svT,rec.vatNo);
    save();closeM();render();toast('تم الحفظ')}));
  },
  split:()=>splitModal(),
