@@ -78,7 +78,7 @@ form label input,.fld input,.fld select,.fld textarea{margin-top:4px;color:var(-
 .ic svg{width:22px;height:22px}
 .tap{font-size:12px;font-weight:700;color:var(--mute);background:var(--card2);border-radius:20px;padding:3px 10px}
 .c-personal .ic{background:#3c6e8f}.c-projects .ic{background:var(--gold)}.c-services .ic{background:#3f7f6b}.c-office .ic{background:var(--pri)}.c-contracting .ic{background:#8a5a3c}.c-assets .ic{background:#6b5b8a}.c-payroll .ic{background:#4d7a4a}.c-holds .ic{background:#9a6b2f}.c-ins .ic{background:#2f7d5b}.seg.t2 button.on{border-color:var(--pri);background:var(--card2);color:var(--pri)}.c-akar .ic{background:#2b7a78}a.cmain{text-decoration:none;color:inherit}.c-dues .ic{background:#a0522d}
-.hdw{grid-column:1/-1;font-size:13px;color:var(--mute);background:var(--card2);border-radius:10px;padding:6px 10px;margin:4px 0;line-height:1.7}.hdw b{color:var(--ink)}.hdl{display:flex;gap:6px;align-items:center;justify-content:space-between;padding:2px 0;border-bottom:1px dashed var(--line)}.hdl:last-child{border:0}.hdb{display:flex;gap:4px;flex:none}.hdb .icon-b{width:32px;height:32px;min-height:0}.rc.lnk{background:none;border:0;padding:0;font:inherit;font-weight:800;cursor:pointer;color:inherit;text-decoration:underline}
+.inq{position:relative;margin-bottom:10px}.inq input{width:100%;padding-inline-end:48px}.inq input:focus{transform:none!important;z-index:1!important}.inq .icon-b{position:absolute;z-index:15;inset-inline-end:5px;top:50%;transform:translateY(-50%);width:34px;height:34px;min-height:0}.inq .icon-b[hidden]{display:none}.hdw{grid-column:1/-1;font-size:13px;color:var(--mute);background:var(--card2);border-radius:10px;padding:6px 10px;margin:4px 0;line-height:1.7}.hdw b{color:var(--ink)}.hdl{display:flex;gap:6px;align-items:center;justify-content:space-between;padding:2px 0;border-bottom:1px dashed var(--line)}.hdl:last-child{border:0}.hdb{display:flex;gap:4px;flex:none}.hdb .icon-b{width:32px;height:32px;min-height:0}.rc.lnk{background:none;border:0;padding:0;font:inherit;font-weight:800;cursor:pointer;color:inherit;text-decoration:underline}
 .cn{font-size:19px;font-weight:800}
 .cnet{font-size:23px;font-weight:800;line-height:1.1;justify-self:start}
 .csub{font-size:13px;color:var(--mute)}
@@ -371,13 +371,13 @@ const sums=items=>items.reduce((a,x)=>{x.type==='in'?a.i+=+x.amount:a.o+=+x.amou
 
 /* ========== حالة الواجهة ========== */
 let view={name:me?'home':'login'},booting=CLOUD,ltab='in',lmsg=null,M={};
-const F={};const LIM={};const EXP={};
+const INQ={all:'',one:''};const F={};const LIM={};const EXP={};
 const PH=()=>matchMedia('(max-width:700px)').matches;
 const base=k=>k==='py'&&PH()?8:4;
 const shown=k=>k==='pr'||k==='sv'?(EXP[k]?1e9:20):(EXP[k]||base(k));
 const cut=(k,a)=>a.slice(0,shown(k));
 const expB=(k,n)=>k==='pr'||k==='sv'?(n>20?`<button class="more" data-act="exp" data-x="${k}" data-n="${n}">${EXP[k]?'إخفاء ▲':`عرض باقي ${k==='sv'?'الخدمات':'المشاريع'} ▼ <span class="rd">(${n-20})</span>`}</button>`:''):n>base(k)?`<button class="more" data-act="exp" data-x="${k}" data-n="${n}">${n>shown(k)?`عرض 5 أكثر ▼ <span class="rd">(باقي ${n-shown(k)})</span>`:'إخفاء ▲'}</button>`:'';
-function go(name,arg){view={name,arg};render();scrollTo(0,0)}
+function go(name,arg){if(name!=='ins')INQ.all='';INQ.one='';view={name,arg};render();scrollTo(0,0)}
 let tt;function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('show'),2200)}
 
 /* ========== الرسم ========== */
@@ -395,7 +395,9 @@ function render(){
  else if(view.name==='assets')b=can('assets')?assetsHTML():deny();
  else{b=homeHTML();hm=' class="home"'}
  if(!hm&&['projects','services','ledger','assets'].includes(view.name))hm=` class="pgc pg-${view.name==='services'?'projects':view.name}"`;
+ const iq=document.activeElement?.id==='in_q'?document.activeElement.selectionStart:null;
  a.innerHTML=headerHTML()+'<main'+hm+'>'+b+'</main>';
+ if(iq!==null){const q=$('#in_q');if(q){q.focus({preventScroll:true});q.setSelectionRange(iq,iq)}}
  if(view.name==='ledger'&&getL(view.arg))paint(view.arg);
  if(view.name==='assets'&&can('assets'))paintA();
 }
@@ -1783,29 +1785,45 @@ const inLocs=()=>hdLocs().filter(l=>l.k!=='assets');
 const inLk=L=>{const x=L.find(y=>!y._ret&&locked(y._k));return x?(toast(`${locName(x._k)} — افتحه أول عشان تعدّل على السحب اللي فيه`),true):false};
 const inDrop=L=>L.forEach(x=>{if(x._ret)HD().iret=HD().iret.filter(y=>y.id!==x.id);else{const l=getL(x._k);if(l)l.items=l.items.filter(y=>y.id!==x.id)}});
 const inCard=()=>{const ok=S.prOk,t=ok?inAllT():null;return `<div class="card c-ins"><button class="cmain" data-act="go" data-v="ins"><span class="ichd"><span class="ic">${ICON.ins}</span><span class="tap">اضغط للعرض</span></span><span class="cn">حوالات واردة</span><span class="cnet num">${ok?fmt(t.r):'…'}</span><span class="csub">${ok?`الباقي بدون سحب<br>${HD().iacc.length} شخص · محوَّل <span class="num">${fmt(t.a)}</span> · مسحوب <span class="num">${fmt(t.o)}</span>`:esc(S.prErr||'جاري التحميل…')}</span></button><div class="qa"><button class="btn pri" data-act="inrecm" data-q="1">+ إضافة حوالة</button></div></div>`};
+/* بحث حوالات واردة: بالاسم أو الملاحظة، بدون فرق بين أ/ا وه/ة وي/ى والأرقام العربية */
+const inNorm=t=>catN(arNum(String(t||'')));
+const inQ=t=>inNorm(t).split(' ').filter(Boolean);
+const inHit=(Q,...t)=>{const h=t.map(inNorm).join(' ');return Q.every(w=>h.includes(w))};
+const inQBox=(ph,n)=>{const v=view.arg?INQ.one:INQ.all;return n?`<div class="inq"><input id="in_q" type="text" enterkeyhint="search" autocomplete="off" placeholder="${ph}" aria-label="${ph}" value="${esc(v)}"><button class="icon-b" id="in_qx" data-act="inqx" aria-label="مسح البحث" ${v?'':'hidden'}>✕</button></div>`:''};
+const inNums=(a,o,r,n)=>`<div class="prv t3"><div>${n}<b class="num">${fmt(a)}</b></div><div>المسحوب<b class="num">${fmt(o)}</b></div><div>الباقي<b class="num ${r?'cin':''}">${fmt(r)}</b></div></div>`;
+const inPaint=()=>{const l=$('#in_list');if(l)l.innerHTML=inListHTML();const x=$('#in_qx');if(x)x.hidden=!$('#in_q').value};
+function inListHTML(){
+ const acc=view.arg&&inAcc(view.arg),m=inMap(),nums=inNums;
+ if(!acc){
+  const Q=inQ(INQ.all),all=inAccs();
+  const L=all.map(a=>{const R=inRecs(a.id);if(!Q.length)return {a,R,hit:[]};if(inHit(Q,a.name,a.note))return {a,R,hit:R};return {a,R,hit:R.filter(r=>inHit(Q,a.name,a.note,r.note))}}).filter(x=>!Q.length||x.hit.length||inHit(Q,x.a.name,x.a.note));
+  return `<div class="panel"><h3><span>الأشخاص</span><span class="rd">${Q.length?L.length+' من '+all.length:all.length}</span></h3>${L.length?L.map(({a,R,hit})=>{const s=inAccT(a.id,m);
+   return `<div class="prr"><div class="prn"><button class="rc lnk" data-act="go" data-v="ins" data-k="${a.id}">${esc(a.name)}</button> <span class="tag">${R.length} حوالة</span>${a.note?`<br><span class="rn">${esc(a.note)}</span>`:''}</div>${nums(s.a,s.o,s.r,'المحوَّل')}
+   <div class="pra"><button class="btn sm pri" data-act="go" data-v="ins" data-k="${a.id}">فتح</button></div>${hit.length?`<div class="hdw">${hit.map(r=>`<div class="hdl"><span style="overflow-wrap:anywhere">${dshow(r.date)} · <b class="num">${fmt(r.amount)}</b>${r.note?' · '+esc(r.note):''}</span></div>`).join('')}</div>`:''}</div>`}).join(''):`<div class="empty" style="border:0">${Q.length?'ما فيه نتائج للبحث.':'ما فيه أشخاص. اضغط "+ إضافة شخص".'}</div>`}</div>`;
+ }
+ const Q=inQ(INQ.one),all=inRecs(acc.id),R=Q.length?all.filter(r=>inHit(Q,r.note)):all;
+ return `<div class="panel"><h3><span>الحوالات</span><span class="rd">${Q.length?R.length+' من '+all.length:R.length}</span></h3>${R.length?R.map(r=>{const w=m[r.id]||[],o=inSum(w),rem=r2((+r.amount||0)-o);
+  return `<div class="prr"><div class="prn"><span class="rd">${dshow(r.date)}</span> ${rem<=0?'<span class="tag ref">تم السحب بالكامل</span>':o>0?'<span class="tag pend">سحب جزئي</span>':'<span class="tag pend">معلّقة</span>'}${r.note?`<br><span class="rn">${esc(r.note)}</span>`:''}</div>${nums(r.amount,o,rem,'الحوالة')}
+  ${w.length?`<div class="hdw">${w.map(x=>`<div class="hdl"><span>↩ ${x._ret?'مرتجع':'دخل'} <b class="num">${fmt(x.amount)}</b> إلى <b>${esc(inLoc(x))}</b> · ${dshow(x.date)}${enVat(x)>0?' · ضريبة '+fmt(x.vat):''}${x.cat?' · '+esc(x.cat):''}${x.note?' · '+esc(x.note):''}</span><span class="hdb"><button class="icon-b" data-act="inwedit" data-id="${x.id}" aria-label="تعديل">${ICON.edit}</button><button class="icon-b" data-act="inwdel" data-id="${x.id}" aria-label="حذف">${ICON.del}</button></span></div>`).join('')}</div>`:''}
+  <div class="pra">${rem>0?`<button class="btn sm pri" data-act="inwm" data-id="${r.id}">سحب</button>`:''}<button class="icon-b" data-act="inrecm" data-id="${r.id}" aria-label="تعديل">${ICON.edit}</button><button class="icon-b" data-act="inrecdel" data-id="${r.id}" aria-label="حذف">${ICON.del}</button></div></div>`}).join(''):`<div class="empty" style="border:0">${Q.length?'ما فيه نتائج للبحث.':'ما فيه حوالات. اضغط "+ إضافة حوالة".'}</div>`}</div>`;
+}
 function insHTML(){
  const acc=view.arg&&inAcc(view.arg);
  const top=`<div class="crumbs"><button data-act="go" data-v="home">الرئيسية</button>›${acc?`<button data-act="go" data-v="ins">حوالات واردة</button>›<span>${esc(acc.name)}</span>`:'<span>حوالات واردة</span>'}</div>`;
  if(!S.prOk)return top+`<div class="empty">${esc(S.prErr||'جاري التحميل…')}</div>`;
  const box=(n,v,c)=>`<div class="sbox ${c||''}"><span>${n}</span><b class="num">${fmt(v)}</b></div>`,m=inMap();
- const nums=(a,o,r,n)=>`<div class="prv t3"><div>${n}<b class="num">${fmt(a)}</b></div><div>المسحوب<b class="num">${fmt(o)}</b></div><div>الباقي<b class="num ${r?'cin':''}">${fmt(r)}</b></div></div>`;
  if(!acc){
-  const L=inAccs(),t=inAllT();
+  const t=inAllT();
   return top+`<div class="phead"><h2>حوالات واردة</h2><button class="btn ghost" data-act="inaccm">+ إضافة شخص</button><button class="btn pri" data-act="inrecm" data-q="1">+ إضافة حوالة</button></div>
   <div class="sum">${box('إجمالي الحوالات',t.a)}${box('المسحوب',t.o)}${box('الباقي',t.r,'i')}</div>
   <p class="rd" style="margin:-4px 0 10px">الباقي ما ينحسب دخل إلا بعد ما تسحبه لمكانه.</p>
-  <div class="panel"><h3><span>الأشخاص</span><span class="rd">${L.length}</span></h3>${L.length?L.map(a=>{const s=inAccT(a.id,m);
-   return `<div class="prr"><div class="prn"><button class="rc lnk" data-act="go" data-v="ins" data-k="${a.id}">${esc(a.name)}</button> <span class="tag">${inRecs(a.id).length} حوالة</span>${a.note?`<br><span class="rn">${esc(a.note)}</span>`:''}</div>${nums(s.a,s.o,s.r,'المحوَّل')}
-   <div class="pra"><button class="btn sm pri" data-act="go" data-v="ins" data-k="${a.id}">فتح</button></div></div>`}).join(''):'<div class="empty" style="border:0">ما فيه أشخاص. اضغط "+ إضافة شخص".</div>'}</div>`;
+  ${inQBox('ابحث بالاسم أو الملاحظة',HD().iacc.length)}<div id="in_list">${inListHTML()}</div>`;
  }
- const R=inRecs(acc.id),t=inAccT(acc.id,m);
+ const t=inAccT(acc.id,m);
  return top+`<div class="phead"><h2>${esc(acc.name)}</h2><button class="btn pri" data-act="inrecm">+ إضافة حوالة</button><button class="icon-b" data-act="inaccm" data-id="${acc.id}" aria-label="تعديل">${ICON.edit}</button><button class="icon-b" data-act="inaccdel" data-id="${acc.id}" aria-label="حذف">${ICON.del}</button></div>
  ${acc.note?`<p class="rd" style="margin-top:-6px">${esc(acc.note)}</p>`:''}
  <div class="sum">${box('إجمالي الحوالات',t.a)}${box('المسحوب',t.o)}${box('الباقي',t.r,'i')}</div>
- <div class="panel"><h3><span>الحوالات</span><span class="rd">${R.length}</span></h3>${R.length?R.map(r=>{const w=m[r.id]||[],o=inSum(w),rem=r2((+r.amount||0)-o);
-  return `<div class="prr"><div class="prn"><span class="rd">${dshow(r.date)}</span> ${rem<=0?'<span class="tag ref">تم السحب بالكامل</span>':o>0?'<span class="tag pend">سحب جزئي</span>':'<span class="tag pend">معلّقة</span>'}${r.note?`<br><span class="rn">${esc(r.note)}</span>`:''}</div>${nums(r.amount,o,rem,'الحوالة')}
-  ${w.length?`<div class="hdw">${w.map(x=>`<div class="hdl"><span>↩ ${x._ret?'مرتجع':'دخل'} <b class="num">${fmt(x.amount)}</b> إلى <b>${esc(inLoc(x))}</b> · ${dshow(x.date)}${enVat(x)>0?' · ضريبة '+fmt(x.vat):''}${x.cat?' · '+esc(x.cat):''}${x.note?' · '+esc(x.note):''}</span><span class="hdb"><button class="icon-b" data-act="inwedit" data-id="${x.id}" aria-label="تعديل">${ICON.edit}</button><button class="icon-b" data-act="inwdel" data-id="${x.id}" aria-label="حذف">${ICON.del}</button></span></div>`).join('')}</div>`:''}
-  <div class="pra">${rem>0?`<button class="btn sm pri" data-act="inwm" data-id="${r.id}">سحب</button>`:''}<button class="icon-b" data-act="inrecm" data-id="${r.id}" aria-label="تعديل">${ICON.edit}</button><button class="icon-b" data-act="inrecdel" data-id="${r.id}" aria-label="حذف">${ICON.del}</button></div></div>`}).join(''):'<div class="empty" style="border:0">ما فيه حوالات. اضغط "+ إضافة حوالة".</div>'}</div>`;
+ ${inQBox('ابحث في ملاحظات الحوالات',inRecs(acc.id).length)}<div id="in_list">${inListHTML()}</div>`;
 }
 function inAccModal(id){
  const a=id?inAcc(id):null;M={iid:id||null};
@@ -1856,6 +1874,7 @@ const inAct={
    if(id){a=inAcc(id);if(!a)return;Object.assign(a,{name:n,note,editedBy:me.name});[...LEDK.map(k=>S.ledgers[k]),...S.projects,...Object.values(S.akL||{})].forEach(L=>L.items.forEach(x=>{if(x.inAcc===id)x.inName=n}));HD().iret.forEach(x=>{if(x.inAcc===id)x.inName=n})}
    else{a={id:uid(),name:n,note,by:me.name,at:Date.now()};HD().iacc.push(a)}
    save();closeM();if(id)render();else go('ins',a.id);toast('تم الحفظ')})},
+ inqx:()=>{INQ[view.arg?'one':'all']='';const q=$('#in_q');q.value='';inPaint();q.focus()},
  inaccdel:d=>{const a=inAcc(d.id);if(!a)return;const R=inRecs(a.id),m=inMap(),W=R.flatMap(r=>m[r.id]||[]);if(inLk(W))return;
   linkAsk(`حذف "${a.name}" وكل حوالاته؟`,[...R.map(inRLine),...W.map(inWLine)],R.length?'بتنحذف الحوالات، والدخل اللي انسحب منها ينحذف من الأقسام، والمرتجع يرجع لرصيد صاحبه.':'','حذف',()=>{inDrop(W);HD().irec=HD().irec.filter(r=>r.acc!==a.id);HD().iacc=HD().iacc.filter(x=>x.id!==a.id);save();go('ins');toast('تم الحذف')})},
  inrecm:d=>{if(S.prOk&&isAdmin())inRecModal(d.id,d.q)},
@@ -2634,6 +2653,7 @@ $('#xf').addEventListener('change',async e=>{
 });
 document.addEventListener('focusin',e=>{if(e.target.dataset?.cbx)cbxShow()});
 document.addEventListener('focusout',e=>{if(e.target.dataset?.cbx)setTimeout(()=>{const l=$('#e_c_l');if(l&&document.activeElement?.id!=='e_c')l.hidden=true},180)});
+document.addEventListener('input',e=>{if(e.target.id==='in_q'){INQ[view.arg?'one':'all']=e.target.value;inPaint()}});
 document.addEventListener('input',e=>{if(e.target.dataset?.cbx)cbxShow();if(e.target.id==='msq')msList()});
 document.addEventListener('mousedown',e=>{const it=e.target.closest('.cbi');if(!it)return;e.preventDefault();$('#e_c').value=it.dataset.v;$('#e_c_l').hidden=true});
 document.addEventListener('change',e=>{const v=e.target.dataset?.ms;if(v===undefined||!MS)return;const a=MS.f.cats,i=a.indexOf(v);
