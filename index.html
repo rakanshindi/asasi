@@ -2054,7 +2054,7 @@ const lnkAct={
 };
 
 /* ========== ضريبة الاستحقاق: شامل 15%، وصورة الفاتورة إجبارية ونقرأ منها المورد والرقم الضريبي (نفس طريقة غسان 1) ========== */
-const VR=0.15,OWN_VAT='312380477700003';
+const VR=0.15,OWN_VAT='312386477700003';
 const vatOf=a=>r2((+a||0)*VR/(1+VR));
 const enVat=x=>+x.vat||0;
 const vatT=items=>r2(items.reduce((t,x)=>t+(x.type==='in'?0:enVat(x)),0));

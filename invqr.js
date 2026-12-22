@@ -1,6 +1,6 @@
 /* قراءة باركود الفاتورة لصفحة العقارات (نفس قراءة أساسي) */
 window.INVQR=(()=>{
-const OWN_VAT='312380477700003';
+const OWN_VAT='312386477700003';
 const latD=v=>String(v||'').replace(/[٠-٩]/g,d=>d.charCodeAt(0)-1632).replace(/[۰-۹]/g,d=>d.charCodeAt(0)-1776);
 /* تاريخ الفاتورة من الباركود زي ما هو مكتوب فيها */
 function qrDate(t){t=latD(t||'').trim();let m=/^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})/.exec(t),y,o,d;if(m)[,y,o,d]=m;else if(m=/^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{4})/.exec(t))[,d,o,y]=m;else return'';
