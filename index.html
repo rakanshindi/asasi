@@ -513,7 +513,7 @@ function paint(k){
  $('#lsum').className='sum s4';$('#lsum').innerHTML=`<div class="sbox i"><span>الدخل</span><b class="num cin">${fmt(t.i)}</b></div><div class="sbox o"><span>المصروف</span><b class="num cout">${fmt(t.o)}</b></div><div class="sbox"><span>الصافي</span><b class="num ${t.n<0?'cout':''}">${fmt(t.n)}</b></div>${vatBox(list)}`;
  $('#lcount').textContent=list.length+' حركة';
  const xk='l:'+k;
- $('#llist').innerHTML=list.length?cut(xk,list).map(x=>`<div class="row"><span class="rd">${dshow(x.date)}</span><span><span class="rc">${x.cat&&grpOf(k)[x.cat]?`<span class="rd">${esc(grpOf(k)[x.cat])} ›</span> `:''}${esc(x.cat||'بدون تصنيف')}</span>${x.ref?' <span class="tag ref">مرجع تلقائي</span>':''}${x.hold?' <span class="tag ref">مسحوب من: '+esc(x.holdName||'')+'</span>':''}${x.due?' <span class="tag ref">استحقاق: '+esc(x.holdName||'')+'</span>':''}${enVat(x)>0?` <span class="tag vat">ضريبة ${fmt(x.vat)}</span>`:''}<br><span class="rn">${esc(x.note)}</span>${enVat(x)>0&&(x.seller||x.due)||x.img?`<br><span class="rn rd">${x.seller?`${x.type==='in'?'':'المورد: '}${esc(x.seller)} · ${esc(x.vatNo||'')}`:''}${x.due||x.img?`${x.seller?' · ':''}<button class="lnk" data-act="entimg" data-id="${x.due||x.id}">صورة الفاتورة</button>`:''}</span>`:''}${x.pay?`<br><span class="rn rpay">حساب الدفع: <b>${esc(payName(x.pay))}</b></span>`:''}</span><span class="ra num ${x.type==='in'?'cin':'cout'}">${x.type==='in'?'+':'−'}${fmt(x.amount)}</span><span class="racts">${lk||x.ref?'':`<button class="icon-b" data-act="edit" data-id="${x.id}" aria-label="تعديل">${ICON.edit}</button>${isAdmin()?`<button class="icon-b" data-act="del" data-id="${x.id}" aria-label="حذف">${ICON.del}</button>`:''}`}</span></div>`).join('')+expB(xk,list.length):'<div class="empty" style="border:0">ما فيه حركات.</div>';
+ $('#llist').innerHTML=list.length?cut(xk,list).map(x=>`<div class="row"><span class="rd">${dshow(x.date)}</span><span><span class="rc">${x.cat&&grpOf(k)[x.cat]?`<span class="rd">${esc(grpOf(k)[x.cat])} ›</span> `:''}${esc(x.cat||'بدون تصنيف')}</span>${x.ref?' <span class="tag ref">مرجع تلقائي</span>':''}${x.hold?' <span class="tag ref">مسحوب من: '+esc(x.holdName||'')+'</span>':''}${x.due?' <span class="tag ref">استحقاق: '+esc(x.holdName||'')+'</span>':''}${enVat(x)>0?` <span class="tag vat">ضريبة ${fmt(x.vat)}</span>`:''}<br><span class="rn">${esc(x.note)}</span>${enVat(x)>0&&(x.seller||x.due)||x.img?`<br><span class="rn rd">${x.seller?`${x.type==='in'?'':'المورد: '}${esc(x.seller)} · ${esc(x.vatNo||'')}`:''}${x.due||x.img?`${x.seller?' · ':''}<button class="lnk" data-act="entimg" data-id="${x.due||x.imgId||x.id}">صورة الفاتورة</button>`:''}</span>`:''}${x.pay?`<br><span class="rn rpay">حساب الدفع: <b>${esc(payName(x.pay))}</b></span>`:''}</span><span class="ra num ${x.type==='in'?'cin':'cout'}">${x.type==='in'?'+':'−'}${fmt(x.amount)}</span><span class="racts">${lk||x.ref?'':`<button class="icon-b" data-act="edit" data-id="${x.id}" aria-label="تعديل">${ICON.edit}</button>${isAdmin()?`<button class="icon-b" data-act="del" data-id="${x.id}" aria-label="حذف">${ICON.del}</button>`:''}`}</span></div>`).join('')+expB(xk,list.length):'<div class="empty" style="border:0">ما فيه حركات.</div>';
  const base=filt(L.items,f,true,k),g={};
  const tops=grpTotals(k,base,x=>x.type==='in'?{i:+x.amount,o:0}:{i:0,o:+x.amount}),tt=sums(base);
  const tr=(c,v,cls)=>`<tr class="pick ${cls||''} ${f.cats.includes(c)?'sel':''}" data-act="pickcat" data-c="${esc(c)}"><td>${cls==='kid'?'<span class="rd">↳</span> ':''}${c==='__none'?'بدون تصنيف':esc(c)} <span class="rd">(${v.c})</span></td><td class="num cin">${v.i?fmt(v.i):'—'}</td><td class="num cout">${v.o?fmt(v.o):'—'}</td><td class="num">${fmt(v.i-v.o)}</td></tr>`;
@@ -579,15 +579,28 @@ const dupACard=x=>`<div class="dupc"><div><b>${esc(x.name)}</b> · القيمة 
 const withDup=(d,title,cards,go)=>d.length?dupAsk(title,cards,go):go();
 function askNo(){$('#ov2')?.remove();const f=ACN;ACN=ACB=null;f&&f()}
 
+/* زر تصوير الفاتورة وخانات الضريبة للقيد الموزّع والأصول */
+const pkHTML=x=>`<div id="du_pk"><label class="btn pri" style="width:100%;cursor:pointer;margin:0 0 6px">📷 صوّر الفاتورة أو ارفعها<input type="file" id="du_f" accept="image/*,application/pdf,.pdf" style="position:absolute;width:1px;height:1px;opacity:0"></label>
+  <p class="rd" style="margin:0 0 10px;font-size:12px;text-align:center">صورة أو PDF <span id="e_il">(اختياري)</span> — يتعبّى المبلغ والتاريخ والضريبة والمورد من الباركود</p>
+  <div class="qrs" id="du_qs" hidden></div>
+  ${x&&x.img?`<p class="rd" style="margin:-4px 0 8px;font-size:13px">فيه صورة محفوظة <button type="button" class="lnk" data-act="entimg" data-id="${x.id}">عرض</button> — ارفع صورة جديدة لو تبي تغيّرها</p>`:''}
+  <img id="du_pv" hidden alt="" style="max-width:100%;max-height:180px;border-radius:10px;border:1px solid var(--line);margin:0 0 10px"></div>`;
+const vtHTML=x=>`<label class="fld" style="margin-bottom:6px">الضريبة</label><div class="seg" id="du_vs"><button data-act="duvat" data-v="y" class="p">يوجد ضريبة (شامل الضريبة)</button><button data-act="duvat" data-v="n" class="p">لا يوجد ضريبة</button></div>
+ <p class="rd" id="du_vi" style="margin:-6px 0 10px;font-size:13px"></p><div id="du_vb" hidden><div id="e_sup">${supHTML(x)}</div></div>`;
+/* يوزع ضريبة الفاتورة على الأنصبة بالهللة، والمجموع يطابق ضريبة الإجمالي */
+function vatShare(cs){const T=cs.reduce((a,c)=>a+c,0),V=Math.round(vatOf(T/100)*100),o=cs.map(c=>Math.floor(V*c/T));let l=V-o.reduce((a,c)=>a+c,0);
+ cs.map((c,i)=>[V*c/T-o[i],i]).sort((a,b)=>b[0]-a[0]||a[1]-b[1]).forEach(([,i])=>{if(l>0){o[i]++;l--}});return o.map(c=>c/100)}
 /* قيد موزّع على أكثر من مشروع */
 function splitModal(){
  const ps=S.projects.filter(p=>!p.closed);
  if(ps.length<2)return toast('لازم يكون فيه مشروعين مفتوحين على الأقل');
  const cats=[...new Set(ps.flatMap(p=>p.cats||[]))].sort((a,b)=>a.localeCompare(b,'ar'));
- M={split:1,type:'out',man:{}};
+ M={split:1,type:'out',man:{},vat:'',img:null};
  modal(`<h3>قيد موزّع على مشاريع</h3>
  <div class="seg" id="eseg"><button data-act="etype" data-type="in" class="i">دخل</button><button data-act="etype" data-type="out" class="o on">مصروف</button></div>
+ ${pkHTML()}
  <div class="g2"><label class="fld">التاريخ<input type="date" id="e_d" value="${today()}"></label><label class="fld">المبلغ الإجمالي<input id="sp_t" inputmode="decimal" placeholder="0"></label></div>
+ ${vtHTML()}
  <label class="fld">التصنيف${cbxHTML('split','')}</label>
  <label class="fld" id="e_pw">حساب الدفع<select id="e_p">${payOpts('projects','','بدون حساب')}</select></label>
  <label class="fld">البيان / ملاحظة<textarea id="e_n" rows="2" placeholder="مثال: حديد"></textarea></label>
@@ -595,7 +608,7 @@ function splitModal(){
  <div class="spl">${ps.map(p=>`<div class="spr"><label><input type="checkbox" class="spk" value="${p.id}"><span>${esc(p.name)}</span></label><input class="sa num" data-sp="${p.id}" inputmode="decimal" placeholder="0" disabled></div>`).join('')}</div>
  <div class="spt" id="sp_s"></div>
  <div class="mact"><button class="btn pri" data-act="spsave">حفظ</button><button class="btn" data-act="close">إلغاء</button></div>`);
- spCalc();
+ spCalc();duVatUI();
 }
 const spSel=()=>[...document.querySelectorAll('.spk:checked')].map(c=>c.value);
 const spInp=id=>document.querySelector(`.sa[data-sp="${id}"]`);
@@ -625,7 +638,7 @@ function entryModal(k,type,id){
  ${x&&x.due?'':`<div id="du_pk"><label class="btn pri" style="width:100%;cursor:pointer;margin:0 0 6px">📷 صوّر الفاتورة أو ارفعها<input type="file" id="du_f" accept="image/*,application/pdf,.pdf" style="position:absolute;width:1px;height:1px;opacity:0"></label>
   <p class="rd" style="margin:0 0 10px;font-size:12px;text-align:center">صورة أو PDF <span id="e_il">(اختياري)</span> — يتعبّى المبلغ والتاريخ والضريبة والمورد من الباركود</p>
   <div class="qrs" id="du_qs" hidden></div>
-  ${x&&x.img?`<p class="rd" style="margin:-4px 0 8px;font-size:13px">فيه صورة محفوظة <button type="button" class="lnk" data-act="entimg" data-id="${x.id}">عرض</button> — ارفع صورة جديدة لو تبي تغيّرها</p>`:''}
+  ${x&&x.img?`<p class="rd" style="margin:-4px 0 8px;font-size:13px">فيه صورة محفوظة <button type="button" class="lnk" data-act="entimg" data-id="${x.imgId||x.id}">عرض</button> — ارفع صورة جديدة لو تبي تغيّرها</p>`:''}
   <img id="du_pv" hidden alt="" style="max-width:100%;max-height:180px;border-radius:10px;border:1px solid var(--line);margin:0 0 10px"></div>`}
  <div class="g2"><label class="fld">التاريخ<input type="date" id="e_d" value="${x?x.date:today()}"></label><label class="fld">المبلغ<input id="e_a" inputmode="decimal" value="${x?x.amount:''}" placeholder="0"></label></div>
  ${x&&x.due?`<p class="rd" style="margin:-4px 0 10px;font-size:13px">الضريبة تتبع الاستحقاق${enVat(x)>0?': <b class="num">'+fmt(x.vat)+'</b>':' (بدون ضريبة)'}</p>`:`<label class="fld" style="margin-bottom:6px">الضريبة</label><div class="seg" id="du_vs"><button data-act="duvat" data-v="y" class="p">يوجد ضريبة (شامل الضريبة)</button><button data-act="duvat" data-v="n" class="p">لا يوجد ضريبة</button></div>
@@ -823,9 +836,9 @@ const salesT=()=>S.assets.sales.reduce((a,x)=>a+(+x.price||0),0);
 function aFilt(skipCat){const q=FA.q.trim();return S.assets.items.filter(x=>(skipCat||catMatch('assets',FA.cats,x.cat))&&(!q||(x.name||'').includes(q)||(x.note||'').includes(q))&&amtOK(x.value,FA))}
 function paintA(){
  const list=aFilt().sort((a,b)=>(b.value||0)-(a.value||0)),t=aSum(list);
- $('#asum').innerHTML=`<div class="sbox"><span>إجمالي قيمة الأصول</span><b class="num">${fmt(t.v)}</b></div><div class="sbox"><span>عدد الأصول</span><b class="num">${fmt(t.n)}</b></div><div class="sbox i"><span>مبلغ المبيعات</span><b class="num cin">${fmt(salesT())}</b></div>${asVat()?`<div class="sbox vt"><span>ضريبة الأصول</span><b class="num">${fmt(r2(list.reduce((q,x)=>q+vatT(x.wd||[]),0)))}</b></div>`:''}`;
+ $('#asum').innerHTML=`<div class="sbox"><span>إجمالي قيمة الأصول</span><b class="num">${fmt(t.v)}</b></div><div class="sbox"><span>عدد الأصول</span><b class="num">${fmt(t.n)}</b></div><div class="sbox i"><span>مبلغ المبيعات</span><b class="num cin">${fmt(salesT())}</b></div>${asVat()?`<div class="sbox vt"><span>ضريبة الأصول</span><b class="num">${fmt(r2(list.reduce((q,x)=>q+aVat(x),0)))}</b></div>`:''}`;
  $('#acount').textContent=list.length+' أصل';
- $('#alist').innerHTML=list.length?cut('al',list).map(x=>`<div class="row" style="grid-template-columns:minmax(0,1fr) auto auto"><span><span class="rc">${esc(x.name)}</span> <span class="tag">${esc(x.cat?catLbl('assets',x.cat):'بدون تصنيف')}</span>${+x.count?'':' <span class="tag pend">مباع بالكامل</span>'}<br><span class="rn">العدد: <span class="num">${fmt(x.count)}</span>${x.pdate?' · تاريخ الشراء: '+dshow(x.pdate):''}${x.wd?.length?' · ↩ من: '+esc(asSrc(x))+(vatT(x.wd)?' · الضريبة <span class="num">'+fmt(vatT(x.wd))+'</span>':''):''}${x.note?' · '+esc(x.note):''}</span></span><span class="ra num">${fmt(x.value)}</span><span class="racts">${+x.count>0?`<button class="btn sm gold" data-act="asell" data-id="${x.id}">بيع</button>`:''}<button class="icon-b" data-act="aedit" data-id="${x.id}" aria-label="تعديل">${ICON.edit}</button>${isAdmin()?`<button class="icon-b" data-act="adel" data-id="${x.id}" aria-label="حذف">${ICON.del}</button>`:''}</span></div>`).join('')+expB('al',list.length):'<div class="empty" style="border:0">ما فيه أصول.</div>';
+ $('#alist').innerHTML=list.length?cut('al',list).map(x=>`<div class="row" style="grid-template-columns:minmax(0,1fr) auto auto"><span><span class="rc">${esc(x.name)}</span> <span class="tag">${esc(x.cat?catLbl('assets',x.cat):'بدون تصنيف')}</span>${+x.count?'':' <span class="tag pend">مباع بالكامل</span>'}<br><span class="rn">العدد: <span class="num">${fmt(x.count)}</span>${x.pdate?' · تاريخ الشراء: '+dshow(x.pdate):''}${x.wd?.length?' · ↩ من: '+esc(asSrc(x))+(vatT(x.wd)?' · الضريبة <span class="num">'+fmt(vatT(x.wd))+'</span>':''):''}${enVat(x)>0?' · الضريبة <span class="num">'+fmt(x.vat)+'</span> · المورد: '+esc(x.seller||'')+' · '+esc(x.vatNo||''):''}${x.img?` · <button class="lnk" data-act="entimg" data-id="${x.id}">صورة الفاتورة</button>`:''}${x.note?' · '+esc(x.note):''}</span></span><span class="ra num">${fmt(x.value)}</span><span class="racts">${+x.count>0?`<button class="btn sm gold" data-act="asell" data-id="${x.id}">بيع</button>`:''}<button class="icon-b" data-act="aedit" data-id="${x.id}" aria-label="تعديل">${ICON.edit}</button>${isAdmin()?`<button class="icon-b" data-act="adel" data-id="${x.id}" aria-label="حذف">${ICON.del}</button>`:''}</span></div>`).join('')+expB('al',list.length):'<div class="empty" style="border:0">ما فيه أصول.</div>';
  const base=aFilt(true),g={};
  const tops=grpTotals('assets',base,x=>({v:+x.value||0,n:+x.count||0})),tt=aSum(base);
  const tr=(c,v,cls)=>`<tr class="pick ${cls||''} ${FA.cats.includes(c)?'sel':''}" data-act="apick" data-c="${esc(c)}"><td>${cls==='kid'?'<span class="rd">↳</span> ':''}${c==='__none'?'بدون تصنيف':esc(c)} <span class="rd">(${v.c})</span></td><td class="num">${fmt(v.n||0)}</td><td class="num">${fmt(v.v||0)}</td></tr>`;
@@ -833,16 +846,23 @@ function paintA(){
 }
 const asSrc=x=>[...new Set((x.wd||[]).map(w=>w.holdName||payName(w.pay)).filter(Boolean))].join('، ');
 function assetModal(id){
- const A=S.assets,x=id?A.items.find(i=>i.id===id):null;M={aid:id};
+ const A=S.assets,x=id?A.items.find(i=>i.id===id):null;const lk=!!x?.wd?.length;
+ /* الضريبة على قيمة الشراء: القيمة الحالية + اللي نقص بالبيع */
+ M={aid:id,edue:lk,type:'out',vat:x&&!lk?(enVat(x)>0?'y':x.vat===0?'n':''):'',img:null,vx:x?asSold0(x.id):0};
  modal(`<h3>${x?'تعديل أصل':'إضافة أصل'}</h3>
+ ${lk?'':pkHTML(x)}
  <label class="fld">اسم الأصل<input id="a_n" value="${esc(x?.name||'')}"></label>
  <label class="fld">تاريخ الشراء<input type="date" id="a_d" value="${x?.pdate||''}"></label>
  <div class="g2"><label class="fld">القيمة الإجمالية<input id="a_v" inputmode="decimal" value="${x?x.value:''}" placeholder="0" ${x?.wd?.length?'disabled':''}></label><label class="fld">العدد<input id="a_c" inputmode="numeric" value="${x?x.count:''}" placeholder="0"></label></div>
- ${x?.wd?.length?`<p class="rd" style="margin:-6px 0 10px;font-size:13px">القيمة جاية من سحب من حساب «${esc(asSrc(x))}»، وتعديلها من صفحة الحساب نفسه.</p>`:''}
+ ${x?.wd?.length?`<p class="rd" style="margin:-6px 0 10px;font-size:13px">القيمة جاية من سحب من حساب «${esc(asSrc(x))}»، وتعديلها من صفحة الحساب نفسه.</p>`:vtHTML(x)}
  <label class="fld">التصنيف${cbxHTML('assets',x?.cat||'')}</label>
  <label class="fld">ملاحظة<textarea id="a_no" rows="2">${esc(x?.note||'')}</textarea></label>
  <div class="mact"><button class="btn pri" data-act="asave">حفظ</button><button class="btn" data-act="close">إلغاء</button></div>`);
+ duVatUI();
 }
+const asSold0=id=>r2(S.assets.sales.filter(y=>y.assetId===id).reduce((t,y)=>t+(+sDv(y)||0),0));
+/* ضريبة الأصل: فاتورته المباشرة، أو السحوبات المربوطة فيه */
+const aVat=a=>r2(vatT(a.wd||[])+enVat(a));
 
 function sellModal(id,saleId){const sl=saleId?S.assets.sales.find(x=>x.id===saleId):null;const x=S.assets.items.find(i=>i.id===(sl?sl.assetId:id));M={sid:x?.id,saleId};
  const base=sBase();
@@ -1269,8 +1289,8 @@ function projectsWS(){
 }
 function assetsWS(list,fd){
  const sh=Sheet(8);sh.title(`${CO} — أصول الشركة`).info(`تاريخ التصدير: ${stamp()}   |   الفلتر: ${fd}`).blank().head(['اسم الأصل','التصنيف','تاريخ الشراء','العدد','القيمة الإجمالية','الضريبة','مسحوب من','الملاحظة']);
- list.forEach((x,i)=>{const z=+x.count?(i%2?'F5F5F0':null):'F3DFD9';sh.row([withFill(tx(x.name+(+x.count?'':' (مباع بالكامل)')),z),withFill(tx(x.cat?catLbl('assets',x.cat):'بدون تصنيف'),z),withFill(ct(x.pdate?dshow(x.pdate):''),z),nN(x.count,0,z),nN(x.value,0,z),vatT(x.wd||[])?nN(vatT(x.wd),0,z):withFill(ct(''),z),withFill(tx(asSrc(x)),z),withFill(tx(x.note),z)])});
- const t=aSum(list);sh.row([withFill(tx('المجموع'),TOT),withFill(ct(''),TOT),withFill(ct(''),TOT),nN(t.n,1,TOT),nN(t.v,1,TOT),nN(r2(list.reduce((q,x)=>q+vatT(x.wd||[]),0)),1,TOT),withFill(ct(''),TOT),withFill(ct(''),TOT)]);
+ list.forEach((x,i)=>{const z=+x.count?(i%2?'F5F5F0':null):'F3DFD9';sh.row([withFill(tx(x.name+(+x.count?'':' (مباع بالكامل)')),z),withFill(tx(x.cat?catLbl('assets',x.cat):'بدون تصنيف'),z),withFill(ct(x.pdate?dshow(x.pdate):''),z),nN(x.count,0,z),nN(x.value,0,z),aVat(x)?nN(aVat(x),0,z):withFill(ct(''),z),withFill(tx(asSrc(x)),z),withFill(tx(x.note),z)])});
+ const t=aSum(list);sh.row([withFill(tx('المجموع'),TOT),withFill(ct(''),TOT),withFill(ct(''),TOT),nN(t.n,1,TOT),nN(t.v,1,TOT),nN(r2(list.reduce((q,x)=>q+aVat(x),0)),1,TOT),withFill(ct(''),TOT),withFill(ct(''),TOT)]);
  return sh.build([26,16,13,10,18,12,24,30]);
 }
 function salesWS(){
@@ -1680,7 +1700,7 @@ const hdRecs=aid=>HD().hrec.filter(r=>r.acc===aid).sort((a,b)=>(b.date||'').loca
 const hdLocs=()=>[...LEDK.map(k=>({k,n:SEC[k]})),{k:'assets',n:SEC.assets},...S.projects.filter(p=>!p.closed).map(p=>({k:'p:'+p.id,n:'مشروع: '+p.name})),...(S.ak?.b||[]).map(b=>({k:'b:'+b.id,n:'عقارات: '+b.n}))];
 const hdEnt=f=>{const o=[];LEDK.forEach(k=>S.ledgers[k].items.forEach(x=>{if(f(x))o.push({...x,_k:k})}));S.projects.forEach(p=>p.items.forEach(x=>{if(f(x))o.push({...x,_k:'p:'+p.id})}));Object.entries(S.akL||{}).forEach(([bid,L])=>L.items.forEach(x=>{if(f(x))o.push({...x,_k:'b:'+bid})}));(S.ak?.b||[]).forEach(b=>akItems(b).forEach(x=>{if(f(x))o.push({...x,_k:'b:'+b.id})}));S.assets.items.forEach(a=>(a.wd||[]).forEach(w=>{const x={...w,type:'out',cat:a.cat||'',aid:a.id,an:a.name};if(f(x))o.push({...x,_k:'assets'})}));return o};
 /* ===== السحب إلى أصول الشركة: السحوبات تنحفظ داخل الأصل (wd) وقيمته تزيد وتنقص معها ===== */
-const asVat=()=>r2(S.assets.items.reduce((t,a)=>t+vatT(a.wd||[]),0));
+const asVat=()=>r2(S.assets.items.reduce((t,a)=>t+aVat(a),0));
 const asById=id=>S.assets.items.find(a=>a.id===id);
 /* نفس الأصل: من نفس الاستحقاق، أو من نفس المبلغ وبنفس الاسم */
 const asSame=(w,n)=>S.assets.items.find(a=>+a.count>0&&(a.wd||[]).some(y=>y.id!==w.id&&(w.due?y.due===w.due:w.hold?y.hold===w.hold&&catN(a.name)===catN(n):false)));
@@ -2086,7 +2106,7 @@ const dimg={
  del(id){if(!CLOUD){delete DIMG[id];return}db.collection('dimg').doc(id).delete().catch(()=>{})}
 };
 function duVatUI(){
- const v=M.vat,a=r2(toNum(($('#du_m')||$('#e_a'))?.value)),i=$('#du_vi'),b=$('#du_vb');if(!b)return;
+ const v=M.vat,a=r2(toNum(qF().a?.value)+(M.vx||0)),i=$('#du_vi'),b=$('#du_vb');if(!b)return;
  if($('#e_sup')){$('#e_sup').hidden=M.type==='in'}
  if($('#e_il'))$('#e_il').textContent=v==='y'&&!($('#e_sup')&&M.type==='in')?'(إجباري)':'(اختياري)';
  document.querySelectorAll('#du_vs button').forEach(x=>x.classList.toggle('on',x.dataset.v===v));
@@ -2122,18 +2142,18 @@ document.addEventListener('change',e=>{if(e.target.id==='du_a')setTimeout(supAut
 document.addEventListener('mousedown',e=>{const it=e.target.closest?.('[data-sup]');if(!it)return;e.preventDefault();e.stopImmediatePropagation();const a=(S.payroll.hacc||[]).find(z=>z.id===it.dataset.sup);if(a){M.sAuto=null;supSet(a)}$('#du_sll').hidden=true},true);
 const qrSt=(k,h)=>{const e=$('#du_qs');if(!e)return;e.className='qrs '+(k||'');e.innerHTML=h||'';e.hidden=!k};
 /* تعبئة الخانات من الباركود: الفاضي أو اللي عبّاه الباركود بس، واللي كتبه المستخدم ما يتغير وننبهه لو مختلف */
-const qF=()=>({a:$('#du_m')||$('#e_a'),d:$('#du_d')||$('#e_d'),s:$('#du_sl'),n:$('#du_vn')});
+const qF=()=>({a:$('#du_m')||$('#e_a')||$('#sp_t')||$('#a_v'),d:$('#du_d')||$('#e_d')||$('#a_d'),s:$('#du_sl'),n:$('#du_vn')});
 function qrUndo(){const q=M.qf,F=qF();M.qf=null;M.qrv=null;supWarn(null);if(!q)return;
  if(q.a!=null&&F.a.value===q.a)F.a.value='';if(q.d!=null&&F.d.value===q.d)F.d.value=q.d0;if(q.v&&M.vat===q.v)M.vat='';
- if(q.s!=null&&F.s.value===q.s&&F.n.value===q.n){F.s.value='';F.n.value=''}duVatUI();supAuto()}
+ if(q.s!=null&&F.s.value===q.s&&F.n.value===q.n){F.s.value='';F.n.value=''}duVatUI();spCalc();supAuto()}
 function qrFill(qr){
- const F=qF(),q=M.qf={},ok=[],w=[],isNew=!M.id&&!M.did,inc=$('#e_sup')&&M.type==='in';
- if(qr.total>0){const v=String(r2(qr.total));if(!F.a.value.trim()){F.a.value=q.a=v;ok.push('المبلغ')}else if(r2(toNum(F.a.value))!==r2(qr.total))w.push('المبلغ في الفاتورة '+fmt(qr.total)+' والمكتوب مختلف')}
+ const F=qF(),q=M.qf={},ok=[],w=[],isNew=!M.id&&!M.did&&!M.aid,inc=$('#e_sup')&&M.type==='in';
+ if(qr.total>0){const v=String(r2(qr.total));if(!F.a.value.trim()){F.a.value=q.a=v;ok.push('المبلغ')}else if(r2(toNum(F.a.value)+(M.vx||0))!==r2(qr.total))w.push('المبلغ في الفاتورة '+fmt(qr.total)+' والمكتوب مختلف')}
  if(qr.date){if(!F.d.value||(isNew&&F.d.value===today())){q.d0=F.d.value;F.d.value=q.d=qr.date;ok.push('التاريخ')}else if(F.d.value!==qr.date)w.push('تاريخ الفاتورة '+qr.date+' والمكتوب مختلف')}
  const vt=qr.vatAmt===0?'n':'y';if(!M.vat){M.vat=q.v=vt;ok.push('الضريبة')}else if(M.vat!==vt)w.push(vt==='y'?'الفاتورة فيها ضريبة':'الفاتورة ما فيها ضريبة');
  if(vt==='y'&&qr.vatAmt!=null&&qr.total>0&&Math.abs(qr.vatAmt-vatOf(qr.total))>0.05)w.push('ضريبة الفاتورة '+fmt(qr.vatAmt)+' والموقع يحسبها 15% من كامل المبلغ '+fmt(vatOf(qr.total)));
  if(!inc&&!qr.own){M.qrv=qr.vatNo;const pa=supBy(F.s.value),keep=pa&&(pa.vatNo?pa.vatNo===qr.vatNo:!(M.sAuto&&M.sAuto.name===F.s.value));F.n.value=qr.vatNo;if(!keep)F.s.value=qr.seller||'';q.s=F.s.value;q.n=F.n.value;supWarn(pa);supChk();if(M.vat==='y')ok.push('المورد ورقمه الضريبي')}
- duVatUI();
+ duVatUI();spCalc();
  qrSt('ok','✅ تم قراءة الباركود'+(!qr.own&&qr.seller?' — '+esc(qr.seller):'')+(ok.length?'<br><small>تعبّى: '+ok.join('، ')+'. راجع قبل الحفظ</small>':'')+w.map(t=>'<br><span class="cout">⚠️ '+esc(t)+'</span>').join(''));
 }
 async function duFile(file){
@@ -2167,7 +2187,7 @@ const vatAct={
  entimg:d=>showDimg(d.id)
 };
 document.addEventListener('change',e=>{if(e.target.id==='du_fv'){DV.vat=e.target.value;render();return}if(e.target.id==='du_f'){const f=e.target.files[0];e.target.value='';duFile(f)}});
-document.addEventListener('input',e=>{if(e.target.id==='du_m'||e.target.id==='e_a')duVatUI()});
+document.addEventListener('input',e=>{if(['du_m','e_a','sp_t','a_v'].includes(e.target.id))duVatUI()});
 
 /* ========== الأحداث ========== */
 const A={
@@ -2201,7 +2221,7 @@ const A={
    if(!vat)return toast('اختر: يوجد ضريبة أو لا يوجد ضريبة');
    let sel={vatNo:'',seller:''};
    if(vat==='y'&&rec.type==='out'){if(!newImg&&!(old&&(old.img||enVat(old)>0)))return toast('ارفع صورة الفاتورة');sel=readSel();if(sel.err)return toast(sel.err);svT=supTgt(sel)}
-   Object.assign(rec,{vat:vat==='y'?vatOf(rec.amount):0,vatNo:sel.vatNo,seller:sel.seller,img:newImg?Date.now():(old&&old.img)||0});
+   Object.assign(rec,newImg&&old&&old.imgId?{imgId:''}:{},{vat:vat==='y'?(old&&enVat(old)>0&&old.amount===rec.amount?old.vat:vatOf(rec.amount)):0,vatNo:sel.vatNo,seller:sel.seller,img:newImg?Date.now():(old&&old.img)||0});
    vtx=vat==='y'?' — شامل ضريبة '+fmt(rec.vat)+(sel.seller?' — المورد: '+sel.seller:'')+supMsg(svT):' — بدون ضريبة';
   }
   if(old&&old.pay===PERS&&pay!==PERS&&!isAdmin())return toast('إلغاء الدفع من الشخصي للمدير بس');
@@ -2227,17 +2247,21 @@ const A={
   if(sel.length<2)return toast('اختر مشروعين أو أكثر');
   if(sc!==tc)return toast('مجموع التوزيع لازم يساوي المبلغ الإجمالي');
   if(sel.some(id=>!(toNum(spInp(id).value)>0)))return toast('كل مشروع مختار لازم يكون نصيبه أكبر من صفر');
+  const vat=M.vat,newImg=M.img;let sup={vatNo:'',seller:''},svT=null;if(!vat)return toast('اختر: يوجد ضريبة أو لا يوجد ضريبة');
+  if(vat==='y'&&M.type==='out'){if(!newImg)return toast('ارفع صورة الفاتورة');sup=readSel();if(sup.err)return toast(sup.err);svT=supTgt(sup)}
   let c=$('#e_c').value;
   if(c==='__new'){c=$('#e_cn').value.trim();if(!c)return toast('اكتب اسم التصنيف')}
   c=canonCat(c,null);
   const pay=M.type==='out'?$('#e_p').value:'',base={type:M.type,date:$('#e_d').value,cat:c,note:$('#e_n').value.trim(),pay},gid=uid();
   if(isHP(pay)){const r=hdAccRem(pay.slice(2));if(tc>Math.round(r*100))return toast('المبلغ أكبر من رصيد حساب '+payName(pay)+' ('+fmt(r)+')')}
-  const recs=sel.map(id=>({p:S.projects.find(x=>x.id===id),r:{...base,amount:Math.round(toNum(spInp(id).value)*100)/100}}));
+  const vs=vat==='y'?vatShare(sel.map(id=>Math.round(toNum(spInp(id).value)*100))):null,imgAt=newImg?Date.now():0;
+  const recs=sel.map((id,i)=>({p:S.projects.find(x=>x.id===id),r:{...base,amount:Math.round(toNum(spInp(id).value)*100)/100,vat:vs?vs[i]:0,vatNo:sup.vatNo,seller:sup.seller,img:imgAt,...(imgAt?{imgId:gid}:{})}}));
   const d=[];recs.forEach(({r})=>dupAll(r).forEach(x=>{if(!d.some(y=>y.id===x.id))d.push(x)}));
   const lines=recs.map(({p,r})=>`${p.name}: ${fmt(r.amount)}`).join(' ، ');
-  withDup(d,'يوجد قيد مشابه مسجّل مسبقاً',d.map(dupCard),()=>ask(`إضافة ${base.type==='in'?'دخل':'مصروف'} بمبلغ ${fmt(tc/100)}${c?' — '+c:''} موزّع على ${recs.length} مشاريع: ${lines}${pay?' — من حساب: '+payName(pay):''}؟`,'إضافة',()=>{
+  withDup(d,'يوجد قيد مشابه مسجّل مسبقاً',d.map(dupCard),()=>ask(`إضافة ${base.type==='in'?'دخل':'مصروف'} بمبلغ ${fmt(tc/100)}${vat==='y'?' — شامل ضريبة '+fmt(vatOf(tc/100))+(sup.seller?' — المورد: '+sup.seller:'')+supMsg(svT):' — بدون ضريبة'}${c?' — '+c:''} موزّع على ${recs.length} مشاريع: ${lines}${pay?' — من حساب: '+payName(pay):''}؟`,'إضافة',async()=>{
+   try{if(newImg)await dimg.put(gid,newImg)}catch(e){console.error(e);return toast('تعذر حفظ صورة الفاتورة: '+(e.code==='permission-denied'?'ما عندك صلاحية':'تحقق من الاتصال'))}
    recs.forEach(({p,r})=>{if(c&&!p.cats.includes(c))p.cats.push(c);const it={id:uid(),...r,split:gid,by:me.name,at:Date.now()};p.items.push(it);syncRef('p:'+p.id,it)});
-   save();closeM();render();toast('تم الحفظ في '+recs.length+' مشاريع')}));
+   supSave(svT,sup.vatNo);save();closeM();render();toast('تم الحفظ في '+recs.length+' مشاريع')}));
  },
  close:closeM,
  xexp:()=>exportPage(),
@@ -2327,11 +2351,17 @@ const A={
   let c=$('#e_c').value;if(c==='__new'){c=$('#e_cn').value.trim();if(!c)return toast('اكتب اسم التصنيف')}
   c=canonCat(c,A);
   const rec={name:n,pdate:$('#a_d').value,value:Math.round(v*100)/100,count:cn,cat:c,note:$('#a_no').value.trim()};
+  const old=id&&A.items.find(x=>x.id===id),nid=id||uid(),newImg=M.img,vat=M.vat;let svT=null,vtx='',sel={vatNo:'',seller:''};
+  if(!M.edue){if(!vat&&!old)return toast('اختر: يوجد ضريبة أو لا يوجد ضريبة');
+   if(vat==='y'){if(!newImg&&!(old&&(old.img||enVat(old)>0)))return toast('ارفع صورة الفاتورة');sel=readSel();if(sel.err)return toast(sel.err);svT=supTgt(sel)}
+   if(vat){Object.assign(rec,{vat:vat==='y'?(old&&enVat(old)>0&&old.value===rec.value?old.vat:vatOf(r2(rec.value+M.vx))):0,vatNo:sel.vatNo,seller:sel.seller});vtx=vat==='y'?' — شامل ضريبة '+fmt(rec.vat)+' — المورد: '+sel.seller+supMsg(svT):' — بدون ضريبة'}
+   if(newImg)rec.img=Date.now()}
   const d=dupA(rec,id);
-  withDup(d,'يوجد أصل مشابه مسجّل مسبقاً',d.map(dupACard),()=>conf(!!id,`${id?'حفظ تعديل':'إضافة'} "${n}" بقيمة ${fmt(rec.value)} وعدد ${fmt(cn)}؟`,id?'حفظ التعديل':'إضافة',()=>{
+  withDup(d,'يوجد أصل مشابه مسجّل مسبقاً',d.map(dupACard),()=>conf(!!id,`${id?'حفظ تعديل':'إضافة'} "${n}" بقيمة ${fmt(rec.value)} وعدد ${fmt(cn)}${vtx}؟`,id?'حفظ التعديل':'إضافة',async()=>{
+   try{if(newImg)await dimg.put(nid,newImg)}catch(e){console.error(e);return toast('تعذر حفظ صورة الفاتورة: '+(e.code==='permission-denied'?'ما عندك صلاحية':'تحقق من الاتصال'))}
    if(c&&!A.cats.includes(c))A.cats.push(c);
-   if(id){const it=A.items.find(x=>x.id===id),ov=it.value;Object.assign(it,rec,{editedBy:me.name});if(lk)it.value=ov}else A.items.push({id:uid(),...rec,by:me.name,at:Date.now()});
-   save();closeM();render();toast('تم الحفظ')}))},
+   if(id){const it=A.items.find(x=>x.id===id),ov=it.value;Object.assign(it,rec,{editedBy:me.name});if(lk)it.value=ov}else A.items.push({id:nid,...rec,by:me.name,at:Date.now()});
+   supSave(svT,rec.vatNo);save();closeM();render();toast('تم الحفظ')}))},
  adel:d=>{const x=S.assets.items.find(i=>i.id===d.id);if(x.wd?.length){if(!isAdmin())return;const E=hdEnt(y=>y.aid===x.id);return linkAsk(`حذف الأصل "${x.name}"؟`,E.map(entLine),'بينحذف الأصل مع السحوبات، والمبلغ يرجع للحساب أو الاستحقاق.'+asSold(E),'حذف',()=>{S.assets.items=S.assets.items.filter(i=>i.id!==x.id);save();closeM();render();toast('تم الحذف')})}ask2(`حذف الأصل "${x.name}"؟`,'حذف',()=>{S.assets.items=S.assets.items.filter(i=>i.id!==d.id);save();closeM();render();toast('تم الحذف')})},
  asell:d=>sellModal(d.id),
  sellok:()=>{const q=toNum($('#s_q').value),pr=toNum($('#s_p').value),sid=M.saleId,x=S.assets.items.find(i=>i.id===M.sid),b=sBase();
