@@ -377,7 +377,7 @@ const base=k=>k==='py'&&PH()?8:4;
 const shown=k=>k==='pr'||k==='sv'?(EXP[k]?1e9:20):(EXP[k]||base(k));
 const cut=(k,a)=>a.slice(0,shown(k));
 const expB=(k,n)=>k==='pr'||k==='sv'?(n>20?`<button class="more" data-act="exp" data-x="${k}" data-n="${n}">${EXP[k]?'إخفاء ▲':`عرض باقي ${k==='sv'?'الخدمات':'المشاريع'} ▼ <span class="rd">(${n-20})</span>`}</button>`:''):n>base(k)?`<button class="more" data-act="exp" data-x="${k}" data-n="${n}">${n>shown(k)?`عرض 5 أكثر ▼ <span class="rd">(باقي ${n-shown(k)})</span>`:'إخفاء ▲'}</button>`:'';
-function go(name,arg){if(name!=='ins')INQ.all='';INQ.one='';view={name,arg};render();scrollTo(0,0)}
+function go(name,arg){if(name!==view.name)INQ.all='';INQ.one='';view={name,arg};render();scrollTo(0,0)}
 let tt;function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('show'),2200)}
 
 /* ========== الرسم ========== */
@@ -1791,7 +1791,7 @@ const inQ=t=>inNorm(t).split(' ').filter(Boolean);
 const inHit=(Q,...t)=>{const h=t.map(inNorm).join(' ');return Q.every(w=>h.includes(w))};
 const inQBox=(ph,n)=>{const v=view.arg?INQ.one:INQ.all;return n?`<div class="inq"><input id="in_q" type="text" enterkeyhint="search" autocomplete="off" placeholder="${ph}" aria-label="${ph}" value="${esc(v)}"><button class="icon-b" id="in_qx" data-act="inqx" aria-label="مسح البحث" ${v?'':'hidden'}>✕</button></div>`:''};
 const inNums=(a,o,r,n)=>`<div class="prv t3"><div>${n}<b class="num">${fmt(a)}</b></div><div>المسحوب<b class="num">${fmt(o)}</b></div><div>الباقي<b class="num ${r?'cin':''}">${fmt(r)}</b></div></div>`;
-const inPaint=()=>{const l=$('#in_list');if(l)l.innerHTML=inListHTML();const x=$('#in_qx');if(x)x.hidden=!$('#in_q').value};
+const inPaint=()=>{const l=$('#in_list');if(l)l.innerHTML=view.name==='holds'?hdListHTML():inListHTML();const x=$('#in_qx');if(x)x.hidden=!$('#in_q').value};
 function inListHTML(){
  const acc=view.arg&&inAcc(view.arg),m=inMap(),nums=inNums;
  if(!acc){
@@ -1917,31 +1917,43 @@ const inAct={
 
 const hdCard=()=>{const ok=S.prOk,t=ok?hdAllT():null;return `<div class="card c-holds"><button class="cmain" data-act="go" data-v="holds"><span class="ichd"><span class="ic">${ICON.holds}</span><span class="tap">اضغط للعرض</span></span><span class="cn">حسابات الأشخاص والمحلات</span><span class="cnet num">${ok?fmt(t.r):'…'}</span><span class="csub">${ok?`الرصيد<br>${HD().hacc.length} حساب · مسجل <span class="num">${fmt(t.a)}</span> · مسحوب <span class="num">${fmt(t.o)}</span>`:esc(S.prErr||'جاري التحميل…')}</span></button><div class="qa"><button class="btn pri" data-act="hdaccm">+ حساب</button></div></div>`};
 
+/* بحث حسابات الأشخاص والمحلات: نفس بحث حوالات واردة (INQ) */
+const hdDues=aid=>S.dues.filter(d=>d.acc===aid&&d.status!=='rej').sort((a,b)=>(b.at||0)-(a.at||0));
+function hdListHTML(){
+ const acc=view.arg&&hdAcc(view.arg);
+ if(!acc){
+  const Q=inQ(INQ.all),all=HD().hacc.slice().sort((a,b)=>a.name.localeCompare(b.name,'ar')),line=(d,a,n)=>`<div class="hdl"><span style="overflow-wrap:anywhere">${dshow(d)} · <b class="num">${fmt(a)}</b>${n?' · '+esc(n):''}</span></div>`;
+  const L=all.map(a=>{if(!Q.length)return {a,hr:[],hd:[]};const me1=[a.name,a.vatNo,a.note],ok=inHit(Q,...me1),hr=hdRecs(a.id).filter(r=>ok||inHit(Q,...me1,r.note)),hd=hdDues(a.id).filter(d=>ok||inHit(Q,...me1,d.cat,d.note));return ok||hr.length||hd.length?{a,hr,hd}:null}).filter(Boolean);
+  return `<div class="panel"><h3><span>الحسابات</span><span class="rd">${Q.length?L.length+' من '+all.length:all.length}</span></h3>${L.length?L.map(({a,hr,hd})=>{const s=hdAccT(a.id);
+   return `<div class="prr"><div class="prn"><button class="rc lnk" data-act="go" data-v="holds" data-k="${a.id}">${esc(a.name)}</button> <span class="tag">${HDT[a.type]||''}</span>${a.vatNo?`<br><span class="rn">الرقم الضريبي: <span class="num">${esc(a.vatNo)}</span></span>`:''}${a.note?`<br><span class="rn">${esc(a.note)}</span>`:''}</div>
+   <div class="prv"><div>المسجل<b class="num">${fmt(s.a)}</b></div><div>المسحوب<b class="num cout">${fmt(s.o)}</b></div><div>الرصيد<b class="num ${s.r<0?'cout':s.r?'cin':''}">${fmt(s.r)}</b></div></div>
+   <div class="pra"><button class="btn sm pri" data-act="go" data-v="holds" data-k="${a.id}">فتح</button></div>${hr.length+hd.length?`<div class="hdw">${hr.map(r=>line(r.date,r.amount,r.note)).join('')}${hd.map(d=>line(d.date,d.amount,['استحقاق',d.cat,d.note].filter(Boolean).join(' · '))).join('')}</div>`:''}</div>`}).join(''):`<div class="empty" style="border:0">${Q.length?'ما فيه نتائج للبحث.':'ما فيه حسابات. أضف شخص أو محل.'}</div>`}</div>`;
+ }
+ const Q=inQ(INQ.one),aR=hdRecs(acc.id),aD=hdDues(acc.id),R=Q.length?aR.filter(r=>inHit(Q,r.note)):aR,DU=Q.length?aD.filter(d=>inHit(Q,d.cat,d.note)):aD;
+ return `<div class="panel"><h3><span>المبالغ</span><span class="rd">${Q.length?R.length+' من '+aR.length:R.length}</span></h3>${R.length?R.map(r=>{const w=hdWd(r.id),o=hdOut(r.id),rem=r2((+r.amount||0)-o);
+  return `<div class="prr"><div class="prn"><span class="rd">${dshow(r.date)}</span> ${rem<=0?'<span class="tag ref">تم السحب بالكامل</span>':o>0?'<span class="tag pend">سحب جزئي</span>':''}${r.note?`<br><span class="rn">${esc(r.note)}</span>`:''}</div>
+  <div class="prv"><div>المبلغ<b class="num">${fmt(r.amount)}</b></div><div>المسحوب<b class="num cout">${fmt(o)}</b></div><div>الرصيد<b class="num ${rem?'cin':''}">${fmt(rem)}</b></div></div>
+  ${w.length?`<div class="hdw">${w.map(x=>x.viaRet?`<div>↩ مرتجع بحوالة واردة من <b>${esc(x.inName||'')}</b> <b class="num cout">${fmt(x.part)}</b>${r2(x.part)!==r2(x.amount)?` <span class="rd">(جزء من ${fmt(x.amount)})</span>`:''} · ${dshow(x.date)}${x.note?' · '+esc(x.note):''}</div>`:x.viaDue?`<div>↩ استحقاق معتمد <b class="num cout">${fmt(x.part)}</b>${r2(x.part)!==r2(x.amount)?` <span class="rd">(جزء من ${fmt(x.amount)})</span>`:''} · ${dshow(x.date)}${x.note?' · '+esc(x.note):''}</div>`:`<div class="hdl"><span>↩ ${x.viaPay?'مصروف':'سحب'} <b class="num cout">${fmt(x.part)}</b>${x.viaPay&&r2(x.part)!==r2(x.amount)?` <span class="rd">(جزء من ${fmt(x.amount)})</span>`:''} إلى <b>${esc(entLoc(x))}</b> · ${dshow(x.date)}${x.cat?' · '+esc(x.cat):''}${x.note?' · '+esc(x.note):''}</span><span class="hdb"><button class="icon-b" data-act="hdedit" data-id="${x.id}" aria-label="تعديل">${ICON.edit}</button><button class="icon-b" data-act="hdedel" data-id="${x.id}" aria-label="حذف">${ICON.del}</button></span></div>`).join('')}</div>`:''}
+  <div class="pra">${rem>0?`<button class="btn sm out" data-act="hdwm" data-id="${r.id}">سحب</button>`:''}<button class="icon-b" data-act="hdrecm" data-id="${r.id}" aria-label="تعديل">${ICON.edit}</button><button class="icon-b" data-act="hdrecdel" data-id="${r.id}" aria-label="حذف">${ICON.del}</button></div></div>`}).join(''):`<div class="empty" style="border:0">${Q.length&&aR.length?'ما فيه نتائج للبحث.':'ما فيه مبالغ مسجلة.'}</div>`}</div>
+ <div class="panel" style="margin-top:14px"><h3><span>الاستحقاقات</span><span class="rd">${Q.length?DU.length+' من '+aD.length:DU.length}</span></h3>${DU.length?DU.map(d=>dueRow(d,'acc')).join(''):`<div class="empty" style="border:0">${Q.length&&aD.length?'ما فيه نتائج للبحث.':'ما فيه استحقاقات.'}</div>`}</div>`;
+}
 function holdsHTML(){
  const acc=view.arg&&hdAcc(view.arg);
  const top=`<div class="crumbs"><button data-act="go" data-v="home">الرئيسية</button>›${acc?`<button data-act="go" data-v="holds">حسابات الأشخاص والمحلات</button>›<span>${esc(acc.name)}</span>`:'<span>حسابات الأشخاص والمحلات</span>'}</div>`;
  if(!S.prOk)return top+`<div class="empty">${esc(S.prErr||'جاري التحميل…')}</div>`;
  const box=(n,v,c)=>`<div class="sbox ${c||''}"><span>${n}</span><b class="num">${fmt(v)}</b></div>`;
  if(!acc){
-  const L=HD().hacc.slice().sort((a,b)=>a.name.localeCompare(b.name,'ar')),t=hdAllT();
+  const t=hdAllT();
   return top+`<div class="phead"><h2>حسابات الأشخاص والمحلات</h2><button class="btn pri" data-act="hdaccm">+ إضافة شخص أو محل</button></div>
   <div class="sum">${box('المسجل',t.a)}${box('المسحوب',t.o,'o')}${box('الرصيد',t.r,'i')}</div>
-  <div class="panel"><h3><span>الحسابات</span><span class="rd">${L.length}</span></h3>${L.length?L.map(a=>{const s=hdAccT(a.id);
-   return `<div class="prr"><div class="prn"><button class="rc lnk" data-act="go" data-v="holds" data-k="${a.id}">${esc(a.name)}</button> <span class="tag">${HDT[a.type]||''}</span>${a.vatNo?`<br><span class="rn">الرقم الضريبي: <span class="num">${esc(a.vatNo)}</span></span>`:''}${a.note?`<br><span class="rn">${esc(a.note)}</span>`:''}</div>
-   <div class="prv"><div>المسجل<b class="num">${fmt(s.a)}</b></div><div>المسحوب<b class="num cout">${fmt(s.o)}</b></div><div>الرصيد<b class="num ${s.r<0?'cout':s.r?'cin':''}">${fmt(s.r)}</b></div></div>
-   <div class="pra"><button class="btn sm pri" data-act="go" data-v="holds" data-k="${a.id}">فتح</button></div></div>`}).join(''):'<div class="empty" style="border:0">ما فيه حسابات. أضف شخص أو محل.</div>'}</div>`;
+  ${inQBox('ابحث بالاسم أو الملاحظة',HD().hacc.length)}<div id="in_list">${hdListHTML()}</div>`;
  }
- const R=hdRecs(acc.id),t=hdAccT(acc.id),DU=S.dues.filter(d=>d.acc===acc.id&&d.status!=='rej').sort((a,b)=>(b.at||0)-(a.at||0));
+ const t=hdAccT(acc.id);
  return top+`<div class="phead"><h2>${esc(acc.name)} <span class="tag">${HDT[acc.type]||''}</span></h2><button class="btn pri" data-act="hdrecm">+ إضافة مبلغ</button><button class="icon-b" data-act="hdaccm" data-id="${acc.id}" aria-label="تعديل">${ICON.edit}</button><button class="icon-b" data-act="hdaccdel" data-id="${acc.id}" aria-label="حذف">${ICON.del}</button></div>
  ${acc.vatNo?`<p class="rd" style="margin-top:-6px">الرقم الضريبي: <b class="num">${esc(acc.vatNo)}</b></p>`:''}
  ${acc.note?`<p class="rd" style="margin-top:-6px">${esc(acc.note)}</p>`:''}
  <div class="sum">${box('إجمالي المسجل',t.a)}${box('المخصوم',t.o,'o')}${box('الرصيد',t.r,t.r<0?'o':'i')}</div>
- <div class="panel"><h3><span>المبالغ</span><span class="rd">${R.length}</span></h3>${R.length?R.map(r=>{const w=hdWd(r.id),o=hdOut(r.id),rem=r2((+r.amount||0)-o);
-  return `<div class="prr"><div class="prn"><span class="rd">${dshow(r.date)}</span> ${rem<=0?'<span class="tag ref">تم السحب بالكامل</span>':o>0?'<span class="tag pend">سحب جزئي</span>':''}${r.note?`<br><span class="rn">${esc(r.note)}</span>`:''}</div>
-  <div class="prv"><div>المبلغ<b class="num">${fmt(r.amount)}</b></div><div>المسحوب<b class="num cout">${fmt(o)}</b></div><div>الرصيد<b class="num ${rem?'cin':''}">${fmt(rem)}</b></div></div>
-  ${w.length?`<div class="hdw">${w.map(x=>x.viaRet?`<div>↩ مرتجع بحوالة واردة من <b>${esc(x.inName||'')}</b> <b class="num cout">${fmt(x.part)}</b>${r2(x.part)!==r2(x.amount)?` <span class="rd">(جزء من ${fmt(x.amount)})</span>`:''} · ${dshow(x.date)}${x.note?' · '+esc(x.note):''}</div>`:x.viaDue?`<div>↩ استحقاق معتمد <b class="num cout">${fmt(x.part)}</b>${r2(x.part)!==r2(x.amount)?` <span class="rd">(جزء من ${fmt(x.amount)})</span>`:''} · ${dshow(x.date)}${x.note?' · '+esc(x.note):''}</div>`:`<div class="hdl"><span>↩ ${x.viaPay?'مصروف':'سحب'} <b class="num cout">${fmt(x.part)}</b>${x.viaPay&&r2(x.part)!==r2(x.amount)?` <span class="rd">(جزء من ${fmt(x.amount)})</span>`:''} إلى <b>${esc(entLoc(x))}</b> · ${dshow(x.date)}${x.cat?' · '+esc(x.cat):''}${x.note?' · '+esc(x.note):''}</span><span class="hdb"><button class="icon-b" data-act="hdedit" data-id="${x.id}" aria-label="تعديل">${ICON.edit}</button><button class="icon-b" data-act="hdedel" data-id="${x.id}" aria-label="حذف">${ICON.del}</button></span></div>`).join('')}</div>`:''}
-  <div class="pra">${rem>0?`<button class="btn sm out" data-act="hdwm" data-id="${r.id}">سحب</button>`:''}<button class="icon-b" data-act="hdrecm" data-id="${r.id}" aria-label="تعديل">${ICON.edit}</button><button class="icon-b" data-act="hdrecdel" data-id="${r.id}" aria-label="حذف">${ICON.del}</button></div></div>`}).join(''):'<div class="empty" style="border:0">ما فيه مبالغ مسجلة.</div>'}</div>
- <div class="panel" style="margin-top:14px"><h3><span>الاستحقاقات</span><span class="rd">${DU.length}</span></h3>${DU.length?DU.map(d=>dueRow(d,'acc')).join(''):'<div class="empty" style="border:0">ما فيه استحقاقات.</div>'}</div>`;
+ ${inQBox('ابحث في الملاحظات',hdRecs(acc.id).length+hdDues(acc.id).length)}<div id="in_list">${hdListHTML()}</div>`;
 }
 function hdAccModal(id){
  const a=id?hdAcc(id):null;M={hid:id||null,ht:a?a.type:'shop'};
