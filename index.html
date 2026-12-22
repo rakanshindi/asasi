@@ -78,7 +78,7 @@ form label input,.fld input,.fld select,.fld textarea{margin-top:4px;color:var(-
 .ic svg{width:22px;height:22px}
 .tap{font-size:12px;font-weight:700;color:var(--mute);background:var(--card2);border-radius:20px;padding:3px 10px}
 .c-personal .ic{background:#3c6e8f}.c-projects .ic{background:var(--gold)}.c-services .ic{background:#3f7f6b}.c-office .ic{background:var(--pri)}.c-contracting .ic{background:#8a5a3c}.c-assets .ic{background:#6b5b8a}.c-payroll .ic{background:#4d7a4a}.c-holds .ic{background:#9a6b2f}.c-ins .ic{background:#2f7d5b}.seg.t2 button.on{border-color:var(--pri);background:var(--card2);color:var(--pri)}.c-akar .ic{background:#2b7a78}a.cmain{text-decoration:none;color:inherit}.c-dues .ic{background:#a0522d}
-.inq{position:relative;margin-bottom:10px}.inq input{width:100%;padding-inline-end:48px}.inq input:focus{transform:none!important;z-index:1!important}.inq .icon-b{position:absolute;z-index:15;inset-inline-end:5px;top:50%;transform:translateY(-50%);width:34px;height:34px;min-height:0}.inq .icon-b[hidden]{display:none}.hdw{grid-column:1/-1;font-size:13px;color:var(--mute);background:var(--card2);border-radius:10px;padding:6px 10px;margin:4px 0;line-height:1.7}.hdw b{color:var(--ink)}.hdl{display:flex;gap:6px;align-items:center;justify-content:space-between;padding:2px 0;border-bottom:1px dashed var(--line)}.hdl:last-child{border:0}.hdb{display:flex;gap:4px;flex:none}.hdb .icon-b{width:32px;height:32px;min-height:0}.rc.lnk{background:none;border:0;padding:0;font:inherit;font-weight:800;cursor:pointer;color:inherit;text-decoration:underline}
+.inb{display:inline-flex;align-items:center;justify-content:center;gap:6px}.inb svg{width:18px;height:18px;flex:none}.inb .nw{white-space:nowrap}.inq{position:relative;margin-bottom:10px}.inq input{width:100%;padding-inline-end:48px}.inq input:focus{transform:none!important;z-index:1!important}.inq .icon-b{position:absolute;z-index:15;inset-inline-end:5px;top:50%;transform:translateY(-50%);width:34px;height:34px;min-height:0}.inq .icon-b[hidden]{display:none}.hdw{grid-column:1/-1;font-size:13px;color:var(--mute);background:var(--card2);border-radius:10px;padding:6px 10px;margin:4px 0;line-height:1.7}.hdw b{color:var(--ink)}.hdl{display:flex;gap:6px;align-items:center;justify-content:space-between;padding:2px 0;border-bottom:1px dashed var(--line)}.hdl:last-child{border:0}.hdb{display:flex;gap:4px;flex:none}.hdb .icon-b{width:32px;height:32px;min-height:0}.rc.lnk{background:none;border:0;padding:0;font:inherit;font-weight:800;cursor:pointer;color:inherit;text-decoration:underline}
 .cn{font-size:19px;font-weight:800}
 .cnet{font-size:23px;font-weight:800;line-height:1.1;justify-self:start}
 .csub{font-size:13px;color:var(--mute)}
@@ -222,6 +222,28 @@ html:has(.ov,.pdfv){overflow:hidden}
 .ov{touch-action:none;overscroll-behavior:contain}
 .md{max-height:calc(100dvh - 28px);touch-action:manipulation;overscroll-behavior:contain;padding:14px}
 .md h3{font-size:18px;line-height:1.3;margin-bottom:6px}
+/* نوافذ الإضافة: على مقاس الشاشة، والحفظ ثابت تحت */
+.ov{padding:8px}
+.md{max-height:calc(100vh - 16px);max-height:calc(100dvh - 16px);padding:10px 12px}
+.md:has(>.mact:last-child){padding-bottom:0}
+.md>.mact:last-child{position:sticky;bottom:0;z-index:4;background:var(--card);margin:0 -12px!important;padding:7px 12px 10px}
+.md>.mact:last-child .btn{min-height:42px;padding-block:5px}
+.md .fld{margin-bottom:6px!important;font-size:12.5px;line-height:1.35}
+.md .fld input,.md .fld select,.md .fld textarea{margin-top:2px;min-height:38px;padding:5px 10px}
+.md .fld textarea{height:38px;display:block}.md .fld textarea:focus{height:78px}
+.md .cbx{margin-top:0}
+.md .g2{gap:8px}
+.fm{display:flex;gap:8px}.fm>*{flex:1 1 0;min-width:0}
+.fm:has(.cbl:not([hidden])){flex-wrap:wrap;gap:0}.fm:has(.cbl:not([hidden]))>*{flex-basis:100%}
+.md .seg{margin-bottom:6px}.md .seg button{min-height:36px;padding:2px 6px;font-size:13px;line-height:1.25}
+#du_pk .btn{min-height:38px;padding-block:4px;margin-bottom:3px!important}#du_pk .rd{margin:0 0 5px!important;font-size:11px!important;line-height:1.35}
+#du_pv{max-height:64px!important;margin-bottom:5px!important}.md .qrs{margin:0 0 5px;padding:4px 10px;font-size:12px}
+#du_vi{margin:-2px 0 5px!important;font-size:12px!important}#du_vi:empty{display:none}
+label.fld:has(+#du_vs){display:none}
+.md .spl{gap:4px;margin:2px 0 4px}.md .spr{padding:3px 8px}.md .spr input.sa{min-height:32px;padding:2px 8px}
+.md:has(#sp_t) .spl{max-height:max(80px,calc(100dvh - 545px))}.md:has(#sp_t):has(#du_vb:not([hidden])) .spl{max-height:max(80px,calc(100dvh - 625px))}
+.md .spt{display:flex;flex-wrap:wrap;gap:0 12px;font-size:12px;line-height:1.5;padding:4px 10px;margin:0}
+.home .phead .btn{line-height:1.2}.home .phead .inb{flex:1.25;gap:4px}.home .phead .inb svg{width:16px;height:16px}
 /* الخانة المختارة تكبر وترجع تصغر */
 input:not([type=checkbox]):not([type=file]):focus,select:focus,textarea:focus{font-size:20px!important;line-height:24.8px;font-weight:700;transform:scale(1.04);position:relative;z-index:3;box-shadow:0 6px 18px rgba(0,0,0,.28)}
 /* الرئيسية */
@@ -292,6 +314,12 @@ main.home{flex:1;width:100%;display:flex;flex-direction:column;padding:8px 8px 1
 .pyb{display:flex;width:100%;margin-top:8px}
 .paym .paddf{display:none;margin-top:8px}.paym .paddf.op{display:block}.paddf.op+.pyb{display:none}.pcx{display:inline-flex}
 .paym>.mact:last-child{margin-top:8px!important}
+}
+@media(max-width:700px) and (max-height:600px){
+.md{padding-top:7px}.md h3{font-size:16px;margin-bottom:3px}.md .fld{margin-bottom:4px!important;font-size:12px;line-height:1.2}
+.md .fld input,.md .fld select,.md .fld textarea{min-height:33px;padding-block:2px}.md .fld textarea{height:33px}
+.md .seg{margin-bottom:4px}.md .seg button{min-height:31px}#du_pk .btn{min-height:33px}#du_pk>.rd{display:none}
+.md>.mact:last-child{padding:5px 12px 7px}.md>.mact:last-child .btn{min-height:38px}
 }
 @media(max-width:700px) and (max-height:640px){
 .home .cmain{padding:4px 7px 1px}.home .ic{width:22px;height:22px}.home .cnet{font-size:16px}.home .csub{font-size:10.5px;line-height:1.25}.home .qa{padding:2px 6px 5px}.home .qa .btn{min-height:28px}.home .cards{gap:5px}
@@ -436,7 +464,7 @@ function homeHTML(){
  let kr='';
  if(isAdmin()){const all=sums([...S.ledgers.personal.items,...S.ledgers.office.items,...S.ledgers.contracting.items,...S.projects.flatMap(p=>p.items)]),sl=salesT(),av=aSum(S.assets.items).v,ak=akAll(),inc=all.i+sl+ak.i,exp=all.o+av+prExp()+ak.o;
   kr=`<div class="krow"><div>الدخل<b class="num cin">${fmt(inc)}</b></div><div>المصروف<b class="num cout">${S.prOk?fmt(exp):'…'}</b></div><div>مبيعات الأصول<b class="num">${fmt(sl)}</b></div><div>قيمة الأصول<b class="num">${fmt(av)}</b></div>${(()=>{const A=[...S.ledgers.personal.items,...S.ledgers.office.items,...S.ledgers.contracting.items,...S.projects.flatMap(p=>p.items)],vi=vatI(A);return `<div>ضريبة المصروف<b class="num">${fmt(r2(vatT(A)+ak.v+asVat()))}</b></div>${vi?`<div>ضريبة الدخل<b class="num">${fmt(vi)}</b></div>`:''}`})()}<div class="fin">المتبقي النهائي<b class="num">${S.prOk?fmt(inc-exp):'…'}</b></div></div>`}
- return `${kr}<p class="hello">أهلاً ${esc(me.name)}</p><div class="phead"><h2>الرئيسية</h2>${isAdmin()?'<button class="btn ghost" data-act="payacc">حسابات الدفع ('+S.payAcc.length+')</button><button class="btn xl" data-act="xall">تصدير إكسل شامل</button>':''}</div><div class="cards">${list.map(s=>s==='assets'?acard():card(s)).join('')}${akCard()}${isAdmin()?prCard()+hdCard()+inCard():''}${dCard()}</div>`;
+ return `${kr}<p class="hello">أهلاً ${esc(me.name)}</p><div class="phead"><h2>الرئيسية</h2>${isAdmin()?'<button class="btn ghost" data-act="payacc">حسابات الدفع ('+S.payAcc.length+')</button>'+inBtn()+'<button class="btn xl" data-act="xall">تصدير إكسل شامل</button>':''}</div><div class="cards">${list.map(s=>s==='assets'?acard():card(s)).join('')}${akCard()}${isAdmin()?prCard()+hdCard():''}${dCard()}</div>`;
 }
 
 function projectsHTML(v){
@@ -610,9 +638,9 @@ function splitModal(){
  ${pkHTML()}
  <div class="g2"><label class="fld">التاريخ<input type="date" id="e_d" value="${today()}"></label><label class="fld">المبلغ الإجمالي<input id="sp_t" inputmode="decimal" placeholder="0"></label></div>
  ${vtHTML()}
- <label class="fld">التصنيف${cbxHTML('split','')}</label>
+ <div class="fm"><label class="fld">التصنيف${cbxHTML('split','')}</label>
  <label class="fld" id="e_pw">حساب الدفع<select id="e_p">${payOpts('projects','','بدون حساب')}</select></label>
- <label class="fld">البيان / ملاحظة<textarea id="e_n" rows="2" placeholder="مثال: حديد"></textarea></label>
+ <label class="fld">البيان / ملاحظة<textarea id="e_n" rows="2" placeholder="مثال: حديد"></textarea></label></div>
  <div style="display:flex;justify-content:space-between;align-items:center;margin:4px 0"><b>اختر المشاريع${SV().some(p=>!p.closed)?' أو الخدمات':''}</b><button class="btn ghost" data-act="speq" style="min-height:36px;padding:0 12px">توزيع بالتساوي</button></div>
  <div class="spl">${ps.map(p=>`<div class="spr"><label><input type="checkbox" class="spk" value="${p.id}"><span>${esc(p.name)}${p.svc?' <span class="tag">خدمة</span>':''}</span></label><input class="sa num" data-sp="${p.id}" inputmode="decimal" placeholder="0" disabled></div>`).join('')}</div>
  <div class="spt" id="sp_s"></div>
@@ -655,8 +683,8 @@ function entryModal(k,type,id){
  <div id="du_vb" hidden>
   <div id="e_sup">${supHTML(x)}</div>
  </div>`}
- <label class="fld">التصنيف${cbxHTML(k,x?x.cat:'')}</label>
- <label class="fld" id="e_pw" ${M.type==='out'?'':'hidden'}>حساب الدفع<select id="e_p">${payOpts(k,x?x.pay||'':'','بدون حساب')}</select></label>
+ <div class="fm"><label class="fld">التصنيف${cbxHTML(k,x?x.cat:'')}</label>
+ <label class="fld" id="e_pw" ${M.type==='out'?'':'hidden'}>حساب الدفع<select id="e_p">${payOpts(k,x?x.pay||'':'','بدون حساب')}</select></label></div>
  <label class="fld">ملاحظة<textarea id="e_n" rows="2">${esc(x?x.note:'')}</textarea></label>
  <div class="mact"><button class="btn pri" data-act="esave">حفظ</button><button class="btn" data-act="close">إلغاء</button></div>`);
  duVatUI();
@@ -860,12 +888,12 @@ function assetModal(id){
  M={aid:id,edue:lk,type:'out',vat:x&&!lk?(enVat(x)>0?'y':x.vat===0?'n':''):'',img:null,vx:x?asSold0(x.id):0};
  modal(`<h3>${x?'تعديل أصل':'إضافة أصل'}</h3>
  ${lk?'':pkHTML(x)}
- <label class="fld">اسم الأصل<input id="a_n" value="${esc(x?.name||'')}"></label>
- <label class="fld">تاريخ الشراء<input type="date" id="a_d" value="${x?.pdate||''}"></label>
+ <div class="fm"><label class="fld">اسم الأصل<input id="a_n" value="${esc(x?.name||'')}"></label>
+ <label class="fld">تاريخ الشراء<input type="date" id="a_d" value="${x?.pdate||''}"></label></div>
  <div class="g2"><label class="fld">القيمة الإجمالية<input id="a_v" inputmode="decimal" value="${x?x.value:''}" placeholder="0" ${x?.wd?.length?'disabled':''}></label><label class="fld">العدد<input id="a_c" inputmode="numeric" value="${x?x.count:''}" placeholder="0"></label></div>
  ${x?.wd?.length?`<p class="rd" style="margin:-6px 0 10px;font-size:13px">القيمة جاية من سحب من حساب «${esc(asSrc(x))}»، وتعديلها من صفحة الحساب نفسه.</p>`:vtHTML(x)}
- <label class="fld">التصنيف${cbxHTML('assets',x?.cat||'')}</label>
- <label class="fld">ملاحظة<textarea id="a_no" rows="2">${esc(x?.note||'')}</textarea></label>
+ <div class="fm"><label class="fld">التصنيف${cbxHTML('assets',x?.cat||'')}</label>
+ <label class="fld">ملاحظة<textarea id="a_no" rows="2">${esc(x?.note||'')}</textarea></label></div>
  <div class="mact"><button class="btn pri" data-act="asave">حفظ</button><button class="btn" data-act="close">إلغاء</button></div>`);
  duVatUI();
 }
@@ -1784,7 +1812,7 @@ const inRLine=r=>`حوالة ${fmt(r.amount)} من ${inAcc(r.acc)?.name||''} · 
 const inLocs=()=>hdLocs().filter(l=>l.k!=='assets');
 const inLk=L=>{const x=L.find(y=>!y._ret&&locked(y._k));return x?(toast(`${locName(x._k)} — افتحه أول عشان تعدّل على السحب اللي فيه`),true):false};
 const inDrop=L=>L.forEach(x=>{if(x._ret)HD().iret=HD().iret.filter(y=>y.id!==x.id);else{const l=getL(x._k);if(l)l.items=l.items.filter(y=>y.id!==x.id)}});
-const inCard=()=>{const ok=S.prOk,t=ok?inAllT():null;return `<div class="card c-ins"><button class="cmain" data-act="go" data-v="ins"><span class="ichd"><span class="ic">${ICON.ins}</span><span class="tap">اضغط للعرض</span></span><span class="cn">حوالات واردة</span><span class="cnet num">${ok?fmt(t.r):'…'}</span><span class="csub">${ok?`الباقي بدون سحب<br>${HD().iacc.length} شخص · محوَّل <span class="num">${fmt(t.a)}</span> · مسحوب <span class="num">${fmt(t.o)}</span>`:esc(S.prErr||'جاري التحميل…')}</span></button><div class="qa"><button class="btn pri" data-act="inrecm" data-q="1">+ إضافة حوالة</button></div></div>`};
+const inBtn=()=>`<button class="btn ghost inb" data-act="go" data-v="ins">${ICON.ins}<span>حوالات واردة <span class="nw">(<span class="num">${S.prOk?fmt(inAllT().r):'…'}</span>)</span></span></button>`;
 /* بحث حوالات واردة: بالاسم أو الملاحظة، بدون فرق بين أ/ا وه/ة وي/ى والأرقام العربية */
 const inNorm=t=>catN(arNum(String(t||'')));
 const inQ=t=>inNorm(t).split(' ').filter(Boolean);
@@ -2096,12 +2124,12 @@ function dueModal(id,adm){
  <div id="du_vb" hidden>
   ${supHTML(x)}
  </div>
- <label class="fld">القسم<select id="du_s"><option value="">— اختر القسم —</option>${['personal','office','contracting','projects','services','assets'].map(s=>`<option value="${s}" ${x&&xs===s?'selected':''}>${s==='services'?'الخدمات':SEC[s]}</option>`).join('')}${dueBlds().length||(x&&x.sec==='akar')?`<option value="akar" ${x&&x.sec==='akar'?'selected':''}>عقارات</option>`:''}</select></label>
+ <div class="fm"><label class="fld">القسم<select id="du_s"><option value="">— اختر القسم —</option>${['personal','office','contracting','projects','services','assets'].map(s=>`<option value="${s}" ${x&&xs===s?'selected':''}>${s==='services'?'الخدمات':SEC[s]}</option>`).join('')}${dueBlds().length||(x&&x.sec==='akar')?`<option value="akar" ${x&&x.sec==='akar'?'selected':''}>عقارات</option>`:''}</select></label>
  <label class="fld" id="du_bw" ${x&&x.sec==='akar'?'':'hidden'}>العمارة<select id="du_b"><option value="">— اختر العمارة —</option>${dueBlds().map(b=>`<option value="${esc(b.id)}" ${x&&x.bid===b.id?'selected':''}>${esc(b.name)}</option>`).join('')}</select></label>
- <label class="fld" id="du_pw" ${x&&x.sec==='projects'?'':'hidden'}><span id="du_pl">${xs==='services'?'الخدمة':'المشروع'}</span><select id="du_p">${duPO(xs==='services',x?x.pid:'')}</select></label>
+ <label class="fld" id="du_pw" ${x&&x.sec==='projects'?'':'hidden'}><span id="du_pl">${xs==='services'?'الخدمة':'المشروع'}</span><select id="du_p">${duPO(xs==='services',x?x.pid:'')}</select></label></div>
   <div class="g2" id="du_xw" ${x&&x.sec==='assets'?'':'hidden'}><label class="fld">اسم الأصل<input id="du_xn" value="${esc(x&&x.an||'')}"></label><label class="fld">العدد<input id="du_xc" inputmode="numeric" value="${x&&x.ac||1}"></label></div>
- <label class="fld" id="du_cw" ${x&&x.sec==='akar'?'hidden':''}>التصنيف${cbxHTML('',x?x.cat:'')}</label>
- <label class="fld">ملاحظة<textarea id="du_n" rows="2">${esc(x?x.note||'':'')}</textarea></label>
+ <div class="fm"><label class="fld" id="du_cw" ${x&&x.sec==='akar'?'hidden':''}>التصنيف${cbxHTML('',x?x.cat:'')}</label>
+ <label class="fld">ملاحظة<textarea id="du_n" rows="2">${esc(x?x.note||'':'')}</textarea></label></div>
  <label class="fld">يعتمده<select id="du_r"><option value="">— اختر —</option>${ap.map(u=>`<option value="${u.id}" ${x&&x.appr===u.id?'selected':''}>${esc(pLbl(u))}</option>`).join('')}</select></label>
  <div class="mact"><button class="btn pri" data-act="duesave">${adm?'حفظ التعديل':x?'إعادة رفع':'حفظ'}</button><button class="btn" data-act="close">إلغاء</button></div>`);
  CBX.e_c=x?duCk(xs):'';duVatUI();
@@ -2310,8 +2338,8 @@ function duVatUI(){
  b.hidden=v!=='y';i.innerHTML=v==='y'&&a>0?`المبلغ بدون ضريبة <b class="num">${fmt(r2(a-vatOf(a)))}</b> · الضريبة 15% <b class="num cout">${fmt(vatOf(a))}</b>`:'';
 }
 /* المورد: يختار من حسابات الأشخاص والمحلات وينكتب رقمه الضريبي، أو يكتب اسم جديد. ولو انقرأ باركود الفاتورة فرقمها هو المعتمد */
-const supHTML=x=>`<div class="fld">اسم المورد<div class="cbx"><input id="du_sl" placeholder="اختر أو اكتب الاسم" autocomplete="off" aria-label="اسم المورد" value="${esc(x&&x.seller||'')}"><div class="cbl" id="du_sll" hidden></div></div></div>
- <label class="fld">الرقم الضريبي للمورد<input id="du_vn" inputmode="numeric" maxlength="15" placeholder="15 رقم" value="${esc(x&&x.vatNo||'')}"></label><p class="cout" id="du_sw" style="margin:-4px 0 10px;font-size:13px;font-weight:700" hidden></p>
+const supHTML=x=>`<div class="fm"><div class="fld">اسم المورد<div class="cbx"><input id="du_sl" placeholder="اختر أو اكتب الاسم" autocomplete="off" aria-label="اسم المورد" value="${esc(x&&x.seller||'')}"><div class="cbl" id="du_sll" hidden></div></div></div>
+ <label class="fld">الرقم الضريبي للمورد<input id="du_vn" inputmode="numeric" maxlength="15" placeholder="15 رقم" value="${esc(x&&x.vatNo||'')}"></label></div><p class="cout" id="du_sw" style="margin:-4px 0 10px;font-size:13px;font-weight:700" hidden></p>
  <label id="du_svw" hidden style="display:none;gap:8px;align-items:center;margin:0 0 12px;font-size:14px;font-weight:700"><input type="checkbox" id="du_sv" style="width:20px;height:20px;flex:none"><span>احفظ الرقم الضريبي في حساب «<span id="du_svn"></span>»</span></label>`;
 const supL=()=>(S.payroll.hacc||[]).slice().sort((a,b)=>a.name.localeCompare(b.name,'ar'));
 const supBy=n=>{const q=catN(n||'');return q?supL().find(a=>catN(a.name)===q):null};
