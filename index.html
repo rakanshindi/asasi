@@ -1946,7 +1946,7 @@ const inQ=t=>inNorm(t).split(' ').filter(Boolean);
 const inHit=(Q,...t)=>{const h=t.map(inNorm).join(' ');return Q.every(w=>h.includes(w))};
 const inQBox=(ph,n)=>{const v=view.arg?INQ.one:INQ.all;return n?`<div class="inq"><input id="in_q" type="text" enterkeyhint="search" autocomplete="off" placeholder="${ph}" aria-label="${ph}" value="${esc(v)}"><button class="icon-b" id="in_qx" data-act="inqx" aria-label="مسح البحث" ${v?'':'hidden'}>✕</button></div>`:''};
 const inNums=(a,o,r,n)=>`<div class="prv t3"><div>${n}<b class="num">${fmt(a)}</b></div><div>المسحوب<b class="num">${fmt(o)}</b></div><div>الباقي<b class="num ${r?'cin':''}">${fmt(r)}</b></div></div>`;
-const inPaint=()=>{const l=$('#in_list');if(l)l.innerHTML=view.name==='holds'?hdListHTML():inListHTML();const x=$('#in_qx');if(x)x.hidden=!$('#in_q').value};
+const inPaint=()=>{const l=$('#in_list');if(l)l.innerHTML=view.name==='dues'?duesHTML(1):view.name==='holds'?hdListHTML():inListHTML();const x=$('#in_qx');if(x)x.hidden=!$('#in_q').value};
 function inListHTML(){
  const acc=view.arg&&inAcc(view.arg),m=inMap(),nums=inNums;
  if(!acc){
@@ -2209,7 +2209,7 @@ const hdAct={
 document.addEventListener('change',e=>{if(e.target.id!=='hw_k')return;const k=e.target.value;M.wk=k;CBX.e_c=k;{const ib=k.startsWith('b:');if($('#hw_cw'))$('#hw_cw').hidden=ib;if($('#hw_vw'))$('#hw_vw').hidden=!(ib||k==='assets');if($('#hw_xw'))$('#hw_xw').hidden=k!=='assets'}const i=$('#e_c');if(i){i.value='';$('#e_c_l').hidden=true}});
 
 /* ========== الاستحقاقات: يضيفها أي موظف، ويعتمدها اللي يختاره ========== */
-const DV={tab:'',vat:'',st:''};
+const DV={tab:'',st:''};
 const DST={pending:'بانتظار الاعتماد',ok:'معتمد',rej:'مرفوض'};
 const dueAccName=id=>(S.payroll.hacc||[]).find(a=>a.id===id)?.name||'حساب محذوف';
 const dueOut=id=>r2(hdEnt(x=>x.due===id).reduce((t,x)=>t+(+x.amount||0),0));
@@ -2273,7 +2273,10 @@ function dueRow(d,mode){
  <div class="prv"><div>المبلغ<b class="num">${fmt(d.amount)}</b></div>${d.status==='ok'&&isAdmin()?`<div>المسحوب<b class="num cout">${fmt(out)}</b></div><div>الرصيد<b class="num ${rem?'cin':''}">${fmt(rem)}</b></div>`:''}</div>
  <div class="pra">${st==='rc'?`<button class="btn in rcd" data-act="duercdl" data-id="${d.id}">⬇️ تحميل الإيصال</button><button class="btn pri rcs" data-act="duercsh" data-id="${d.id}">إرسال</button>${isAdmin()?`<button class="btn sm ghost rcv" data-act="duercv" data-id="${d.id}">عرض</button>`:''}`:d.status==='ok'&&d.rc?`<button class="btn sm in" data-act="duercv" data-id="${d.id}">🧾 عرض الإيصال</button>`:st==='norc'&&!isAdmin()?'<b style="color:var(--or);font-size:14px">بانتظار الإيصال</b>':d.status==='ok'&&isAdmin()?`<button class="btn sm ${d.gh?'ghost':'pri'}" data-act="duerc" data-id="${d.id}">🧾 ${d.gh?'':'إرفاق '}إيصال التحويل</button>`:''}${apTo(d)?`<button class="btn sm ghost" data-act="duetr" data-id="${d.id}">تحويل إلى ${esc(apTo(d).name)}</button>`:''}${mode==='wait'?`<button class="btn sm in" data-act="dueok" data-id="${d.id}">اعتماد</button><button class="btn sm out" data-act="duerej" data-id="${d.id}">رفض</button>`:''}${mode==='acc'&&isAdmin()&&d.status==='ok'&&rem>0?`<button class="btn sm out" data-act="duewm" data-id="${d.id}">سحب</button>`:''}${mode==='mine'&&d.status==='rej'&&d.by===me.id?`<button class="btn sm pri" data-act="duefix" data-id="${d.id}">تعديل وإعادة رفع</button>`:''}${isAdmin()&&(mode==='acc'||mode==='all')?`<button class="icon-b" data-act="duedit" data-id="${d.id}" aria-label="تعديل">${ICON.edit}</button><button class="icon-b" data-act="duedel" data-id="${d.id}" aria-label="حذف">${ICON.del}</button>`:''}</div></div>`;
 }
-function duesHTML(){
+/* بحث الاستحقاقات: الرقم من بداية المبلغ، والكلام في المحل/الشخص والملاحظة واسم اللي أضافه */
+const dueHit=(Q,d)=>{const h=inNorm([dueAccName(d.acc),d.note,d.byName].join(' ')),a=String(r2(+d.amount||0)),a2=(+d.amount||0).toFixed(2);return Q.every(w=>{const n=w.replace(/[,٬،]/g,'').replace('٫','.');return h.includes(w)||/^\d+\.?\d*$/.test(n)&&(a.startsWith(n)||a2.startsWith(n))})};
+/* only=1 يرجع القائمة والمجموع بس، عشان الكتابة في البحث ما تعيد رسم الصفحة */
+function duesHTML(only){
  const top=`<div class="crumbs"><button data-act="go" data-v="home">الرئيسية</button>›<span>الاستحقاقات</span></div>`;
  const w=myWait(),m=myDues().slice().sort((a,b)=>(b.at||0)-(a.at||0));
  if(!DV.tab)DV.tab=w.length?'wait':'mine';
@@ -2284,13 +2287,15 @@ function duesHTML(){
  const okA=DV.st==='okall'&&mode==='mine';
  if(okA){const nw=d=>(DV.nw||[]).includes(d.id)?0:1,g=d=>dueSt(d)==='rc'?0:1;L=L.filter(d=>['rc','norc'].includes(dueSt(d))).sort((a,b)=>g(a)-g(b)||nw(a)-nw(b)||(b.rc||b.at||0)-(a.rc||a.at||0))}
  else if(DV.st&&mode!=='wait')L=L.filter(d=>dueSt(d)===DV.st);
- if(DV.vat)L=L.filter(d=>DV.vat==='y'?d.vat==='y':d.vat!=='y');const vs=r2(L.reduce((t,d)=>t+(d.vat==='y'?+d.vatAmt||0:0),0)),as=r2(L.reduce((t,d)=>t+(+d.amount||0),0));
+ const n0=L.length,Q=inQ(INQ.all);if(Q.length)L=L.filter(d=>dueHit(Q,d));const vs=r2(L.reduce((t,d)=>t+(d.vat==='y'?+d.vatAmt||0:0),0)),as=r2(L.reduce((t,d)=>t+(+d.amount||0),0));
+ const all=okA||Q.length;
+ const list=`${okA&&!Q.length?'':`<div class="sum" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div class="sbox"><span>مجموع المبالغ (${L.length})</span><b class="num">${fmt(as)}</b></div><div class="sbox vt"><span>الضريبة</span><b class="num">${fmt(vs)}</b></div></div>`}
+ <div class="panel">${L.length?(all?L:cut('du:'+mode+(DV.st||''),L)).map(d=>dueRow(d,mode)).join('')+(all?'':expB('du:'+mode+(DV.st||''),L.length)):`<div class="empty" style="border:0">${Q.length?'ما فيه نتيجة لبحثك'+(DV.st&&mode!=='wait'?' في هذا اللون، اضغط اللون مرة ثانية عشان تبحث في الكل':'')+'.':mode==='wait'?'ما فيه استحقاقات تنتظر اعتمادك.':'ما فيه استحقاقات.'}</div>`}</div>`;
+ if(only)return list;
  return top+rcBar()+`<div class="phead"><h2>الاستحقاقات</h2>${ghBtn()}<button class="btn pri" data-act="duem">+ إضافة استحقاق</button></div>
  <div class="tabs ${isAdmin()?'t3':''}">${tb('wait','بانتظار اعتمادي ('+w.length+')')}${tb('mine','استحقاقاتي ('+m.length+')')}${isAdmin()?tb('all','الكل ('+S.dues.length+')'):''}</div>
  <div class="dst">${['pending','norc','rc','rej'].map(sb).join('')}</div>
- ${okA?'':`<div class="sum" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div class="sbox"><span>مجموع المبالغ (${L.length})</span><b class="num">${fmt(as)}</b></div><div class="sbox vt"><span>الضريبة</span><b class="num">${fmt(vs)}</b></div></div>
- <div class="filters"><label>الضريبة<select id="du_fv"><option value="">الكل</option><option value="y" ${DV.vat==='y'?'selected':''}>بضريبة</option><option value="n" ${DV.vat==='n'?'selected':''}>بدون ضريبة</option></select></label></div>`}
- <div class="panel">${L.length?(okA?L:cut('du:'+mode+(DV.st||''),L)).map(d=>dueRow(d,mode)).join('')+(okA?'':expB('du:'+mode+(DV.st||''),L.length)):`<div class="empty" style="border:0">${mode==='wait'?'ما فيه استحقاقات تنتظر اعتمادك.':'ما فيه استحقاقات.'}</div>`}</div>`;
+ ${inQBox('ابحث بالمبلغ أو الملاحظة أو المحل أو الشخص',n0||Q.length)}<div id="in_list">${list}</div>`;
 }
 function dueModal(id,adm){
  let x=id?S.dues.find(d=>d.id===id):null;
@@ -2368,7 +2373,7 @@ const dueAct={
  duetab:d=>{DV.tab=d.t;DV.st='';render()},
  duest:d=>{if(!isAdmin())DV.tab='mine';else if(DV.tab==='wait'){DV.tab='all';DV.st=''}DV.st=DV.st===d.t?'':d.t;render()},
  duego:()=>{DV.tab='';DV.st='';go('dues')},
- duercn:()=>{const L=rcNew();if(!L.length)return render();DV.tab='mine';DV.st='okall';DV.nw=L.map(d=>d.id);DV.vat='';go('dues')},
+ duercn:()=>{const L=rcNew();if(!L.length)return render();DV.tab='mine';DV.st='okall';DV.nw=L.map(d=>d.id);INQ.all='';go('dues')},
  duem:()=>dueModal(),
  dueok:d=>{const x=S.dues.find(y=>y.id===d.id);if(!x||x.appr!==me.id)return;
   ask(`اعتماد استحقاق ${fmt(x.amount)} لـ "${dueAccName(x.acc)}"؟ بينخصم من رصيده.`,'اعتماد',()=>{Object.assign(x,{status:'ok',decAt:Date.now(),decName:me.name});save();render();toast('تم الاعتماد · بانتظار إيصال التحويل')})},
@@ -2442,7 +2447,7 @@ const dueAct={
    const old=od;
    if(old){Object.assign(old,rec,{decAt:null,decName:null,rejNote:null,trBy:null,resub:(old.resub||0)+1,lastRej:old.rejNote||'',editedAt:Date.now()})}
    else S.dues.push({id:nid,...rec,at:Date.now()});
-   supSave(svT,sel.vatNo);DV.tab='mine';DV.st='';save();attClean(nid,atD);closeM();if(view.name==='dues')render();else go('dues');toast(M.did?'تم إعادة رفع الاستحقاق':'تم إرسال الاستحقاق للاعتماد')})},
+   supSave(svT,sel.vatNo);DV.tab='mine';DV.st='';INQ.all='';save();attClean(nid,atD);closeM();if(view.name==='dues')render();else go('dues');toast(M.did?'تم إعادة رفع الاستحقاق':'تم إرسال الاستحقاق للاعتماد')})},
  duladd:()=>{const c=duCur();if(c.err)return toast(c.err);if(!c.k)return toast(M.lk.length?'اختر القسم والمكان الثاني من فوق':'اختر المكان الأول من فوق');if(c.k==='assets')return toast('أصول الشركة تنضاف لحالها');
   if(M.lk.includes(c.k))return toast('المكان مضاف من قبل');M.lk.push(c.k);$('#du_s').value='';$('#du_s').dispatchEvent(new Event('change',{bubbles:true}));toast('اختر المكان الثاني من خانة القسم')},
  dulrm:d=>{M.lk=M.lk.filter(k=>k!==d.k);CBX.e_c=duCkA($('#du_s').value);duLsUI()},
@@ -2973,7 +2978,7 @@ const vatAct={
  attgo:d=>{const n=AV.i+ +d.d;if(n>=0&&n<AV.L.length){AV.i=n;attShow()}},
  attx:()=>$('#attv')?.remove()
 };
-document.addEventListener('change',e=>{if(e.target.id==='du_fv'){DV.vat=e.target.value;render();return}if(e.target.id==='du_f'){const f=e.target.files[0];e.target.value='';duFile(f)}});
+document.addEventListener('change',e=>{if(e.target.id==='du_f'){const f=e.target.files[0];e.target.value='';duFile(f)}});
 document.addEventListener('input',e=>{if(['du_m','e_a','sp_t','a_v'].includes(e.target.id))duVatUI()});
 
 /* ========== الأحداث ========== */
