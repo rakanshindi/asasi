@@ -36,5 +36,5 @@ async function pdfToImg(file){
  const W=Math.max(...pages.map(c=>c.width)),H=pages.reduce((t,c)=>t+c.height,0)+(pages.length-1)*12,o=document.createElement('canvas');o.width=W;o.height=H;const oc=o.getContext('2d');oc.fillStyle='#ddd';oc.fillRect(0,0,W,H);let y=0;for(const c of pages){oc.drawImage(c,0,y);y+=c.height+12;c.width=c.height=0}
  const blob=await cvBlob(o,'image/jpeg',0.92);o.width=o.height=0;try{pdf.destroy()}catch(_){}return{blob,qr};
 }
-return{read:async f=>isPdfF(f)?(await pdfToImg(f)).qr:qrFromFile(f)}
+return{scan:async f=>{if(isPdfF(f)){const r=await pdfToImg(f);return{qr:r.qr,img:r.blob}}return{qr:await qrFromFile(f),img:f}},read:async f=>isPdfF(f)?(await pdfToImg(f)).qr:qrFromFile(f)}
 })();
