@@ -1535,6 +1535,7 @@ function dListen(q,key,tag,onFirst){
    if(c.type==='removed'||d.del)delete RAW[key][id];else RAW[key][id]={id,...stripD(d)};
    const u=d.u;if(u&&u.seconds!=null&&!c.doc.metadata.hasPendingWrites){const m=SC.q[tag];if(!m||u.seconds>m.s||(u.seconds===m.s&&u.nanoseconds>m.n))SC.q[tag]={s:u.seconds,n:u.nanoseconds}}});
   if(!sn.metadata.fromCache){if(first){first=false;if(!SC.q[tag])SC.q[tag]={s:0,n:0};onFirst&&onFirst()}scSave()}else{if(ch)scSave();if(key==='PY'&&sn.size)RAW.META.py=true}
+  if(key==='P'&&(!sn.metadata.fromCache||sn.size))RAW.META.pOk=true;
   schedule()},e=>{console.error(tag,e);
   // فهرس ناقص أو أي خطأ في الاستعلام المختصر: نرجع نحمّل الكامل لهذا الجزء
   if(g===LGEN&&mx&&/failed-precondition|invalid-argument/.test(e.code||'')){delete SC.q[tag];dListen(q,key,tag,onFirst)}else if(key==='PY'){RAW.META.py=false;RAW.META.pyErr='تعذر تحميل الرواتب. حدّث الصفحة'}
@@ -1543,7 +1544,7 @@ function legacyListen(){
  const on=(q,key,first)=>{UNSUB.push(q.onSnapshot(sn=>{sn.docChanges().forEach(c=>{if(c.type==='removed')delete RAW[key][c.doc.id];else{const d=c.doc.data();if(d.del)delete RAW[key][c.doc.id];else RAW[key][c.doc.id]={id:c.doc.id,...stripD(d)}}});schedule()},e=>{console.error(key,e);schedule()}))};
  const C=n=>db.collection(n);
  if(isAdmin())on(C('entries'),'E');else ['personal','office','contracting','projects'].filter(s=>can(s)).forEach(s=>on(C('entries').where('sec','==',s),'E'));
- if(can('projects'))on(C('projects'),'P');
+ if(can('projects')){on(C('projects'),'P');UNSUB.push(C('projects').onSnapshot(sn=>{if(!sn.metadata.fromCache||sn.size){RAW.META.pOk=true;schedule()}},()=>{}))}
  if(can('assets')){on(C('assets'),'A');on(C('sales'),'SL')}
  if(isAdmin())UNSUB.push(C('payroll').onSnapshot(sn=>{sn.docChanges().forEach(c=>{if(c.type==='removed')delete RAW.PY[c.doc.id];else{const d=c.doc.data();if(d.del)delete RAW.PY[c.doc.id];else RAW.PY[c.doc.id]={id:c.doc.id,...stripD(d)}}});if(!sn.metadata.fromCache||sn.size)RAW.META.py=true;schedule()},e=>{console.error('PY',e);RAW.META.py=false;RAW.META.pyErr='تعذر تحميل الرواتب. حدّث الصفحة';schedule()}));
  on(C('hacc'),'H');
@@ -1572,7 +1573,7 @@ async function listen(){
  // اللي محفوظ في الجهاز يبان على طول، والجزء الناقص بس يتحمّل كامل
  const good=c&&c.sig===scSig()&&Date.now()-(c.at||0)<30*864e5&&c.docs;
  SC={sig:scSig(),q:good?{...(c.q||{})}:{}};
- if(good){Object.values(DCOL).forEach(k=>{RAW[k]={...(c.docs[k]||{})}});if(isAdmin()&&SC.q.PY)RAW.META.py=true}
+ if(good){Object.values(DCOL).forEach(k=>{RAW[k]={...(c.docs[k]||{})}});if(isAdmin()&&SC.q.PY)RAW.META.py=true;if(SC.q.P)RAW.META.pOk=true}
  T.forEach(([q,k,t])=>dListen(q,k,t,k==='PY'?()=>{RAW.META.py=true}:null));
  schedule();
 }
@@ -1620,13 +1621,22 @@ function rebuild(){
  S.dues=Object.values(RAW.D).sort(by).map(x=>clean(x));S.people=RAW.META.people||null;S.prOk=!!RAW.META.py;S.prErr=RAW.META.pyErr||'';
  const mu=RAW.U[me?.id];if(me&&mu){if(mu.status!=='active'){auth.signOut();return}Object.assign(me,mu)}
  LAST=toDocs();
- let need=false;
- if(isAdmin()&&RAW.META.pplOk&&S.users.length&&normP(RAW.META.people)!==normP(peopleDoc())){LAST.delete('meta/people');need=true}
- if(need){clearTimeout(migT);migT=setTimeout(()=>save(),1500)}
+ clearTimeout(migT);if(pplNeed())migT=setTimeout(pplSync,4000);
 }
-let migT=null;
+/* قائمة الأسماء (موظفين ومشاريع وعمارات) تتحدث لحالها بالخلفية وبدون رسالة حفظ:
+ بس بعد ما توصل كل البيانات، والترتيب ما ينحسب فرق، وقبل الكتابة نتأكد من نسخة السحابة. وحد أقصى 3 مرات كل 10 دقايق عشان جهازين ما يكتبون فوق بعض بدون توقف */
+let migT=null,pplW=[];
+const pplNeed=()=>CLOUD&&me&&isAdmin()&&RAW.META.pplOk&&RAW.META.pOk&&RAW.META.ak&&S.akOk&&S.users.length>0&&normP(RAW.META.people)!==normP(peopleDoc());
+async function pplSync(){
+ if(!pplNeed()||navigator.onLine===false)return;
+ if(svBusy){migT=setTimeout(pplSync,4000);return}
+ pplW=pplW.filter(t=>Date.now()-t<6e5);if(pplW.length>=3)return;pplW.push(Date.now());
+ const g=LGEN,ref=db.collection('meta').doc('people');
+ try{await db.runTransaction(async tx=>{const s=await tx.get(ref);if(g!==LGEN||!pplNeed())return;const d=clean(peopleDoc());if(normP(s.exists?s.data():null)!==normP(d))tx.set(ref,d)},{maxAttempts:2})}
+ catch(e){console.warn('people',e)}
+}
 const peopleDoc=()=>({list:people(),projects:S.projects.filter(p=>!p.closed).map(p=>({id:p.id,name:p.name,...(p.svc?{svc:1}:{})})),blds:S.akOk?(S.ak?.b||[]).map(b=>({id:b.id,name:b.n})):(RAW.META.people?.blds||[])});
-const normP=d=>JSON.stringify(d?{l:(d.list||[]).map(u=>[u.id,u.name,u.role,u.owner?1:0]),p:(d.projects||[]).map(p=>[p.id,p.name,p.svc?1:0]),b:(d.blds||[]).map(x=>[x.id,x.name])}:null);
+const normP=d=>{const f=(L,g)=>(L||[]).map(x=>JSON.stringify(g(x))).sort();return JSON.stringify(d?{l:f(d.list,u=>[u.id,u.name,u.role,u.owner?1:0]),p:f(d.projects,p=>[p.id,p.name,p.svc?1:0]),b:f(d.blds,x=>[x.id,x.name])}:null)};
 function toDocs(){
  const m=new Map(),put=(p,o)=>{const {id,...rest}=o;m.set(p,JSON.stringify(clean(rest)))};
  linkPC();
