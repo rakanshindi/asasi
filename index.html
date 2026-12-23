@@ -201,7 +201,7 @@ form label input,.fld input,.fld select,.fld textarea{margin-top:4px;color:var(-
 .krow .fin{background:var(--pri);border-color:transparent;color:var(--priInk)}.krow .fin b{color:var(--priInk)}
 .danger{background:var(--outBg);color:var(--out);border-radius:12px;padding:12px;font-weight:700;margin-bottom:12px;line-height:1.6}
 .tabs.t3{grid-template-columns:repeat(3,1fr)}
-.qrs{margin:-4px 0 10px;padding:7px 12px;border-radius:10px;font-size:13px;font-weight:700}.qrs.ok{background:var(--inBg);color:var(--in)}.qrs.wait{background:var(--card2);color:var(--mute)}.qrs.no{background:var(--outBg);color:var(--out)}.tag.vat{background:light-dark(#f3e7c4,#3a3220);color:light-dark(#7a5b12,#e8c770)}.lnk{background:none;border:0;padding:0;color:var(--pri);font-weight:800;text-decoration:underline;cursor:pointer;font-size:12px}
+.qrs{margin:-4px 0 10px;padding:7px 12px;border-radius:10px;font-size:13px;font-weight:700}.qrs.ok{background:var(--inBg);color:var(--in)}.qrs.wait{background:var(--card2);color:var(--mute)}.qrs.no{background:var(--outBg);color:var(--out)}.atw{display:flex;gap:8px;align-items:center;overflow-x:auto;margin:0 0 6px;padding:2px 0}.atw:empty{display:none}.att{position:relative;flex:none;width:58px;height:58px;border-radius:10px;border:1px solid var(--line);background:var(--card2)}.att>button:first-child{width:100%;height:100%;padding:0;border:0;background:none;border-radius:9px;overflow:hidden;cursor:pointer;color:var(--mute);font-size:12px}.att img{width:100%;height:100%;object-fit:cover;display:block}.att .atx{position:absolute;top:0;inset-inline-end:0;width:26px;height:26px;border:0;border-radius:0 9px 0 9px;background:var(--out);color:#fff;font-size:15px;line-height:1;cursor:pointer;padding:0}.atb{display:flex;gap:6px;margin:0 0 6px}.atb label{flex:1;min-width:0;cursor:pointer;margin:0;text-align:center}.atb input{position:absolute;width:1px;height:1px;opacity:0}#attv img{display:block;width:100%;border-radius:10px;border:1px solid var(--line)}.tag.vat{background:light-dark(#f3e7c4,#3a3220);color:light-dark(#7a5b12,#e8c770)}.lnk{background:none;border:0;padding:0;color:var(--pri);font-weight:800;text-decoration:underline;cursor:pointer;font-size:12px}
 .sum.s4{grid-template-columns:repeat(4,minmax(0,1fr))}@media(max-width:700px){.sum.s4{grid-template-columns:1fr 1fr}}
 .mnav{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;margin-bottom:14px}.msl2{display:flex;gap:6px}.msl2 select{width:auto;min-width:96px;color:var(--ink)}
 @media(max-width:560px){.mnav .btn{padding:10px}.mnav .msl2{order:-1;flex-basis:100%}.msl2 select{flex:1}.mnav>.btn{flex:1}}
@@ -1678,7 +1678,7 @@ function lgDesc(ops,now){
   if(/date$/i.test(k)||k==='start')return dshow(v);return String(v)};
  const kind=(col,o)=>col==='entries'?(o.ref?'مرجع ':'')+(o.due||o.hold?'سحب ':o.inh?'دخل من حوالة ':'')+(o.type==='in'?(o.inh?'':'دخل'):'مصروف'):col==='projects'?pLb(o):col==='assets'?'أصل':col==='sales'?'بيع أصل':col==='dues'?'استحقاق':col==='hacc'?(o.vf?'رقم ضريبي لحساب':'حساب شخص أو محل'):col==='users'?'حساب مستخدم':({emp:'موظف في الرواتب',adv:'سلفة',slip:'راتب',rep:'تسديد سلفة',hrec:'مبلغ في حساب شخص أو محل',iacc:'شخص في حوالات واردة',irec:'حوالة واردة',iret:'مرتجع حوالة'})[o.k]||'سجل';
  const info=(col,o)=>{const a=[];const m=o.amount??(col==='assets'||col==='sales'?o.value:o.k==='slip'?o.net:null);if(o.vf)a.push(nm('hacc/'+o.vf)+' '+(o.vatNo||''));if(o.name)a.push('«'+o.name+'»');if(m!=null)a.push(fmt(m)+' ر.س');
-  if(o.sec)a.push(place(o));if(o.acc)a.push(person(o));if(o.emp&&!o.name)a.push(nm('payroll/'+o.emp));if(o.month)a.push(mName(o.month));if(o.cat)a.push(o.cat);const d=o.date||o.pdate||o.payDate;if(d)a.push(dshow(d));if(o.pay)a.push('من حساب '+V('pay',o.pay));if(o.count!=null)a.push('العدد '+o.count);if(o.note)a.push(o.note);return a.filter(Boolean).join(' · ')};
+  if(o.sec)a.push(place(o));if(o.acc)a.push(person(o));if(o.emp&&!o.name)a.push(nm('payroll/'+o.emp));if(o.month)a.push(mName(o.month));if(o.cat)a.push(o.cat);const d=o.date||o.pdate||o.payDate;if(d)a.push(dshow(d));if(o.att&&o.att.length)a.push('المرفقات '+o.att.length);if(o.pay)a.push('من حساب '+V('pay',o.pay));if(o.count!=null)a.push('العدد '+o.count);if(o.note)a.push(o.note);return a.filter(Boolean).join(' · ')};
  const diff=(col,a,b)=>{const L=[];if(a.sec!==b.sec||a.pid!==b.pid||a.bid!==b.bid)L.push('المكان: من '+(place(a)||'فاضي')+' إلى '+(place(b)||'فاضي'));
   Object.keys(LGL).forEach(k=>{if(k==='loc'||S_(a[k]??'')===S_(b[k]??'')||(!a[k]&&!b[k]))return;if(k==='img'){L.push(b.img?(a.img?'غيّر صورة الفاتورة':'أضاف صورة الفاتورة'):'شال صورة الفاتورة');return}if(k==='status'&&col!=='users')return;L.push(LGL[k]+': من '+V(k,a[k],col,a)+' إلى '+V(k,b[k],col,b))});return L};
  const out=[],refs=[];
@@ -1693,6 +1693,7 @@ function lgDesc(ops,now){
   if(!old)return put('أضاف '+kind(col,nw)+': '+info(col,nw));
   if(!nw)return put('حذف '+kind(col,old)+': '+info(col,old));
   const D=diff(col,old,nw),hd=kind(col,nw)+': '+info(col,old);
+  if(col==='dues'){const a=old.att||[],b=nw.att||[],n=b.filter(i=>!a.includes(i)).length,m=a.filter(i=>!b.includes(i)).length;if(n)D.push('أضاف مرفقات: '+n);if(m)D.push('شال مرفقات: '+m)}
   if(col==='dues'&&old.status!==nw.status){put((nw.status==='ok'?'اعتمد ':nw.status==='rej'?'رفض ':'أعاد إرسال ')+hd+(nw.byName&&nw.status!=='pending'?' · أضافه '+nw.byName:'')+(nw.status==='rej'&&nw.rejNote?' · سبب الرفض: '+nw.rejNote:'')+(D.length?' — '+D.join('، '):''));return}
   if(nw.k==='slip'&&old.status!==nw.status){put((nw.status==='paid'?'صرف ':'ألغى صرف ')+kind(col,nw)+': '+info(col,nw.status==='paid'?nw:old));return}
   if(col==='users'){const a=old.perms||{},b=nw.perms||{},N=k=>k==='akar'?'عقارات':SEC[k]||k;[...new Set([...Object.keys(a),...Object.keys(b)])].forEach(k=>{if(!!a[k]!==!!b[k])D.push((b[k]?'فتح صلاحية ':'قفل صلاحية ')+N(k))})}
@@ -2155,7 +2156,7 @@ const hdAct={
    else{a={id:uid(),...rec,by:me.name,at:Date.now()};HD().hacc.push(a);if(lk)lk.hl=a.id}
    save();closeM();if(!id)go('holds',a.id);else render();toast('تم الحفظ')})},
  hdaccdel:d=>{const a=hdAcc(d.id);if(!a)return;const R=hdRecs(a.id),D=S.dues.filter(x=>x.acc===a.id),T=HD().iret.filter(x=>x.hacc===a.id),E=hdEnt(x=>x.holdAcc===a.id||x.pay===HP+a.id||D.some(y=>y.id===x.due)||R.some(y=>y.id===x.hold));
-  linkAsk(`حذف الحساب "${a.name}" وكل اللي فيه؟`,[...R.map(recLine),...D.map(dueLine),...E.map(entLine),...T.map(inWLine)],R.length+D.length+E.length+T.length?'بينحذف الحساب مع كل المبالغ والاستحقاقات، والمصروفات المربوطة فيه من الأقسام.'+(T.length?' والمرتجع يرجع باقي في حوالات واردة.':'')+asSold(E):'','حذف',()=>{dropEnts(E);HD().iret=HD().iret.filter(x=>x.hacc!==a.id);HD().hrec=HD().hrec.filter(x=>x.acc!==a.id);D.forEach(x=>{if(x.img)dimg.del(x.id)});S.dues=S.dues.filter(x=>x.acc!==a.id);HD().hacc=HD().hacc.filter(x=>x.id!==a.id);S.haccV=(S.haccV||[]).filter(x=>x.vf!==a.id);save();go('holds');toast('تم الحذف')})},
+  linkAsk(`حذف الحساب "${a.name}" وكل اللي فيه؟`,[...R.map(recLine),...D.map(dueLine),...E.map(entLine),...T.map(inWLine)],R.length+D.length+E.length+T.length?'بينحذف الحساب مع كل المبالغ والاستحقاقات، والمصروفات المربوطة فيه من الأقسام.'+(T.length?' والمرتجع يرجع باقي في حوالات واردة.':'')+asSold(E):'','حذف',()=>{dropEnts(E);HD().iret=HD().iret.filter(x=>x.hacc!==a.id);HD().hrec=HD().hrec.filter(x=>x.acc!==a.id);D.forEach(x=>{if(x.img)dimg.del(x.id)});S.dues=S.dues.filter(x=>x.acc!==a.id);HD().hacc=HD().hacc.filter(x=>x.id!==a.id);S.haccV=(S.haccV||[]).filter(x=>x.vf!==a.id);save();D.forEach(x=>attClean(x.id,x.att));go('holds');toast('تم الحذف')})},
  hdrecm:d=>hdRecModal(d.id),
  hdrecsave:()=>{const id=M.rid,a=r2(toNum($('#hr_a').value));if(!(a>0))return toast('اكتب المبلغ');
   if(id){const o=r2(hdEnt(x=>x.hold===id).reduce((t,x)=>t+(+x.amount||0),0));if(a<o)return toast('المبلغ ما يصير أقل من المسحوب منه مباشرة ('+fmt(o)+')')}
@@ -2210,7 +2211,7 @@ const dCard=()=>{const w=myWait().length,m=myDues();return `<div class="card c-d
 function dueRow(d,mode){
  const out=d.status==='ok'&&isAdmin()?dueOut(d.id):0,rem=r2((+d.amount||0)-out);
  const tag=`<span class="tag ${d.status==='ok'?'ref':d.status==='rej'?'pend':''}">${DST[d.status]||''}</span>`;
- return `<div class="prr"><div class="prn"><span class="rc">${esc(dueAccName(d.acc))}</span> ${tag}<br><span class="rn">${dshow(d.date)} · ${esc(dueLoc(d))}${d.cat?' · '+esc(d.cat):''}</span>${d.vat==='y'?`<br><span class="rn"><span class="tag vat" style="margin:0">بضريبة</span> الضريبة <b class="num">${fmt(d.vatAmt)}</b> · المورد: <b>${esc(d.seller||'')}</b> · الرقم الضريبي: <span class="num">${esc(d.vatNo||'')}</span>${d.img?` · <button class="lnk" data-act="dueimg" data-id="${d.id}">صورة الفاتورة</button>`:''}</span>`:d.vat==='n'?`<br><span class="rn rd">بدون ضريبة${d.img?` · <button class="lnk" data-act="dueimg" data-id="${d.id}">صورة الفاتورة</button>`:''}</span>`:''}${d.invNo?`<br><span class="rn rd">رقم الفاتورة: <b class="num">${esc(d.invNo)}</b></span>`:''}${d.note?`<br><span class="rn">${esc(d.note)}</span>`:''}<br><span class="rn rd">أضافه: ${esc(d.byName||'')} · يعتمده: ${esc(d.apprName||'')}${d.decName&&d.status!=='pending'?' · '+(d.status==='ok'?'اعتمده':'رفضه')+': '+esc(d.decName):''}</span>${d.status==='rej'&&d.rejNote?`<br><span class="rn cout" style="font-weight:700">سبب الرفض: ${esc(d.rejNote)}</span>`:''}${d.resub&&d.status==='pending'?' <span class="tag">أعيد رفعه</span>':''}</div>
+ return `<div class="prr"><div class="prn"><span class="rc">${esc(dueAccName(d.acc))}</span> ${tag}<br><span class="rn">${dshow(d.date)} · ${esc(dueLoc(d))}${d.cat?' · '+esc(d.cat):''}</span>${d.vat==='y'?`<br><span class="rn"><span class="tag vat" style="margin:0">بضريبة</span> الضريبة <b class="num">${fmt(d.vatAmt)}</b> · المورد: <b>${esc(d.seller||'')}</b> · الرقم الضريبي: <span class="num">${esc(d.vatNo||'')}</span>${d.img?` · <button class="lnk" data-act="dueimg" data-id="${d.id}">صورة الفاتورة</button>`:''}</span>`:d.vat==='n'?`<br><span class="rn rd">بدون ضريبة${d.img?` · <button class="lnk" data-act="dueimg" data-id="${d.id}">صورة الفاتورة</button>`:''}</span>`:''}${d.invNo?`<br><span class="rn rd">رقم الفاتورة: <b class="num">${esc(d.invNo)}</b></span>`:''}${d.note?`<br><span class="rn">${esc(d.note)}</span>`:''}${(d.att||[]).length?`<br><button class="lnk" data-act="dueatt" data-id="${d.id}" style="padding:4px 0">📎 المرفقات (${d.att.length})</button>`:''}<br><span class="rn rd">أضافه: ${esc(d.byName||'')} · يعتمده: ${esc(d.apprName||'')}${d.decName&&d.status!=='pending'?' · '+(d.status==='ok'?'اعتمده':'رفضه')+': '+esc(d.decName):''}</span>${d.status==='rej'&&d.rejNote?`<br><span class="rn cout" style="font-weight:700">سبب الرفض: ${esc(d.rejNote)}</span>`:''}${d.resub&&d.status==='pending'?' <span class="tag">أعيد رفعه</span>':''}</div>
  <div class="prv"><div>المبلغ<b class="num">${fmt(d.amount)}</b></div>${d.status==='ok'&&isAdmin()?`<div>المسحوب<b class="num cout">${fmt(out)}</b></div><div>الرصيد<b class="num ${rem?'cin':''}">${fmt(rem)}</b></div>`:''}</div>
  <div class="pra">${mode==='wait'?`<button class="btn sm in" data-act="dueok" data-id="${d.id}">اعتماد</button><button class="btn sm out" data-act="duerej" data-id="${d.id}">رفض</button>`:''}${mode==='acc'&&isAdmin()&&d.status==='ok'&&rem>0?`<button class="btn sm out" data-act="duewm" data-id="${d.id}">سحب</button>`:''}${mode==='mine'&&d.status==='rej'&&d.by===me.id?`<button class="btn sm pri" data-act="duefix" data-id="${d.id}">تعديل وإعادة رفع</button>`:''}${isAdmin()&&(mode==='acc'||mode==='all')?`<button class="icon-b" data-act="duedit" data-id="${d.id}" aria-label="تعديل">${ICON.edit}</button><button class="icon-b" data-act="duedel" data-id="${d.id}" aria-label="حذف">${ICON.del}</button>`:''}</div></div>`;
 }
@@ -2233,7 +2234,7 @@ function dueModal(id,adm){
  const accs=(S.payroll.hacc||[]).slice().sort((a,b)=>a.name.localeCompare(b.name,'ar'));
  const ap=people().filter(u=>adm||u.id!==me.id).sort((a,b)=>(b.owner-a.owner)||((a.role==='admin'?0:1)-(b.role==='admin'?0:1))||a.name.localeCompare(b.name,'ar'));
  const xs=x&&x.sec==='projects'&&dueProjs(1).find(p=>p.id===x.pid)?.svc?'services':x?x.sec:'';
- M={dnew:0,dt:'shop',did:x?x.id:null,adm:!!adm,vat:x&&x.vat?x.vat:'',img:null};
+ M={dnew:0,dt:'shop',did:x?x.id:null,adm:!!adm,vat:x&&x.vat?x.vat:'',img:null,att:(x&&x.att||[]).map(id=>({id,up:1})),attB:0};
  modal(`<h3>${adm?'تعديل الاستحقاق':x?'تعديل وإعادة رفع الاستحقاق':'إضافة استحقاق'}</h3>${x&&x.rejNote?`<p class="cout" style="font-weight:700;margin-top:-6px">سبب الرفض: ${esc(x.rejNote)}</p>`:''}
  <div id="du_pk"><label class="btn pri" style="width:100%;cursor:pointer;margin:0 0 6px">📷 صوّر الفاتورة أو ارفعها<input type="file" id="du_f" accept="image/*,application/pdf,.pdf" style="position:absolute;width:1px;height:1px;opacity:0"></label>
   <p class="rd" style="margin:0 0 10px;font-size:12px;text-align:center">صورة أو PDF <span id="e_il">(اختياري)</span> — تتعبّى البيانات من الباركود أو من الصورة</p>
@@ -2254,9 +2255,12 @@ function dueModal(id,adm){
   <div class="g2" id="du_xw" ${x&&x.sec==='assets'?'':'hidden'}><label class="fld">اسم الأصل<input id="du_xn" value="${esc(x&&x.an||'')}"></label><label class="fld">العدد<input id="du_xc" inputmode="numeric" value="${x&&x.ac||1}"></label></div>
  <div class="fm"><label class="fld" id="du_cw" ${x&&x.sec==='akar'?'hidden':''}>التصنيف${cbxHTML('',x?x.cat:'')}</label>
  <label class="fld">ملاحظة<textarea id="du_n" rows="2">${esc(x?x.note||'':'')}</textarea></label><label class="fld" style="flex:0 0 30%">رقم الفاتورة<input id="x_in" maxlength="60" autocomplete="off" placeholder="اختياري" value="${esc(x&&x.invNo||'')}"></label></div>
+ <div class="fld" style="margin-bottom:4px!important">📎 مرفقات <span class="rd" id="at_n"></span></div>
+ <div class="atb"><label class="btn sm">الكاميرا<input type="file" id="at_c" accept="image/*" capture="environment"></label><label class="btn sm">اختيار صور<input type="file" id="at_f" accept="image/*" multiple></label></div>
+ <div class="atw" id="at_w"></div>
  <label class="fld">يعتمده<select id="du_r"><option value="">— اختر —</option>${ap.map(u=>`<option value="${u.id}" ${x&&x.appr===u.id?'selected':''}>${esc(pLbl(u))}</option>`).join('')}</select></label>
  <div class="mact"><button class="btn pri" data-act="duesave">${adm?'حفظ التعديل':x?'إعادة رفع':'حفظ'}</button><button class="btn" data-act="close">إلغاء</button></div>`);
- CBX.e_c=x?duCk(xs):'';duVatUI();
+ CBX.e_c=x?duCk(xs):'';duVatUI();attUI();
 }
 const duCk=s=>s==='projects'?'split:p':s==='services'?'split:s':s==='akar'?'':s;
 function dueWModal(id){
@@ -2293,10 +2297,12 @@ const dueAct={
   const an=sec==='assets'?$('#du_xn').value.replace(/\s+/g,' ').trim():'',ac=sec==='assets'?toNum($('#du_xc').value):0;if(sec==='assets'){if(!an)return toast('اكتب اسم الأصل');if(!(ac>0))return toast('اكتب العدد')}
   const cat=sec==='akar'?'':String($('#e_c').value||'').replace(/\s+/g,' ').trim();if(!cat&&sec!=='akar')return toast('اختر التصنيف');
   if(!appr)return toast('اختر مين يعتمده');
+  if(M.attB)return toast('انتظر لين تجهز المرفقات');
   const vat=M.vat;if(!vat)return toast('اختر: يوجد ضريبة أو لا يوجد ضريبة');
   const od=M.did&&S.dues.find(y=>y.id===M.did);let sel={vatNo:'',seller:''};
   if(vat==='y'){if(!M.img&&!(od&&od.img))return toast('ارفع صورة الفاتورة');sel=readSel();if(sel.err)return toast(sel.err)}
   const VF={vat,vatAmt:vat==='y'?vatOf(amt):0,vatNo:sel.vatNo,seller:sel.seller,img:M.img?Date.now():(od&&od.img)||0,invNo:invV()};
+  const atL=M.att.slice(),atI=atL.map(a=>a.id),atD=(od&&od.att||[]).filter(i=>!atI.includes(i));if(atI.length||(od&&od.att))VF.att=atI;const atT=atI.length?' — المرفقات: '+atI.length:'';
   const vtx=vat==='y'?' — شامل ضريبة '+fmt(VF.vatAmt)+' — المورد: '+sel.seller:' — بدون ضريبة';
   const svT=vat==='y'?supTgt(sel):null,svN=svT&&svT.id==='__new'?{vatNo:sel.vatNo}:{};
   const newImg=M.img,putImg=async id=>{if(newImg)await dimg.put(id,newImg)};
@@ -2304,20 +2310,22 @@ const dueAct={
   const u=people().find(x=>x.id===appr),nm=aid==='__new'?nn:dueAccName(aid);
   if(M.adm){const old=S.dues.find(y=>y.id===M.did);if(!old)return;const L=hdEnt(y=>y.due===old.id),o=r2(L.reduce((t,y)=>t+(+y.amount||0),0));
    if(amt<o)return toast('المبلغ ما يصير أقل من المسحوب منه ('+fmt(o)+')');
-   return linkAsk(`حفظ تعديل الاستحقاق: ${nm} · ${fmt(amt)}${vtx} · ${dueLoc({sec,pid,bid,an,ac})}${cat?' · '+cat:''}${supMsg(svT)}؟`,[dueLine(old)+'  (قبل)',...L.map(entLine)],aid!==old.acc&&L.length?'السحوبات بتنتقل معه للحساب الجديد.':'','حفظ التعديل',async()=>{
+   return linkAsk(`حفظ تعديل الاستحقاق: ${nm} · ${fmt(amt)}${vtx} · ${dueLoc({sec,pid,bid,an,ac})}${cat?' · '+cat:''}${atT}${supMsg(svT)}؟`,[dueLine(old)+'  (قبل)',...L.map(entLine)],aid!==old.acc&&L.length?'السحوبات بتنتقل معه للحساب الجديد.':'','حفظ التعديل',async()=>{
     try{await putImg(old.id)}catch(e){return imgErr(e)}
+    if(!await attUp(atL))return;
     if(aid==='__new'){aid=uid();S.payroll.hacc.push({id:aid,name:nn,type:M.dt,note:'',...svN,by:me.name,byUid:me.id,at:Date.now()})}
     if(aid!==old.acc)moveEnts(L,aid);
     Object.assign(old,{acc:aid,amount:amt,date:$('#du_d').value,sec,pid,bid,an,ac,cat,note:$('#du_n').value.trim(),appr,apprName:u?u.name:'',...VF,editedBy:me.name,editedAt:Date.now()});
-    supSave(svT,sel.vatNo);dueVatSync(old);save();closeM();render();toast('تم التعديل')})}
-  ask(`إضافة استحقاق ${fmt(amt)} لـ "${nm}"${aid==='__new'?' (جديد)':''}${vtx} — ${dueLoc({sec,pid,bid,an,ac})}${cat?' — '+cat:''}، يعتمده: ${u?u.name:''}${supMsg(svT)}؟`,'إضافة',async()=>{
+    supSave(svT,sel.vatNo);dueVatSync(old);save();attClean(old.id,atD);closeM();render();toast('تم التعديل')})}
+  ask(`إضافة استحقاق ${fmt(amt)} لـ "${nm}"${aid==='__new'?' (جديد)':''}${vtx} — ${dueLoc({sec,pid,bid,an,ac})}${cat?' — '+cat:''}، يعتمده: ${u?u.name:''}${atT}${supMsg(svT)}؟`,'إضافة',async()=>{
    const nid=od?od.id:uid();try{await putImg(nid)}catch(e){return imgErr(e)}
+   if(!await attUp(atL))return;
    if(aid==='__new'){aid=uid();S.payroll.hacc.push({id:aid,name:nn,type:M.dt,note:'',...svN,by:me.name,byUid:me.id,at:Date.now()})}
    const rec={acc:aid,amount:amt,date:$('#du_d').value,sec,pid,bid,an,ac,cat,note:$('#du_n').value.trim(),by:me.id,byName:me.name,appr,apprName:u?u.name:'',status:'pending',...VF};
    const old=od;
    if(old){Object.assign(old,rec,{decAt:null,decName:null,rejNote:null,resub:(old.resub||0)+1,lastRej:old.rejNote||'',editedAt:Date.now()})}
    else S.dues.push({id:nid,...rec,at:Date.now()});
-   supSave(svT,sel.vatNo);DV.tab='mine';save();closeM();if(view.name==='dues')render();else go('dues');toast(M.did?'تم إعادة رفع الاستحقاق':'تم إرسال الاستحقاق للاعتماد')})},
+   supSave(svT,sel.vatNo);DV.tab='mine';save();attClean(nid,atD);closeM();if(view.name==='dues')render();else go('dues');toast(M.did?'تم إعادة رفع الاستحقاق':'تم إرسال الاستحقاق للاعتماد')})},
  duewm:d=>dueWModal(d.id),
  duewsave:()=>{const d=S.dues.find(x=>x.id===M.wdue);if(!d)return;const rem=r2((+d.amount||0)-dueOut(d.id)),a=r2(toNum($('#hw_a').value)),k=$('#hw_k').value;
   if(!(a>0))return toast('اكتب المبلغ');if(Math.round(a*100)>Math.round(rem*100))return toast('المبلغ أكبر من رصيد الاستحقاق ('+fmt(rem)+')');
@@ -2389,7 +2397,7 @@ const lnkAct={
   linkAsk(`حذف ${entLine(x)}؟`,[`${x.aid?'الأصل':'المصروف'} في ${entLoc(x)}`],asNote([x],x.aid?'بينحذف السحب، والمبلغ يرجع للحساب.':'بينحذف المصروف من القسم، والمبلغ يرجع للحساب.'),'حذف',()=>{dropEnts([x]);save();render();toast('تم الحذف')})},
  duedit:d=>{if(isAdmin())dueModal(d.id,1)},
  duedel:d=>{const x=S.dues.find(y=>y.id===d.id);if(!x||!isAdmin())return;const L=hdEnt(y=>y.due===x.id);
-  linkAsk(`حذف ${dueLine(x)} — ${dueAccName(x.acc)}؟`,L.map(entLine),L.length?asNote(L,'بينحذف الاستحقاق وكل السحوبات اللي منه.'):'','حذف',()=>{dropEnts(L);S.dues=S.dues.filter(y=>y.id!==x.id);if(x.img)dimg.del(x.id);save();render();toast('تم الحذف')})}
+  linkAsk(`حذف ${dueLine(x)} — ${dueAccName(x.acc)}؟`,L.map(entLine),L.length?asNote(L,'بينحذف الاستحقاق وكل السحوبات اللي منه.'):'','حذف',()=>{dropEnts(L);S.dues=S.dues.filter(y=>y.id!==x.id);if(x.img)dimg.del(x.id);save();attClean(x.id,x.att);render();toast('تم الحذف')})}
 };
 
 /* ========== ضريبة الاستحقاق: شامل 15%، وصورة الفاتورة إجبارية ونقرأ منها المورد والرقم الضريبي (نفس طريقة غسان 1) ========== */
@@ -2454,6 +2462,48 @@ const dimg={
  async get(id){if(!CLOUD)return DIMG[id]||null;const s=await db.collection('dimg').doc(id).get();return s.exists?s.data().d:null},
  del(id){if(!CLOUD){delete DIMG[id];return}db.collection('dimg').doc(id).delete().catch(()=>{})}
 };
+/* مرفقات الاستحقاق: صور للحفظ بس، ما تدخل قراءة الباركود ولا الذكاء. كل صورة لحالها في dimg/at_… والاستحقاق يحفظ أرقامها في att */
+const ATMAX=10,ATC={};
+const attGet=async a=>a.url||ATC[a.id]||(ATC[a.id]=await dimg.get(a.id));
+function attUI(){
+ const w=$('#at_w');if(!w||!M.att)return;
+ $('#at_n').textContent=M.attB?'(جاري التجهيز…)':M.att.length?`(${M.att.length} من ${ATMAX})`:`(اختياري، لين ${ATMAX} صور)`;
+ w.innerHTML=M.att.map((a,i)=>`<div class="att"><button type="button" data-act="attf" data-i="${i}" aria-label="عرض المرفق ${i+1}">${a.url||ATC[a.id]?`<img src="${a.url||ATC[a.id]}" alt="">`:a.er?'عرض':'…'}</button><button type="button" class="atx" data-act="attrm" data-i="${i}" aria-label="حذف المرفق ${i+1}">×</button></div>`).join('');
+ M.att.forEach(a=>{if(a.url||ATC[a.id]||a.ld)return;a.ld=1;const m=M;attGet(a).catch(e=>{console.error(e);return null}).then(u=>{if(!u)a.er=1;if(M===m)attUI()})});
+}
+async function attAdd(files){
+ const m=M;if(!m.att||!files.length)return;const room=ATMAX-m.att.length-m.attB,L=files.slice(0,Math.max(0,room));let bad=0;
+ if(files.length>L.length)toast('الحد '+ATMAX+' صور لكل استحقاق');if(!L.length)return;
+ m.attB+=L.length;attUI();
+ for(const f of L){try{if(isPdfF(f))throw new Error('pdf');const url=await blobURL(await fitImg(f));if(url.length>900000)throw new Error('size');m.att.push({id:'at_'+uid(),url})}catch(e){console.error(e);bad++}
+  m.attB--;if(M===m)attUI()}
+ if(bad&&M===m)toast(bad===1?'فيه صورة ما انفتحت، جرب غيرها':'فيه '+bad+' صور ما انفتحت');
+}
+/* يرفع الصور الجديدة قبل حفظ الاستحقاق. لو تعذرت وحدة ما ينحفظ الاستحقاق، وعند الإعادة يكمل من اللي باقي */
+async function attUp(L){
+ const N=L.filter(a=>!a.up);if(!N.length)return true;let i=0;svBusy++;
+ try{for(const a of N){i++;svUI('wait');const h=$('#svov h3');if(h)h.textContent='جاري رفع المرفقات '+i+' من '+N.length+'…';
+   if(CLOUD&&navigator.onLine===false)throw {code:'offline'};let t;
+   try{await Promise.race([dimg.put(a.id,a.url),new Promise((_,no)=>{t=setTimeout(()=>no({code:'timeout'}),40000)})])}finally{clearTimeout(t)}
+   a.up=1;ATC[a.id]=a.url}
+  return true}
+ catch(e){console.error('att',e);toast('ما انحفظ الاستحقاق، تعذر رفع المرفقات: '+(e.code==='permission-denied'?'ما عندك صلاحية':e.code==='resource-exhausted'?'خلص حد Firebase اليومي':'تحقق من الاتصال وحاول مرة ثانية'));return false}
+ finally{svBusy--;svUI(svBusy?'wait':'')}
+}
+/* يمسح صور المرفقات المحذوفة بعد ما يتأكد الحفظ في السحابة. الموظف ما عنده صلاحية حذف، فيفضّي صورته */
+async function attClean(id,ids){
+ if(!ids||!ids.length)return;if(CLOUD)await svChain;const c=CLOUD?RAW.D[id]:S.dues.find(d=>d.id===id),k=c&&c.att||[];
+ ids.filter(i=>!k.includes(i)).forEach(i=>{delete ATC[i];if(!CLOUD||isAdmin())dimg.del(i);else dimg.put(i,'').catch(()=>{})});
+}
+let AV=null;
+function attView(L,i){AV={L,i};$('#attv')?.remove();const o=document.createElement('div');o.className='ov';o.id='attv';o.style.zIndex=28;o.innerHTML='<div class="md" role="dialog" aria-label="المرفقات"></div>';o.addEventListener('click',e=>{if(e.target===o)o.remove()});document.body.appendChild(o);attShow()}
+async function attShow(){
+ const v=AV,i=v.i,a=v.L[i],n=v.L.length,dr=(b,u)=>{const m=$('#attv .md');if(!m||AV!==v||v.i!==i)return;m.innerHTML=`<h3>المرفقات${n>1?` <span class="rd num">${i+1} / ${n}</span>`:''}</h3>${b}<div class="mact">${n>1?`<button class="btn" data-act="attgo" data-d="-1" ${i?'':'disabled'}>السابق</button><button class="btn" data-act="attgo" data-d="1" ${i<n-1?'':'disabled'}>التالي</button>`:''}${u?`<a class="btn pri" href="${u}" download="مرفق ${i+1}.jpg">تنزيل</a>`:''}<button class="btn" data-act="attx">إغلاق</button></div>`};
+ if(!a.url&&!ATC[a.id])dr('<p class="rd">جاري التحميل…</p>');
+ let u=null,er=0;try{u=await attGet(a)}catch(e){console.error(e);er=1}
+ dr(u?`<img src="${u}" alt="مرفق ${i+1}">`:`<p class="rd">${er?'تعذر تحميل الصورة، تحقق من الاتصال.':'الصورة غير موجودة.'}</p>`,u);
+}
+document.addEventListener('change',e=>{if(e.target.id==='at_f'||e.target.id==='at_c'){const f=[...e.target.files];e.target.value='';attAdd(f)}});
 function duVatUI(){
  const v=M.vat,a=r2(toNum(qF().a?.value)+(M.vx||0)),i=$('#du_vi'),b=$('#du_vb');if(!b)return;
  if($('#e_sup')){$('#e_sup').hidden=M.type==='in'}
@@ -2575,7 +2625,12 @@ async function showDimg(id){
 const vatAct={
  duvat:d=>{M.vat=d.v;duVatUI()},
  dueimg:d=>showDimg(d.id),
- entimg:d=>showDimg(d.id)
+ entimg:d=>showDimg(d.id),
+ dueatt:d=>{const x=S.dues.find(y=>y.id===d.id);if(x&&(x.att||[]).length)attView(x.att.map(id=>({id})),0)},
+ attf:d=>attView(M.att.slice(),+d.i),
+ attrm:d=>{M.att.splice(+d.i,1);attUI()},
+ attgo:d=>{const n=AV.i+ +d.d;if(n>=0&&n<AV.L.length){AV.i=n;attShow()}},
+ attx:()=>$('#attv')?.remove()
 };
 document.addEventListener('change',e=>{if(e.target.id==='du_fv'){DV.vat=e.target.value;render();return}if(e.target.id==='du_f'){const f=e.target.files[0];e.target.value='';duFile(f)}});
 document.addEventListener('input',e=>{if(['du_m','e_a','sp_t','a_v'].includes(e.target.id))duVatUI()});
@@ -2868,7 +2923,7 @@ document.addEventListener('change',e=>{const v=e.target.dataset?.ms;if(v===undef
  if(e.target.checked&&i<0)a.push(v);if(!e.target.checked&&i>=0)a.splice(i,1);
  if(e.target.checked){const G=grpOf(MS.k);for(let j=a.length-1;j>=0;j--)if(G[a[j]]===v)a.splice(j,1)}
  msList();msApply()});
-document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if($('#ov2'))askNo();else if($('#pdfv'))$('#pdfv').remove();else closeM()});
+document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if($('#attv'))$('#attv').remove();else if($('#ov2'))askNo();else if($('#pdfv'))$('#pdfv').remove();else closeM()});
 render();
 if(CLOUD)cloudInit();
 }
