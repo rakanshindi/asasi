@@ -2389,7 +2389,7 @@ function ghLoc(n){
 /* الحساب: بالرقم الضريبي أول، بعدها بالاسم. وبدون اسم محل يكون باسم اللي رفعها */
 function ghKey(i){const o=i.ocr||{},v=latD(o.vatNo||'').replace(/\D/g,''),sl=ghNFK(o.seller);
  if(i.vat===true&&v.length===15&&v!==OWN_VAT)return {key:'v:'+v,name:sl||v,vatNo:v,type:'shop'};if(i.vat===true&&sl)return {key:'n:'+ghN(sl),name:sl,type:'shop'};
- const x=/^على حساب\s+(.+)$/.exec(String((i.targets||[i.target])[0]||'').trim()),nt=' '+ghN(i.note)+' ',h=!x&&HD().hacc.find(a=>{const n=ghN(a.name);return n.length>4&&nt.includes(' '+n+' ')});
+ const x=/^على حساب\s+(.+)$/.exec(String((i.targets||[i.target])[0]||'').trim()),nt=' '+ghN(i.note)+' ',h=!x&&HD().hacc.find(a=>{const n=ghN(a.name);return n.length>4&&(a.type==='person'||n.includes(' '))&&nt.includes(' '+n+' ')});
  const nm=x?x[1]:h?h.name:ghNFK(i.empName)||'راكان';return {key:'n:'+ghN(nm),name:nm,type:h?h.type:'person',up:!x&&!h}}
 function ghAcc(g,NW){
  const D=GH.acc[g.key],sv=GH.map.acc[g.key];
