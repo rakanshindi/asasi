@@ -87,7 +87,7 @@ h2.hx{color:var(--ex)}h2.hr{color:var(--rt)}h2.hp{color:var(--pos)}
 .ac h4 button{padding:1px 10px;font-size:12px}
 .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
 tr.tt td{font-weight:700;background:#1b2026}td.z{color:#5b6672}
-.byl{margin-top:8px;font-size:12px;color:var(--mut);border-top:1px dashed var(--line);padding-top:6px;line-height:1.7}.lgr{display:flex;gap:10px;flex-wrap:wrap;align-items:baseline;padding:8px 10px;border-bottom:1px solid var(--line);font-size:14px}.lgr time{color:var(--mut);font-size:12px;direction:ltr}.lgr b{color:var(--acc)}
+.byl{margin-top:8px;font-size:12px;color:var(--mut);border-top:1px dashed var(--line);padding-top:6px;line-height:1.7}
 .lz{margin-top:8px;font-size:13px;padding:6px 10px;border-radius:6px;background:var(--gt);color:var(--pos)}.lz.w{background:var(--xt);color:var(--ex)}.lz.e{background:#3a1614;color:var(--neg)}
 .fi{display:inline-flex;gap:3px;align-items:center}
 .ib{padding:1px 6px;font-size:14px;line-height:1.5;border-radius:6px}
@@ -306,9 +306,9 @@ const RLN={admin:'المدير الرئيسي',manager:'مدير',viewer:'موظ
 const nowS=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+' '+p(d.getHours())+':'+p(d.getMinutes())};
 const whoNow=()=>({n:WHO,r:ROLE,t:nowS()});
 function stamp(o,nw){if(!o||typeof o!='object')return;const s=whoNow();if(nw&&!o.cb)o.cb=s;o.ub=s}
-function logA(m,k){if(!D.lg)D.lg=[];const L=D.lg,s=whoNow(),z=L[L.length-1],ms=Date.now();
-  if(k&&z&&z.k==k&&z.n==s.n&&ms-(z.ms||0)<6e5){z.t=s.t;z.ms=ms;z.m=m;return}
-  L.push({n:s.n,r:s.r,t:s.t,m,k:k||'',ms});if(L.length>1500)L.splice(0,L.length-1500)}
+/* السجل نفسه في أساسي (للمدير الأساسي فقط). هنا نجمع السطور وتنحفظ مع الحفظ */
+window.LGP=[];
+function logA(m,k){const L=window.LGP,z=L[L.length-1];if(k&&z&&z.k==k){z.m=m;return}L.push({m,k:k||'',t:Date.now()})}
 const whoTxt=x=>x?`<b>${esc(x.n)}</b> (${RLN[x.r]||esc(x.r)}) · <span dir="ltr">${esc(x.t)}</span>`:'';
 function byLine(o){if(!o||(!o.cb&&!o.ub))return '';const same=o.cb&&o.ub&&o.ub.t==o.cb.t&&o.ub.n==o.cb.n;
   return `<div class="byl">${o.cb?`➕ أضافه: ${whoTxt(o.cb)}`:''}${o.ub&&!same?`${o.cb?'<br>':''}✏️ آخر تعديل: ${whoTxt(o.ub)}`:''}</div>`}
@@ -320,9 +320,9 @@ const FLB={a:{tc:'رقم العقد',tn:'اسم المستأجر',tid:'الهو�
   y:{d:'التاريخ',k:'التصنيف',mo:'المدة',dy:'المدة',r:'الإيجار',e:'المصروف',dp:'العربون',uid:'الوحدة',ins:'التأمين'},
   x:{d:'التاريخ',m:'المبلغ',k:'التصنيف',t:'الملاحظة',v:'الضريبة'},u:{n:'رقم الوحدة',fl:'الطابق',rm:'الغرف',hl:'الصالات'},
   inv:{total:'مبلغ الاستثمار',np:'عدد الدفعات',d1:'تاريخ أول دفعة',iv:'كل كم شهر',p:'دفعات الاستثمار'},b:{n:'اسم العقار',c:'رقم العقد',map:'موقع العمارة'}};
-function onEdit(p){const q=String(p).split('.');if(q[0]!='b')return;const b=D.b[+q[1]];if(!b)return;let o=b,k='b',fk=q[2];
+function onEdit(p,ch){const q=String(p).split('.');if(q[0]!='b')return;const b=D.b[+q[1]];if(!b)return;let o=b,k='b',fk=q[2];
   if(['a','u','y','x'].includes(q[2])&&q.length>4){k=q[2];o=b[q[2]][+q[3]];fk=q[4]}else if(q[2]=='inv'){k='inv';o=b.inv;fk=q[3]}
-  if(!o)return;stamp(o);logA('عدّل '+((FLB[k]&&FLB[k][fk])||'بيانات')+' — '+recDesc(b,k,o),p)}
+  if(!o)return;stamp(o);logA('عدّل '+((FLB[k]&&FLB[k][fk])||'بيانات')+' — '+recDesc(b,k,o)+(ch||''),ch?'':p)}
 /* الموظف: يشوف ويضيف ويعدل المستأجرين والوحدات بدون أي مبالغ */
 const VA=new Set(['rnA','tg','exA','tab','opT','addAp','clA','opA','addU','edU','upl','vw']);
 const vOK=p=>/^b\.\d+\.a\.\d+\.(tc|tn|tid|tb|tp|np|s|yr|mo|dy|t|uid)$/.test(p)||/^b\.\d+\.u\.\d+\.(n|fl|rm|hl)$/.test(p);
@@ -443,7 +443,7 @@ const I=(p,v,t)=>`<input data-p="${p}" value="${esc(v)}"${t=='n'?' class="n" inp
 const nbox=(l,t,s)=>`<div class="box"><small>${l}</small><b>${t}</b>${s?`<small>${esc(s)}</small>`:''}</div>`;
 const box=(l,v,c)=>`<div class="box"><small>${l}</small><b class="${c||''}">${f(v)}</b></div>`;
 const ibox=(x,id)=>`<div class="box ins"${id?` id="${id}"`:''}><small>تأمينات محتجزة (منفصلة)</small><b>${f(x.held)}</b><small>مسترد ${f(x.ref)} · خصومات ${f(x.ded)} (تُضاف للأرباح)</small></div>`;
-function nav(h){document.getElementById('nav').innerHTML=`<a href="#h" class="${h=='h'?'on':''}">الرئيسية</a>`+D.b.map((b,i)=>`<a href="#b${i}" class="${h=='b'+i?'on':''}">${esc(b.n)}</a>`).join('')+(canM()?`<a href="#log" class="${h=='log'?'on':''}">📜 سجل التعديلات</a>`:'')+`<span class="who">👤 ${esc(WHO)} · ${ROLE=='admin'?'المدير الرئيسي':ROLE=='manager'?'مدير':'موظف'}</span>`+(isV()?'':`<button class="xb" data-act="xl">تنزيل Excel</button>`)+`<button data-act="out">🏠 رجوع لأساسي</button>`}
+function nav(h){document.getElementById('nav').innerHTML=`<a href="#h" class="${h=='h'?'on':''}">الرئيسية</a>`+D.b.map((b,i)=>`<a href="#b${i}" class="${h=='b'+i?'on':''}">${esc(b.n)}</a>`).join('')+`<span class="who">👤 ${esc(WHO)} · ${ROLE=='admin'?'المدير الرئيسي':ROLE=='manager'?'مدير':'موظف'}</span>`+(isV()?'':`<button class="xb" data-act="xl">تنزيل Excel</button>`)+`<button data-act="out">🏠 رجوع لأساسي</button>`}
 const foot=()=>`<div class="foot">${isV()?'':'<button data-act="xl" class="p">تنزيل Excel</button>'}${isV()?'':'<button data-act="mig">☁️ رفع عقودي من هذا الجهاز للسحابة</button>'}<p>الحفظ تلقائي في السحابة ويظهر على كل الأجهزة. ملفات PDF للعقود تُحفظ في السحابة وتنفتح من أي جهاز (حتى 5 ميجا للملف) ولا تدخل في Excel.</p></div>`;
 const chips=l=>l.filter(e=>e[1]).map(e=>`<span>${esc(e[0])} <b>${f(e[1])}</b></span>`).join('');
 function fic(t,i,o){return o.cf
@@ -624,11 +624,6 @@ function calcV(){const m=/^#b(\d+)$/.exec(location.hash);if(!m)return;const b=D.
   const rb=document.getElementById('rmb');if(rb)rb.innerHTML=remHtml(b);
   b.a.forEach((a,i)=>{const e=document.getElementById('al'+i);if(!e)return;const l=lease(a),d=dur(a);e.className='lz'+(l?(l.days<0?' e':l.days<=30?' w':''):'');
     e.innerHTML=l?(l.days<0?`انتهى الإيجار في ${l.end} (منذ ${-l.days} يوم)`:`ينتهي في ${l.end} · متبقي <b>${l.days}</b> يوم`)+(d?` · المدة: ${d}`:''):'أدخل بداية الإيجار ومدته (سنة / شهر / يوم) لمعرفة الأيام المتبقية'})}
-/* ---------- سجل التعديلات (للمدراء) ---------- */
-let LGF='';
-function logPage(){const L=(D.lg||[]).slice().reverse(),ppl=uniq(L.map(x=>x.n)),F=LGF?L.filter(x=>x.n==LGF):L;
-  return `<h1>📜 سجل التعديلات</h1><div class="ac" style="margin-bottom:12px"><label>عرض تعديلات</label><select id="lgf"><option value="">الكل</option>${ppl.map(n=>`<option${n==LGF?' selected':''}>${esc(n)}</option>`).join('')}</select></div>
-  <div class="ac" style="padding:0">${F.slice(0,500).map(x=>`<div class="lgr"><time>${esc(x.t)}</time><b>${esc(x.n)}</b><small>(${RLN[x.r]||esc(x.r)})</small><span>${esc(x.m)}</span></div>`).join('')||'<p style="padding:12px">لا توجد تعديلات مسجلة بعد. أي إضافة أو تعديل من الآن يظهر هنا.</p>'}</div>`}
 /* ---------- إدارة الموظفين ---------- */
 const ROL={manager:'مدير كامل الصلاحيات',viewer:'موظف (بدون المبالغ المالية)'};
 
@@ -646,10 +641,10 @@ function calc(){if(isV()){calcV();return}const m=/^#b(\d+)$/.exec(location.hash)
   const dl=(id,l)=>{let e=document.getElementById(id);if(!e){e=document.createElement('datalist');e.id=id;document.body.appendChild(e)}e.innerHTML=l.map(c=>`<option value="${esc(c)}">`).join('')};
   dl('dx',D.cx);dl('dy',D.cy)}
 function route(k){if(!ROLE)return;RD=D;const y=window.scrollY,h=(location.hash||'#h').slice(1),m=/^b(\d+)$/.exec(h);let v=h;
-  const AP=document.getElementById('app');if(m&&D.b[+m[1]])AP.innerHTML=isV()?bpageV(+m[1]):bpage(+m[1]);else if(h=='log'&&canM())AP.innerHTML=logPage();else{v='h';AP.innerHTML=isV()?homeV():home()}
+  const AP=document.getElementById('app');if(m&&D.b[+m[1]])AP.innerHTML=isV()?bpageV(+m[1]):bpage(+m[1]);else{v='h';AP.innerHTML=isV()?homeV():home()}
   nav(v);calc();window.scrollTo(0,k===1?y:0);if(SCR){const e=document.getElementById(SCR);SCR='';if(e)e.scrollIntoView({block:'start'})}}
 addEventListener('hashchange',()=>route());
-document.addEventListener('change',e=>{if(e.target&&e.target.id=='impFile'){if(!IMPOK)return;const fl=e.target.files&&e.target.files[0];if(fl)fl.text().then(importData).catch(()=>alert('تعذر قراءة الملف'));return}if(e.target&&(e.target.id=='pff'||e.target.id=='pft')){G.f=(document.getElementById('pff')||{}).value||'';G.t=(document.getElementById('pft')||{}).value||'';G.m='custom';route(1);return}if(e.target&&e.target.id=='ycat'){PFS.y.c=e.target.value;route(1)}if(e.target&&e.target.id=='lgf'){LGF=e.target.value;route(1)}});
+document.addEventListener('change',e=>{if(e.target&&e.target.id=='impFile'){if(!IMPOK)return;const fl=e.target.files&&e.target.files[0];if(fl)fl.text().then(importData).catch(()=>alert('تعذر قراءة الملف'));return}if(e.target&&(e.target.id=='pff'||e.target.id=='pft')){G.f=(document.getElementById('pff')||{}).value||'';G.t=(document.getElementById('pft')||{}).value||'';G.m='custom';route(1);return}if(e.target&&e.target.id=='ycat'){PFS.y.c=e.target.value;route(1)}});
 document.addEventListener('focusout',()=>{if(PR){PR=false;setTimeout(()=>route(1),60)}});
 document.addEventListener('input',e=>{const t=e.target;if(t.dataset.p)return;if(!t.dataset.p||t.dataset.cf)return;if(isV()&&!vOK(t.dataset.p))return;const ps=t.dataset.p.split('.');let o=D;for(let i=0;i<ps.length-1;i++)o=o[ps[i]];let v=t.value;
   if(t.classList.contains('n')){v=v.replace(/[٠-٩]/g,d=>d.charCodeAt(0)-1632).replace(/٫/g,'.').replace(/[,،\s]/g,'');v=v===''?null:parseFloat(v);if(isNaN(v))v=null}
@@ -664,7 +659,7 @@ document.addEventListener('change',e=>{const t=e.target;
     if(!confirm('تأكيد تعديل '+fLab(t)+fCtx(P0)+'\n\nمن: '+(ov||'—')+'\nإلى: '+(nv||'(فارغ)'))){t.value=old==null?'':old;return}
     o[k]=v;if(k=='pay'&&!o.id)o.id=uid();if(/^b\.\d+\.a\.\d+\.uid$/.test(P0)){const bb=D.b[+ps[1]],u=bb.u.find(x=>x.id==v);o.un=u?u.n:''}
     const c=t.dataset.cat;if(c&&v&&!D[c].includes(v))D[c].push(v);
-    onEdit(P0);save();toast('✓ تم حفظ التعديل');if(k=='map'){const mm=/^#b(\d+)$/.exec(location.hash);if(mm&&D.b[+mm[1]])EDM.delete(D.b[+mm[1]].id)}route(1);return}});
+    onEdit(P0,'، من '+(ov||'فاضي')+' إلى '+(nv||'فاضي'));save();toast('✓ تم حفظ التعديل');if(k=='map'){const mm=/^#b(\d+)$/.exec(location.hash);if(mm&&D.b[+mm[1]])EDM.delete(D.b[+mm[1]].id)}route(1);return}});
 let upT=null;
 const pf=document.getElementById('pf');
 pf.onchange=async()=>{const fl=pf.files[0];pf.value='';if(!fl||!upT)return;
@@ -699,7 +694,7 @@ document.addEventListener('click',e=>{if(!isV()&&e.target.closest&&e.target.clos
     toast('جاري الفحص والرفع…');let up=0,have=0,miss=0,big=0,er=0;
     for(const k of L){try{if(await window.FBF.has(k)){have++;continue}const bl=await fget(k);if(!bl){miss++;continue}if(bl.size>5*1024*1024){big++;continue}await window.FBF.put(k,bl);up++}catch(e){er++}}
     alert(`تم: رفع ${up} عقد للسحابة\nموجود مسبقًا في السحابة: ${have}\nغير موجود على هذا الجهاز: ${miss}`+(big?`\nأكبر من 5 ميجا (ما انرفع): ${big}`:'')+(er?`\nتعذر رفع ${er} (تأكد من نشر قواعد Firebase الجديدة)`:''))})();return}
-  if(a=='xl'){exportXlsx();return}
+  if(a=='xl'){window.lgSend&&window.lgSend('نزّل إكسل: العقارات');exportXlsx();return}
   if(a=='tg'){const k=t.dataset.k;TG.has(k)?TG.delete(k):TG.add(k);route(1);return}
   if(a=='opT'){const k=D.b.findIndex(x=>x.id==t.dataset.b);if(k<0||!D.b[k].a.some(x=>x.id==t.dataset.a)){route(1);return}TAB[D.b[k].id]='A';EXP.add(t.dataset.a);SCR='t_'+t.dataset.a;location.hash='#b'+k;return}
   if(a=='addB'){const n=(prompt('اسم العقار الجديد:')||'').trim();if(!n)return;const c=(prompt('رقم العقد (اختياري):')||'').trim();if(!confirm('إضافة العقار «'+n+'»'+(c?' برقم عقد '+c:'')+'؟'))return;D.b.push({id:uid(),n,c,cf:'',map:'',units:null,u:[],inv:{total:null,np:null,d1:'',iv:null,p:[]},a:[],x:[],y:[]});stamp(D.b[D.b.length-1],1);logA('أضاف عقار — '+n);save();location.hash='#b'+(D.b.length-1);return}
@@ -837,7 +832,7 @@ function start(r,w,c){
   },e=>{stop();started=false;showLogin(msgErr(e)+' ['+(e&&e.code||'')+']')}));
   // أسماء الأشخاص والمحلات من أساسي (لحساب الدفع)
   // السحوبات من أساسي على العمارات
-  smartListen();
+  smartListen();lgVisit();
 }
 
 /* القراءة الذكية (مثل أساسي): سحوبات العمارات وأسماء الأشخاص والمحلات تنحفظ في الجهاز،
@@ -870,13 +865,25 @@ async function smartListen(){
 /* الحفظ مثل أساسي: التعديل ما يثبت إلا بعد ما تأكد السحابة. نقرأ آخر نسخة من السحابة وندمج معها تعديلنا (عشان ما نمسح شغل جهاز ثاني) ثم نحفظ.
    لو فشل: «حاول مرة ثانية» أو «إلغاء» وترجع العمارة زي ما كانت */
 let svBusy=0;
+/* سجل التعديلات: ينحفظ في log مع نفس عملية الحفظ. لو السحابة رفضت السجل، التعديل ينحفظ عادي والسطر ينتظر في الجهاز وينرفع من أساسي */
+const LGK='asasi_lgq';let LGNO=false;
+const lgMk=(m,t)=>({by:auth.currentUser.uid,n:String(who||'').slice(0,80),r:role==='admin'?'owner':role==='manager'?'admin':'emp',m:String(m).slice(0,3000),t:t||Date.now()});
+const lgHold=o=>{try{const q=JSON.parse(localStorage.getItem(LGK)||'[]');q.push({...o,q:1});localStorage.setItem(LGK,JSON.stringify(q.slice(-300)))}catch(e){}};
+const lgSend=m=>{const o=lgMk(m);if(LGNO)return lgHold(o);setDoc(doc(collection(db,'log')),{...o,at:serverTimestamp()}).catch(e=>{if(e.code==='permission-denied')LGNO=true;lgHold(o)})};window.lgSend=lgSend;
+const lgVisit=()=>{if(!started||!auth.currentUser)return;const k='asasi_lgv_'+auth.currentUser.uid;try{if(Date.now()-(+localStorage.getItem(k)||0)<18e5)return;localStorage.setItem(k,Date.now())}catch(e){}
+  const u=navigator.userAgent;lgSend('دخل الموقع (العقارات) من '+(/iPhone|iPod/.test(u)?'آيفون':/iPad/.test(u)?'آيباد':/Android/.test(u)?'جوال أندرويد':'كمبيوتر'))};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)lgVisit()});
 async function pushOnce(){const j=JSON.stringify(A.getD());if(!lastJson||j===lastJson)return 'same';
   if(navigator.onLine===false)throw {code:'offline'};
-  const base=lastJson,ref=doc(db,COL,DOC);
+  const base=lastJson,ref=doc(db,COL,DOC),lp=window.LGP.slice(),lo=lgMk('العقارات: '+(lp.length?lp.map(x=>x.m).join('\n'):'عدّل بيانات'));let lgIn=!LGNO;
   let gaveUp=false;const work=(async()=>{const s=await getDocFromServer(ref);const cur=s.exists()?s.data().json:'';
     const out=cur&&cur!==base?merge3(base,j,cur):j;flying=out;
-    if(out!==cur)await runTransaction(db,async tx=>{if(gaveUp)throw {code:'cancelled'};tx.set(ref,{json:out,upd:serverTimestamp(),by:who})},{maxAttempts:3});return {cur,out}})();
+    if(out!==cur){const wr=()=>runTransaction(db,async tx=>{if(gaveUp)throw {code:'cancelled'};tx.set(ref,{json:out,upd:serverTimestamp(),by:who});if(lgIn)tx.set(doc(collection(db,'log')),{...lo,at:serverTimestamp()})},{maxAttempts:3});
+      try{await wr()}catch(e){if(e.code!=='permission-denied'||!lgIn)throw e;lgIn=false;await wr()}
+      if(!lgIn){LGNO=true;lgHold(lo)}}
+    return {cur,out}})();
   const {cur,out}=await Promise.race([work,new Promise((_,no)=>setTimeout(()=>{gaveUp=true;no({code:'timeout'})},20000))]);
+  window.LGP.splice(0,lp.length);
   if(cur!==out)backup(cur);
   const now=JSON.stringify(A.getD());lastJson=out;flying='';
   if(out!==j){A.setD(A.norm(JSON.parse(merge3(j,now,out))));A.refresh()}
@@ -895,7 +902,7 @@ async function runSave(){if(!canW||!lastJson)return;
     try{r=await pushOnce()}catch(e){flying='';console.error(e);setSt('⚠ ما انحفظ');
       if(await svAsk(e))continue;
       // إلغاء: نرجع لآخر نسخة محفوظة في السحابة
-      A.setD(A.norm(JSON.parse(lastJson)));A.refresh();svBusy--;svUI(svBusy?'wait':'');setSt('✓ متصل بالسحابة');toast2('ما انحفظ التعديل، رجعت الصفحة زي ما كانت');return}
+      window.LGP.length=0;A.setD(A.norm(JSON.parse(lastJson)));A.refresh();svBusy--;svUI(svBusy?'wait':'');setSt('✓ متصل بالسحابة');toast2('ما انحفظ التعديل، رجعت الصفحة زي ما كانت');return}
     if(r==='again')continue;break}
   svBusy--;svUI(svBusy?'wait':'');setSt('✓ تم الحفظ في السحابة')}
 const toast2=m=>{const e=document.getElementById('toast');if(!e)return;e.textContent=m;e.style.display='block';setTimeout(()=>{e.style.display='none'},2600)};

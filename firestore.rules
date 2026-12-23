@@ -81,6 +81,14 @@ service cloud.firestore {
         allow read, create, update: if admin();
       }
     }
+    // سجل التعديلات: كل حساب يكتب باسمه هو، والقراءة للمدير الأساسي فقط، وبدون تعديل ولا حذف
+    match /log/{id} {
+      allow read: if owner();
+      allow create: if active() && request.resource.data.by == request.auth.uid
+                    && request.resource.data.at == request.time
+                    && request.resource.data.keys().hasOnly(['by', 'n', 'r', 'm', 't', 'at', 'q'])
+                    && request.resource.data.m is string && request.resource.data.m.size() <= 3000;
+    }
     // العقارات (نفس بيانات موقع العقارات): للمدير ولمن عنده صلاحية «عقارات»
     match /akar/{id} {
       allow read, create, update: if can('akar');
