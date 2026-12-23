@@ -36,7 +36,8 @@ function compressImage(file, maxWidth = 1000, quality = 0.6) {
 }
 
 /* ---------- قراءة صورة الفاتورة بالذكاء الاصطناعي (Gemini المجاني) ----------
-   تشتغل فقط لو الباركود ما انقرأ، ومشترك بين أساسي والعقارات.
+   لو الباركود ما انقرأ: تعبي كل البيانات. ولو انقرأ وفيها ضريبة: تقرأ رقم الفاتورة فقط.
+   مشترك بين أساسي والعقارات، ونفس قراءة غسان1 (أي إصلاح هناك ينتقل هنا).
    لإيقافها كلياً: خل AI_SITE_KEY فاضي. */
 const AI_SITE_KEY = "6Lc5wk4uAAAAAKjm_OrP1W9Evay3PCrH8yj_yC4g"; // مفتاح reCAPTCHA Enterprise (عام، مو سري) — بدونه الميزة مخفية
 const AI_SDK = "https://www.gstatic.com/firebasejs/13.5.1/";
@@ -61,9 +62,9 @@ function loadAI() {
       responseSchema: { type: "object", properties: {
         rotate_cw: { type: "integer" }, doc_type: { type: "string", format: "enum", enum: ["invoice", "voucher", "other"] }, handwritten: { type: "boolean" },
         amount_in_words: num, items: { type: "array", items: { type: "string" } }, more_items: { type: "boolean" }, paid_to: str, paid_for: str,
-        date: str, date_no_year: str, year_text: str, total: num, vat_amount: num, seller_name: str, seller_vat: str, invoice_no: str,
+        date: str, date_no_year: str, year_text: str, total: num, vat_amount: num, seller_name: str, seller_vat: str, vat_numbers: { type: "array", items: { type: "string" } }, invoice_no: str,
         unsure: { type: "array", items: { type: "string", format: "enum", enum: ["date", "total", "vat_amount", "seller_name", "seller_vat", "invoice_no"] } }
-      }, required: ["rotate_cw", "doc_type", "handwritten", "amount_in_words", "items", "more_items", "paid_to", "paid_for", "date", "date_no_year", "year_text", "total", "vat_amount", "seller_name", "seller_vat", "invoice_no", "unsure"] }
+      }, required: ["rotate_cw", "doc_type", "handwritten", "amount_in_words", "items", "more_items", "paid_to", "paid_for", "date", "date_no_year", "year_text", "total", "vat_amount", "seller_name", "seller_vat", "vat_numbers", "invoice_no", "unsure"] }
     };
     const make = c => ({ ...c, api: G.getGenerativeModel(ai, { model: c.model,
       generationConfig: c.think ? { ...generationConfig, thinkingConfig: { thinkingLevel: c.think } } : generationConfig }, { timeout: c.timeout }) });
@@ -86,8 +87,9 @@ const AI_PROMPT = `Read this Saudi invoice, receipt or payment voucher photo (Ar
 - total: final amount payable including VAT, in SAR, read from the digits. Not the cash tendered or the change.
 - vat_amount: the VAT amount printed on the invoice. Use 0 only if the invoice shows zero VAT; use null if VAT is not mentioned.
 - seller_name: the business that issued the invoice, as written. It is never the customer.
-- seller_vat: the seller's 15-digit VAT registration number, digits only. ${OWN_VAT} belongs to the customer; never return it.
+- seller_vat: the seller's 15-digit VAT registration number (الرقم الضريبي), digits only. It may be printed anywhere, such as among the order details, or repeated as a "tel:" link; a VAT number not labelled as the customer's is the seller's. ${OWN_VAT} belongs to the customer; never return it.
 - invoice_no: the invoice number, exactly as printed. Not the commercial registration, phone, or VAT number.
+- vat_numbers: every 15-digit number visible anywhere in the image that starts with 3 and ends with 3, digits only, each once, whoever it belongs to.
 - unsure: names of the fields above that are blurry, handwritten, or that you are not certain about.`;
 // يلف الصورة مع عقارب الساعة
 async function rotateImage(blob, deg) {
@@ -101,15 +103,17 @@ async function rotateImage(blob, deg) {
     return await canvasToBlob(cv, "image/jpeg", 0.88);
   } finally { URL.revokeObjectURL(url); }
 }
+// صور القراءة: صفحات PDF كل وحدة لحالها، أو الصورة نفسها
+const aiImages = (src, w = 1600, q = 0.85) => Promise.all((src.pages || [src]).map(b => compressImage(b, w, q)));
 async function aiReadInvoice(src) {
-  const img = await compressImage(src, 1600, 0.85); // أوضح من النسخة المحفوظة عشان الأرقام الصغيرة
+  const img = await aiImages(src); // أوضح من النسخة المحفوظة عشان الأرقام الصغيرة
   const models = await loadAI();
   let first = null, err = null;
   try { first = { ...await aiAsk(models.fast, img), weak: true }; }
   catch (e) { console.warn("AI fast", e); err = e; }
   if (first && !first.handwritten && (first.date || first.date_no_year) && first.total > 0) return first;
   const deg = Number(first && first.rotate_cw);
-  const upright = [90, 180, 270].includes(deg) ? await rotateImage(img, deg) : img;
+  const upright = [90, 180, 270].includes(deg) ? await Promise.all(img.map(b => rotateImage(b, deg))) : img;
   try { return await aiAskStrong(models.strong, upright); }
   catch (e) { console.warn("AI strong", e); if (first) return first; throw err || e; }
 }
@@ -136,10 +140,10 @@ function aiAskStrong(models, img) {
   });
 }
 async function aiAsk(m, img) {
-  const data = (await blobToDataURL(img)).split(",")[1]; // بدون رأس الملف
+  const datas = await Promise.all(img.map(async b => (await blobToDataURL(b)).split(",")[1])); // بدون رأس الملف
   const r = await m.api.generateContent([
-    { text: AI_PROMPT + "\nToday is " + localDate() + "; the document is normally from the last few months." },
-    { inlineData: { mimeType: "image/jpeg", data } }]);
+    { text: AI_PROMPT + "\nToday is " + localDate() + "; the document is normally from the last few months." + (datas.length > 1 ? " The images are the pages of one document, in order." : "") },
+    ...datas.map(data => ({ inlineData: { mimeType: "image/jpeg", data } }))]);
   return JSON.parse(r.response.text());
 }
 // يرجّع القيم بعد الفحص: { القيمة، ok = خضراء، وإلا صفراء تحتاج مراجعة }
@@ -175,7 +179,7 @@ function checkAI(o) {
   if (voucher && !(vat > 0)) out.vat = { v: "no", ok: false };
   else if (vat !== null && vat >= 0) out.vat = { v: vat > 0 ? "yes" : "no", ok: !un.has("vat_amount") && (vat === 0 || vatFits) };
   const no = toLatinDigits(text(o.seller_vat)).replace(/\D/g, "").slice(0, 15);
-  if (no && no !== OWN_VAT) out.vatNo = { v: no, ok: !un.has("seller_vat") && /^3\d{13}3$/.test(no) };
+  if (no && no !== OWN_VAT) out.vatNo = { v: no, ok: !un.has("seller_vat") && /^3\d{13}3$/.test(no) && !nearOwnVat(no) };
   if (text(o.seller_name) && !voucher) out.seller = { v: text(o.seller_name), ok: !un.has("seller_name") };
   if (text(o.invoice_no)) out.invNo = { v: text(o.invoice_no).slice(0, 60), ok: !un.has("invoice_no") };
   // الملاحظة: السند = المستلم - مقابل إيش، والفاتورة = الأصناف - البائع
@@ -190,6 +194,62 @@ function checkAI(o) {
   return out;
 }
 
+/* القراءة الثانية لفواتير الضريبة: الذكاء الاصطناعي أحياناً يفوّت رقم، فما نعتمد رقم الفاتورة إلا لو تطابقت القراءتين */
+const aiSecondRead = async src => aiAsk((await loadAI()).fast, await aiImages(src, 2000, 0.9));
+const goodVat = v => { const d = toLatinDigits(String(v ?? "")).replace(/\D/g, "").slice(0, 15); return /^3\d{13}3$/.test(d) && d !== OWN_VAT ? d : ""; };
+// يشبه رقمنا بفرق خانة أو خانتين: غالباً رقمنا وانقرأ أو انكتب غلط
+const nearOwnVat = d => d.length === 15 && [...d].filter((ch, i) => ch !== OWN_VAT[i]).length <= 2;
+const noKey = v => toLatinDigits(String(v ?? "")).toUpperCase().replace(/[^\p{L}\p{N}]/gu, "");
+function mergeReads(a, b) {
+  const o = { ...a }, un = new Set([...(Array.isArray(a.unsure) ? a.unsure : [])]);
+  const bun = new Set(b && Array.isArray(b.unsure) ? b.unsure : []);
+  const va = goodVat(a.seller_vat), vb = goodVat(b && b.seller_vat);
+  if (!va && vb) { o.seller_vat = vb; un.delete("seller_vat"); if (bun.has("seller_vat")) un.add("seller_vat"); }
+  else if (va && vb && va !== vb) un.add("seller_vat");
+  const seen = x => new Set((x && Array.isArray(x.vat_numbers) ? x.vat_numbers : []).map(goodVat).filter(Boolean));
+  const la = seen(a), lb = seen(b);
+  if (!va && !vb) { // ما عرف لمين الرقم: لو ما فيه إلا رقم ضريبي واحد في الورقة وهو مو رقمنا، فهو رقم البائع
+    const all = [...new Set([...la, ...lb])];
+    if (all.length === 1) { o.seller_vat = all[0]; if (la.size && lb.size) un.delete("seller_vat"); }
+    else if (la.size === 1 && lb.size === 1) { o.seller_vat = [...la][0]; un.add("seller_vat"); } // نفس الرقم وانقرأ بشكلين
+  } else { // قراءة شافت رقم ثاني مختلف: يحتاج تأكد
+    const v = va || vb;
+    if ((la.size && !la.has(v)) || (lb.size && !lb.has(v))) un.add("seller_vat");
+  }
+  const na = noKey(a.invoice_no), nb = noKey(b && b.invoice_no);
+  if (!na && nb) o.invoice_no = b.invoice_no;
+  if (!na || na !== nb || bun.has("invoice_no")) un.add("invoice_no");
+  o.unsure = [...un];
+  return o;
+}
+// رقم الفاتورة فقط (الباركود انقرأ): قراءتين مع بعض. يرجّع { no, sure }
+async function readInvNo(src, qr) {
+  const none = { no: "", sure: false };
+  try {
+    const models = await loadAI();
+    const res = await Promise.allSettled([aiImages(src).then(i => aiAsk(models.fast, i)), aiSecondRead(src)]);
+    // الإجمالي يخالف الباركود: ممكن قرأ ورقة ثانية في نفس الصورة
+    const got = res.filter(x => x.status === "fulfilled").map(x => x.value)
+      .filter(o => !(qr && qr.total > 0 && o.total > 0 && Math.abs(qr.total - o.total) > 1));
+    if (!got.length) return none;
+    const n = checkAI(mergeReads(got[0], got[1] || null)).invNo;
+    if (!n) return none;
+    const digits = toLatinDigits(n.v).replace(/\D/g, "");
+    if (!digits || digits === OWN_VAT || (qr && digits === qr.vatNo)) return none;
+    return { no: n.v, sure: n.ok };
+  } catch (e) { console.warn("AI invoice no", e); return none; }
+}
+// القراءة الكاملة (الباركود ما انقرأ). live: ترجّع false لو تخطى المستخدم، فما نستهلك قراءة ثانية
+async function readAll(src, live) {
+  let o = await aiReadInvoice(src);
+  if (o.vat_amount > 0 && (!o.handwritten || !goodVat(o.seller_vat)) && (!live || live())) {
+    msg("🔎 يتأكد من الرقم الضريبي ورقم الفاتورة...");
+    let b = null;
+    try { b = await aiSecondRead(src); } catch (e) { console.warn("AI second", e); }
+    o = mergeReads(o, b);
+  }
+  return checkAI(o);
+}
 /* سبب الفشل بكلام مفهوم */
 function why(e) {
   const st = e && e.customErrorData && e.customErrorData.status;
@@ -220,5 +280,5 @@ function msg(t) { if (box) box.querySelector("p").textContent = t; }
 function close() { clearTimeout(timer); skipFn = null; if (box) box.classList.remove("on"); }
 // لوحة المفاتيح ما تشتغل على الصفحة ورا النافذة
 document.addEventListener("keydown", e => { if (box && box.classList.contains("on") && !box.contains(e.target)) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
-return { read: async src => checkAI(await aiReadInvoice(src)), why, open, msg, close };
+return { read: readAll, readNo: readInvNo, why, open, msg, close };
 })();

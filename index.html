@@ -13,7 +13,7 @@
 <script src="/rawabit/guard.js"></script>
 <meta name="claude:search" content="نظام بسيط لتسجيل الدخل والمصروف بثلاثة أقسام: شخصي ومشاريع ومكتب. يسجل المستخدم الحركات بالتاريخ والمبلغ والتصنيف والملاحظة، ويفلترها ويشوف مجموع كل تصنيف، ويستورد ملفات إكسل. فيه تسجيل دخول للموظفين وصلاحيات يحددها المدير. شكله هادئ بألوان مريحة ويشبه دفتر حسابات أو تطبيق مصاريف.">
 <script async src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
-<script defer src="invai.js"></script>
+<script defer src="invai.js?v=2"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
 <style>
@@ -2441,8 +2441,8 @@ const cvBlob=(cv,t,q)=>new Promise((res,rej)=>cv.toBlob(b=>b?res(b):rej(new Erro
 async function pdfToImg(file){
  const lib=await loadPdfJs(),pdf=await lib.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise,n=Math.min(pdf.numPages,3),pages=[];let qr=null;
  for(let i=1;i<=n;i++){const pg=await pdf.getPage(i),b=pg.getViewport({scale:1}),vp=pg.getViewport({scale:Math.min(3,1600/b.width)}),cv=document.createElement('canvas');cv.width=Math.round(vp.width);cv.height=Math.round(vp.height);const c=cv.getContext('2d');c.fillStyle='#fff';c.fillRect(0,0,cv.width,cv.height);await pg.render({canvasContext:c,viewport:vp}).promise;if(!qr){try{const d=await scanQR(cv);if(d)qr=parseZatcaQR(d)}catch(_){}}pages.push(cv)}
- const W=Math.max(...pages.map(c=>c.width)),H=pages.reduce((t,c)=>t+c.height,0)+(pages.length-1)*12,o=document.createElement('canvas');o.width=W;o.height=H;const oc=o.getContext('2d');oc.fillStyle='#ddd';oc.fillRect(0,0,W,H);let y=0;for(const c of pages){oc.drawImage(c,0,y);y+=c.height+12;c.width=c.height=0}
- const blob=await cvBlob(o,'image/jpeg',0.92);o.width=o.height=0;try{pdf.destroy()}catch(_){}return{blob,qr};
+ const W=Math.max(...pages.map(c=>c.width)),H=pages.reduce((t,c)=>t+c.height,0)+(pages.length-1)*12,o=document.createElement('canvas');o.width=W;o.height=H;const oc=o.getContext('2d');oc.fillStyle='#ddd';oc.fillRect(0,0,W,H);const pb=[];if(n>1)for(const c of pages)pb.push(await cvBlob(c,'image/jpeg',0.92));/* كل صفحة لحالها للذكاء الاصطناعي */let y=0;for(const c of pages){oc.drawImage(c,0,y);y+=c.height+12;c.width=c.height=0}
+ const blob=await cvBlob(o,'image/jpeg',0.92);o.width=o.height=0;if(pb.length)blob.pages=pb;try{pdf.destroy()}catch(_){}return{blob,qr};
 }
 async function shrink(file,mw,q){const u=URL.createObjectURL(file);try{const i=await ldImg(u);let w=i.width,h=i.height;if(w>mw){h=Math.round(h*mw/w);w=mw}const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(i,0,0,w,h);return await cvBlob(c,'image/jpeg',q)}finally{URL.revokeObjectURL(u)}}
 async function fitImg(file){for(const [w,q] of [[1000,0.6],[900,0.5],[800,0.45],[700,0.4]]){const b=await shrink(file,w,q);if(b.size*1.37<880000)return b}return shrink(file,600,0.35)}
@@ -2535,8 +2535,8 @@ function aiFill(r){
  qrSt(ck||w.length?'wait':'ok','🤖 قرأ الذكاء الاصطناعي الصورة<br><small>'+(ck?'الخانات الصفراء تحتاج تأكد. ':'')+'طابق الأرقام مع الفاتورة قبل الحفظ</small>'+w.map(t=>'<br><span class="cout">⚠️ '+esc(t)+'</span>').join(''));
 }
 async function duFile(file){
- if(!file)return;const tok=M.ftok=uid(),W=window.INVAI;qrUndo();let src=file,qP,skip=false;
- W&&W.open(()=>{skip=true;qrSt('no','✍️ تخطيت القراءة، اكتب البيانات بيدك')});
+ if(!file)return;const tok=M.ftok=uid(),W=window.INVAI;qrUndo();let src=file,qP,skip=false,noSkip=null;
+ W&&W.open(()=>{if(noSkip)return noSkip();skip=true;qrSt('no','✍️ تخطيت القراءة، اكتب البيانات بيدك')});
  try{
   if(isPdfF(file)){qrSt('wait','⏳ جاري فتح ملف PDF...');let r;try{r=await pdfToImg(file)}catch(e){qrSt('');return toast(e&&e.name==='PasswordException'?'ملف PDF محمي بكلمة مرور':'تعذر فتح ملف PDF، تأكد من النت')}src=r.blob;qP=Promise.resolve(r.qr)}
   else{qrSt('wait','⏳ جاري قراءة الباركود...');qP=qrFromFile(file)}
@@ -2545,10 +2545,16 @@ async function duFile(file){
   M.img=url;const pv=$('#du_pv');if(pv){pv.src=url;pv.hidden=false}
   const qr=await qP;if(M.ftok!==tok||skip)return;
   const inc=$('#e_sup')&&M.type==='in';
-  if(qr&&(!qr.own||inc))qrFill(qr);
+  if(qr&&(!qr.own||inc)){qrFill(qr);
+   /* رقم الفاتورة مو موجود داخل الباركود: نقرأه من الصورة لو فيها ضريبة. التخطي هنا يترك الرقم فاضي بس */
+   const F=qF();if(W&&W.readNo&&qr.vatAmt!==0&&F.i&&!F.i.value.trim()){
+    W.msg('🔎 تم قراءة الباركود، جاري قراءة رقم الفاتورة...');
+    const n=await Promise.race([W.readNo(src,qr),new Promise(r=>{noSkip=()=>r(null)})]);if(M.ftok!==tok)return;
+    const e=qF().i;if(n&&n.no&&e&&!e.value.trim()){e.value=n.no;if(M.qf)M.qf.i=n.no;e.classList.add(n.sure?'ai-ok':'ai-ck')}
+    const st=$('#du_qs');if(st&&!(n&&n.sure))st.insertAdjacentHTML('beforeend','<br><span class="cout">⚠️ '+(n&&n.no?'رقم الفاتورة (الأصفر) مو مؤكد، طابقه مع الصورة':'رقم الفاتورة ما انقرأ، اكتبه بيدك')+'</span>')}}
   else if(!qr&&W){
    const t='🤖 الباركود ما انقرأ، جاري قراءة الصورة بالذكاء الاصطناعي...';W.msg(t);qrSt('wait',t);let r;
-   try{r=await W.read(src)}catch(e){console.error('AI',e);if(M.ftok===tok&&!skip)qrSt('no','📷 تم إرفاق الصورة. '+esc(W.why(e))+' اكتب البيانات بيدك');return}
+   try{r=await W.read(src,()=>M.ftok===tok&&!skip)}catch(e){console.error('AI',e);if(M.ftok===tok&&!skip)qrSt('no','📷 تم إرفاق الصورة. '+esc(W.why(e))+' اكتب البيانات بيدك');return}
    if(M.ftok===tok&&!skip)aiFill(r);
   }
   else qrSt('no',qr?'📷 تم إرفاق الصورة، لكن باركودها باسم شركة غسان نفسها — اكتب بيانات المورد':'📷 تم إرفاق الصورة (ما انقرأ الباركود) — اكتب البيانات بيدك، أو صوّر الباركود أقرب وأوضح');

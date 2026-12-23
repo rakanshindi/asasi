@@ -33,8 +33,8 @@ const cvBlob=(cv,t,q)=>new Promise((res,rej)=>cv.toBlob(b=>b?res(b):rej(new Erro
 async function pdfToImg(file){
  const lib=await loadPdfJs(),pdf=await lib.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise,n=Math.min(pdf.numPages,3),pages=[];let qr=null;
  for(let i=1;i<=n;i++){const pg=await pdf.getPage(i),b=pg.getViewport({scale:1}),vp=pg.getViewport({scale:Math.min(3,1600/b.width)}),cv=document.createElement('canvas');cv.width=Math.round(vp.width);cv.height=Math.round(vp.height);const c=cv.getContext('2d');c.fillStyle='#fff';c.fillRect(0,0,cv.width,cv.height);await pg.render({canvasContext:c,viewport:vp}).promise;if(!qr){try{const d=await scanQR(cv);if(d)qr=parseZatcaQR(d)}catch(_){}}pages.push(cv)}
- const W=Math.max(...pages.map(c=>c.width)),H=pages.reduce((t,c)=>t+c.height,0)+(pages.length-1)*12,o=document.createElement('canvas');o.width=W;o.height=H;const oc=o.getContext('2d');oc.fillStyle='#ddd';oc.fillRect(0,0,W,H);let y=0;for(const c of pages){oc.drawImage(c,0,y);y+=c.height+12;c.width=c.height=0}
- const blob=await cvBlob(o,'image/jpeg',0.92);o.width=o.height=0;try{pdf.destroy()}catch(_){}return{blob,qr};
+ const W=Math.max(...pages.map(c=>c.width)),H=pages.reduce((t,c)=>t+c.height,0)+(pages.length-1)*12,o=document.createElement('canvas');o.width=W;o.height=H;const oc=o.getContext('2d');oc.fillStyle='#ddd';oc.fillRect(0,0,W,H);const pb=[];if(n>1)for(const c of pages)pb.push(await cvBlob(c,'image/jpeg',0.92));/* كل صفحة لحالها للذكاء الاصطناعي */let y=0;for(const c of pages){oc.drawImage(c,0,y);y+=c.height+12;c.width=c.height=0}
+ const blob=await cvBlob(o,'image/jpeg',0.92);o.width=o.height=0;if(pb.length)blob.pages=pb;try{pdf.destroy()}catch(_){}return{blob,qr};
 }
 return{scan:async f=>{if(isPdfF(f)){const r=await pdfToImg(f);return{qr:r.qr,img:r.blob}}return{qr:await qrFromFile(f),img:f}},read:async f=>isPdfF(f)?(await pdfToImg(f)).qr:qrFromFile(f)}
 })();

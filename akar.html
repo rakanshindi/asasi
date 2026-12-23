@@ -194,8 +194,8 @@ nav button{white-space:nowrap}
 <div id="lgf" hidden><div id="lm"></div><a href="./" class="p" style="display:block;text-align:center;margin-top:14px;padding:10px;border-radius:10px;text-decoration:none">🏠 الذهاب لصفحة أساسي</a></div>
 </div></div>
 <script async src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
-<script src="invqr.js"></script>
-<script src="invai.js"></script>
+<script src="invqr.js?v=2"></script>
+<script src="invai.js?v=2"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
 <script>
 const ORIG={"b":[],"cx":[],"cy":[]};
@@ -682,17 +682,18 @@ function aiX(id,b,r){
   if(!confirm((dup.length?'⚠️ تنبيه: فيه مصروف مسجل بنفس المبلغ والتاريخ'+(dup[0].t||dup[0].k?' ('+(dup[0].t||dup[0].k)+')':'')+'\n\n':'')+'🤖 قرأ الذكاء الاصطناعي الصورة. طابقها مع الفاتورة، و⚠️ تحتاج تأكد.\n\nإضافة مصروف في '+b.n+'؟\nالمبلغ: '+(m==null?'فاضي':f(m)+c(r.total))+'\nالتاريخ: '+(d?d+c(r.date):'فاضي')+'\nالضريبة: '+(v=='y'?(m!=null?f(vat(m)):'نعم')+c(r.vat):v=='n'?'بدون'+c(r.vat):'غير محددة')+'\nالمورد: '+(r.seller?r.seller.v+c(r.seller):'—')+'\nالرقم الضريبي: '+(vn?vn+c(r.vatNo):'—')+'\nرقم الفاتورة: '+(iv?iv+c(r.invNo):'—')+'\nالملاحظة: '+(t||'—')+(w.length?'\n\n⚠️ '+w.join('\n⚠️ '):'')))return;
   const b2=D.b.find(z=>z.id==id);if(!b2)return;const nx={d,m,k:'',t,v};if(vn)nx.vn=vn;if(iv)nx.inv=iv;OPN.add(nx);b2.x.unshift(nx);stamp(nx,1);logA('أضاف مصروف عمارة من فاتورة — '+recDesc(b2,'x',nx));save();route(1);toast('تمت الإضافة، راجعها واختر التصنيف')}
 document.addEventListener('change',async e=>{if(e.target.id!='qf')return;const fl=e.target.files[0],id=qrB;e.target.value='';if(!fl||isV())return;
-  const W=window.INVAI;let r=null,ai=null,skip=false;W.open(()=>{skip=true;toast('تخطيت القراءة، أضف المصروف من «+ مصروف»')});
-  try{let img=fl;try{const q=await window.INVQR.scan(fl);r=q.qr;img=q.img}catch(er){console.error(er);if(!skip)alert('تعذر قراءة الملف، جرب مرة ثانية.');return}
+  const W=window.INVAI;let r=null,ai=null,skip=false,img=fl,no=null,noSkip=null;W.open(()=>{if(noSkip)return noSkip();skip=true;toast('تخطيت القراءة، أضف المصروف من «+ مصروف»')});
+  try{try{const q=await window.INVQR.scan(fl);r=q.qr;img=q.img}catch(er){console.error(er);if(!skip)alert('تعذر قراءة الملف، جرب مرة ثانية.');return}
    if(skip)return;
-   if(!r){W.msg('🤖 الباركود ما انقرأ، جاري قراءة الصورة بالذكاء الاصطناعي...');try{ai=await W.read(img)}catch(er){console.error('AI',er);if(!skip)alert(W.why(er)+' أضف المصروف بيدك من «+ مصروف».');return}}
+   if(!r){W.msg('🤖 الباركود ما انقرأ، جاري قراءة الصورة بالذكاء الاصطناعي...');try{ai=await W.read(img,()=>!skip)}catch(er){console.error('AI',er);if(!skip)alert(W.why(er)+' أضف المصروف بيدك من «+ مصروف».');return}}
+   else if(!r.own&&r.vatAmt!==0&&W.readNo){W.msg('🔎 تم قراءة الباركود، جاري قراءة رقم الفاتورة...');no=await Promise.race([W.readNo(img,r),new Promise(z=>{noSkip=()=>z(null)})])}
   }finally{if(!skip)W.close()}
   if(skip)return;const b=D.b.find(z=>z.id==id);if(!b)return;
   if(ai){aiX(id,b,ai);return}
   if(r.own){alert('باركود هذي الفاتورة باسم شركة غسان نفسها، مو فاتورة مورد. أضف المصروف بيدك.');return}
   const v=r.vatAmt===0?'n':'y',m=r.total>0?Math.round(r.total*100)/100:null,dup=m!=null&&r.date?b.x.filter(z=>z.d==r.date&&N(z.m)==m):[];
-  if(!confirm((dup.length?'⚠️ تنبيه: فيه مصروف مسجل بنفس المبلغ والتاريخ'+(dup[0].t||dup[0].k?' ('+(dup[0].t||dup[0].k)+')':'')+'\n\n':'')+'إضافة مصروف في '+b.n+'؟\nالمورد: '+(r.seller||'—')+'\nالرقم الضريبي: '+r.vatNo+'\nالمبلغ: '+(m==null?'—':f(m))+'\nالتاريخ: '+(r.date||'—')+'\nالضريبة: '+(v=='y'?f(vat(m)):'بدون')+(v=='y'&&m!=null&&r.vatAmt!=null&&Math.abs(r.vatAmt-vat(m))>.05?'\n⚠️ الضريبة المكتوبة في الفاتورة '+f(r.vatAmt):'')))return;
-  const b2=D.b.find(z=>z.id==id);if(!b2)return;const nx={d:r.date||'',m,k:'',t:r.seller||'',v,vn:r.vatNo};OPN.add(nx);b2.x.unshift(nx);stamp(nx,1);logA('أضاف مصروف عمارة من فاتورة — '+recDesc(b2,'x',nx));save();route(1);toast('تمت الإضافة، اختر التصنيف')});
+  if(!confirm((dup.length?'⚠️ تنبيه: فيه مصروف مسجل بنفس المبلغ والتاريخ'+(dup[0].t||dup[0].k?' ('+(dup[0].t||dup[0].k)+')':'')+'\n\n':'')+'إضافة مصروف في '+b.n+'؟\nالمورد: '+(r.seller||'—')+'\nالرقم الضريبي: '+r.vatNo+'\nرقم الفاتورة: '+(no&&no.no?no.no+(no.sure?'':' ⚠️ طابقه مع الصورة'):'—')+'\nالمبلغ: '+(m==null?'—':f(m))+'\nالتاريخ: '+(r.date||'—')+'\nالضريبة: '+(v=='y'?f(vat(m)):'بدون')+(v=='y'&&m!=null&&r.vatAmt!=null&&Math.abs(r.vatAmt-vat(m))>.05?'\n⚠️ الضريبة المكتوبة في الفاتورة '+f(r.vatAmt):'')))return;
+  const b2=D.b.find(z=>z.id==id);if(!b2)return;const nx={d:r.date||'',m,k:'',t:r.seller||'',v,vn:r.vatNo};if(no&&no.no)nx.inv=no.no;OPN.add(nx);b2.x.unshift(nx);stamp(nx,1);logA('أضاف مصروف عمارة من فاتورة — '+recDesc(b2,'x',nx));save();route(1);toast('تمت الإضافة، اختر التصنيف')});
 let IMPOK=false,_tp=[];
 function impTap(){const n=Date.now();_tp=_tp.filter(x=>n-x<3000);_tp.push(n);if(_tp.length<5)return;_tp=[];const c=prompt('الرمز');if(!c)return;Promise.resolve(window.verifyImportPin?window.verifyImportPin(c):false).then(ok=>{if(ok){IMPOK=true;route(1)}else alert('الرمز غير صحيح')}).catch(()=>alert('تعذر التحقق'))}
 document.addEventListener('click',e=>{if(!isV()&&e.target.closest&&e.target.closest('#app h1')){impTap();return}const hc=e.target.closest('[data-href]');if(hc&&!e.target.closest('a')&&!e.target.closest('[data-act]')){location.hash=hc.dataset.href;return}const t=e.target.closest('[data-act]');if(!t)return;if(RD!==D&&!SAFE.has(t.dataset.act)&&t.closest('#app')){PR=false;route(1);toast('وصل تحديث من جهاز ثاني، اضغط مرة ثانية');return}const a=t.dataset.act,i=+t.dataset.i,j=+t.dataset.j,m=/^#b(\d+)$/.exec(location.hash),b=m?D.b[+m[1]]:null,ok=()=>confirm('حذف هذا السطر؟');
