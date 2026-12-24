@@ -209,6 +209,7 @@ form label input,.fld input,.fld select,.fld textarea{margin-top:4px;color:var(-
 .dst{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0 0 14px}.dst button{border:2px solid transparent;border-radius:12px;min-height:58px;padding:6px 4px;font:inherit;font-size:13px;font-weight:700;line-height:1.35;cursor:pointer;background:var(--card2);color:var(--ink)}.dst button b{display:block;font-size:19px}.dst .norc{background:var(--orBg);color:var(--or)}.dst .rc{background:var(--inBg);color:var(--in)}.dst .rej{background:var(--outBg);color:var(--out)}.dst button.on{border-color:currentColor}
 @media(max-width:700px){.dst{gap:6px}.dst button{font-size:11.5px}}
 .pra .rcd,.pra .rcs{min-height:46px;font-size:15px;font-weight:800}@media(max-width:860px){.pra .btn.rcd{flex:2 1 170px}.pra .btn.rcs{flex:1 1 90px}.pra .btn.rcv{flex:1 1 70px}}
+.pnb{display:flex;gap:8px;align-items:center;margin:0 0 12px;padding:8px 12px;border-radius:12px;background:var(--card2);font-weight:700}.pnb span{flex:1}.pnb .btn{flex:none}
 .rcn{display:block;width:100%;border:0;border-radius:12px;padding:12px 14px;margin:0 0 12px;font:inherit;font-weight:800;text-align:start;cursor:pointer;background:light-dark(#22764a,#2b8a58);color:#fff}
 .qrs{margin:-4px 0 10px;padding:7px 12px;border-radius:10px;font-size:13px;font-weight:700}.qrs.ok{background:var(--inBg);color:var(--in)}.qrs.wait{background:var(--card2);color:var(--mute)}.qrs.no{background:var(--outBg);color:var(--out)}.atw{display:flex;gap:8px;align-items:center;overflow-x:auto;margin:0 0 6px;padding:2px 0}.atw:empty{display:none}.att{position:relative;flex:none;width:58px;height:58px;border-radius:10px;border:1px solid var(--line);background:var(--card2)}.att>button:first-child{width:100%;height:100%;padding:0;border:0;background:none;border-radius:9px;overflow:hidden;cursor:pointer;color:var(--mute);font-size:12px}.att img{width:100%;height:100%;object-fit:cover;display:block}.att .atx{position:absolute;top:0;inset-inline-end:0;width:26px;height:26px;border:0;border-radius:0 9px 0 9px;background:var(--out);color:#fff;font-size:15px;line-height:1;cursor:pointer;padding:0}.atb{display:flex;gap:6px;margin:0 0 6px}.atb label{flex:1;min-width:0;cursor:pointer;margin:0;text-align:center}.atb input{position:absolute;width:1px;height:1px;opacity:0}#attv img{display:block;width:100%;border-radius:10px;border:1px solid var(--line)}.tag.vat{background:light-dark(#f3e7c4,#3a3220);color:light-dark(#7a5b12,#e8c770)}.lnk{background:none;border:0;padding:0;color:var(--pri);font-weight:800;text-decoration:underline;cursor:pointer;font-size:12px}
 .sum.s4{grid-template-columns:repeat(4,minmax(0,1fr))}@media(max-width:700px){.sum.s4{grid-template-columns:1fr 1fr}}
@@ -422,6 +423,7 @@ let tt;function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('sh
 function render(){
  const a=$('#app');
  if(!me||booting){a.innerHTML=loginHTML();return}
+ if(PNQ)pnNav();
  let b='',hm='';
  if(view.name==='projects'||view.name==='services')b=can('projects')?projectsHTML(view.name==='services'):deny();
  else if(view.name==='ledger'){const k=view.arg;b=(can(secOf(k))&&getL(k))?ledgerHTML(k):deny()}
@@ -476,7 +478,7 @@ function homeHTML(){
  let kr='';
  if(isAdmin()){const all=sums([...S.ledgers.personal.items,...S.ledgers.office.items,...S.ledgers.contracting.items,...S.projects.flatMap(p=>p.items)]),sl=salesT(),av=aSum(S.assets.items).v,ak=akAll(),inc=all.i+sl+ak.i,exp=all.o+av+prExp()+ak.o;
   kr=`<div class="krow"><div>الدخل<b class="num cin">${fmt(inc)}</b></div><div>المصروف<b class="num cout">${S.prOk?fmt(exp):'…'}</b></div><div>مبيعات الأصول<b class="num">${fmt(sl)}</b></div><div>قيمة الأصول<b class="num">${fmt(av)}</b></div>${(()=>{const A=[...S.ledgers.personal.items,...S.ledgers.office.items,...S.ledgers.contracting.items,...S.projects.flatMap(p=>p.items)],vi=vatI(A);return `<div>ضريبة المصروف<b class="num">${fmt(r2(vatT(A)+ak.v+asVat()))}</b></div>${vi?`<div>ضريبة الدخل<b class="num">${fmt(vi)}</b></div>`:''}`})()}<div class="fin">المتبقي النهائي<b class="num">${S.prOk?fmt(inc-exp):'…'}</b></div></div>`}
- return `${rcBar()}${rcMisBar()}${kr}<p class="hello">أهلاً ${esc(me.name)}</p><div class="phead"><h2>الرئيسية</h2>${isAdmin()?'<button class="btn ghost" data-act="payacc">حسابات الدفع ('+S.payAcc.length+')</button>'+inBtn()+'<button class="btn xl" data-act="xall">تصدير إكسل شامل</button>'+lgBtn():''}</div><div class="cards">${list.map(s=>s==='assets'?acard():card(s)).join('')}${akCard()}${isAdmin()?prCard()+hdCard():''}${dCard()}</div>`;
+ return `${rcBar()}${rcMisBar()}${pnBar()}${kr}<p class="hello">أهلاً ${esc(me.name)}</p><div class="phead"><h2>الرئيسية</h2>${isAdmin()?'<button class="btn ghost" data-act="payacc">حسابات الدفع ('+S.payAcc.length+')</button>'+inBtn()+'<button class="btn xl" data-act="xall">تصدير إكسل شامل</button>'+lgBtn():''}</div><div class="cards">${list.map(s=>s==='assets'?acard():card(s)).join('')}${akCard()}${isAdmin()?prCard()+hdCard():''}${dCard()}</div>`;
 }
 
 function projectsHTML(v){
@@ -1607,7 +1609,7 @@ async function dailyBackup(uid){
    for(let i=0;i<purge.length;i+=400){const b3=db.batch();purge.slice(i,i+400).forEach(r=>b3.delete(r));await b3.commit()}}catch(e){console.warn('sync fix',e)}
  }catch(e){console.warn('backup',e);if(ok()&&e.code!=='permission-denied'){clearTimeout(bkT);bkT=setTimeout(()=>dailyBackup(uid),10*60000)}}
 }
-function schedule(){clearTimeout(rbT);rbT=setTimeout(()=>{rebuild();booting=false;if($('#ov')||$('#ov2'))dirty=true;else render()},60)}
+function schedule(){clearTimeout(rbT);rbT=setTimeout(()=>{rebuild();booting=false;if($('#ov')||$('#ov2'))dirty=true;else render();pnCheck()},60)}
 function rebuild(){
  const by=(a,b)=>(a.at||0)-(b.at||0)||String(a.id).localeCompare(String(b.id));
  S.catsOk=!!RAW.META.ok; // التصنيفات وصلت فعلاً من السحابة
@@ -2336,6 +2338,63 @@ const hdAct={
 };
 document.addEventListener('change',e=>{if(e.target.id!=='hw_k')return;const k=e.target.value;M.wk=k;CBX.e_c=k;{const ib=k.startsWith('b:');if($('#hw_cw'))$('#hw_cw').hidden=ib;if($('#hw_vw'))$('#hw_vw').hidden=!(ib||k==='assets');if($('#hw_xw'))$('#hw_xw').hidden=k!=='assets'}const i=$('#e_c');if(i){i.value='';$('#e_c_l').hidden=true}});
 
+/* ========== إشعارات الجوال للاستحقاقات ==========
+ الإرسال من GitHub (.github/push/remind.mjs)، وهنا تسجيل الجهاز باسم صاحبه بس. ما يطلع شي لين يتجهّز vapid-public.txt */
+let PNK='',PNQ='',pnBusy=false,pnTry=0;const PNSET=new Set(['wait','rej','rc']);
+{const q=new URLSearchParams(location.search).get('n');if(PNSET.has(q)){PNQ=q;try{const u=new URL(location.href);u.searchParams.delete('n');history.replaceState(null,'',u)}catch(e){}}}
+function pnNav(){const n=PNQ;PNQ='';view={name:'dues'};INQ.all='';INQ.one='';DV.nw=[];DV.tab=n==='wait'?'wait':'mine';DV.st=n==='wait'?'':n}
+const pnCan=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+const pnIOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const pnApp=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const pnLater=()=>{try{return +localStorage.getItem('asasi_pnl')>Date.now()}catch(e){return false}};
+const pnBar=()=>{if(!PNK||pnLater())return '';const can=pnCan();if(can&&Notification.permission==='granted')return '';if(!can&&!(pnIOS&&!pnApp()))return '';
+ const ask=can&&Notification.permission==='default';
+ return `<div class="pnb"><span>🔔 ${ask?'فعّل إشعارات الاستحقاقات على هذا الجهاز':'إشعارات الاستحقاقات مقفلة على هذا الجهاز'}</span><button class="btn sm pri" data-act="${ask?'pnon':'pnhow'}">${ask?'تفعيل':'الطريقة'}</button><button class="btn sm ghost" data-act="pnlater">لاحقًا</button></div>`};
+const pnHow=()=>{const L=!pnCan()?['افتح الموقع من <b>سفاري</b> واضغط زر <b>المشاركة</b>','اختر <b>إضافة إلى الشاشة الرئيسية</b> ثم <b>إضافة</b>','افتح <b>غسان القابضة</b> من الشاشة الرئيسية وادخل أساسي، واضغط <b>تفعيل</b>']
+  :pnIOS?['افتح <b>الإعدادات</b> في الجوال','ادخل <b>الإشعارات</b> ثم <b>غسان القابضة</b>','شغّل <b>السماح بالإشعارات</b> وارجع هنا']
+  :pnApp()?['اضغط مطوّل على أيقونة <b>غسان القابضة</b> ثم <b>معلومات التطبيق</b>','ادخل <b>الإشعارات</b> وشغّلها وارجع هنا']
+  :['اضغط القفل جنب عنوان الموقع فوق','خلّ <b>الإشعارات</b> على <b>سماح</b>','حدّث الصفحة'];
+ return `<h3>تفعيل الإشعارات</h3><ol style="line-height:2;padding-inline-start:22px">${L.map(x=>'<li>'+x+'</li>').join('')}</ol><div class="mact"><button class="btn pri" data-act="close">تم</button></div>`};
+const pnU8=b=>Uint8Array.from(atob((b+'='.repeat((4-b.length%4)%4)).replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+const pnId=async e=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(e)))].slice(0,16).map(x=>x.toString(16).padStart(2,'0')).join('');
+/* يسجّل الجهاز. الكتابة مرة في اليوم بالكثير لكل جهاز */
+async function pnSub(){
+ const uid=me&&me.id;if(!uid)return;
+ await navigator.serviceWorker.register('sw.js');const reg=await navigator.serviceWorker.ready,key=pnU8(PNK);
+ let s=await reg.pushManager.getSubscription();
+ if(s&&s.options&&s.options.applicationServerKey){const o=new Uint8Array(s.options.applicationServerKey);if(o.length!==key.length||o.some((v,i)=>v!==key[i])){await s.unsubscribe();s=null}}
+ if(!s)s=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:key});
+ const j=s.toJSON(),id=await pnId(j.endpoint),k=[uid,id,today()].join('|');
+ let old='';try{old=localStorage.getItem('asasi_pns')||''}catch(e){}
+ if(old===k||!me||me.id!==uid)return;
+ await db.collection('push_subs').doc(id).set({pid:uid,endpoint:j.endpoint,keys:{p256dh:j.keys.p256dh,auth:j.keys.auth},at:Date.now()});
+ try{localStorage.setItem('asasi_pns',k)}catch(e){}
+}
+/* كل ما تتحدث البيانات: مرة كل 10 دقايق بالكثير */
+async function pnCheck(f){
+ if(!CLOUD||!me||booting||pnBusy||(!f&&Date.now()-pnTry<6e5))return;pnBusy=true;pnTry=Date.now();
+ try{
+  if(!PNK){const r=await fetch('vapid-public.txt',{cache:'no-store'}),t=r.ok?(await r.text()).trim():'';if(!/^[\w-]{80,100}$/.test(t))return;PNK=t;if(pnBar()&&!$('#ov')&&!$('#ov2')&&['home','dues'].includes(view.name))render()}
+  if(pnCan()&&Notification.permission==='granted')await pnSub();
+  return true;
+ }catch(e){console.warn('push',e)}finally{pnBusy=false}
+}
+async function pnAsk(){
+ let p='denied';try{p=await Notification.requestPermission()}catch(e){}
+ if(p==='granted'){const ok=await pnCheck(1);toast(ok?'تم تفعيل الإشعارات':'تعذر تفعيل الإشعارات، حاول مرة ثانية')}
+ render();
+}
+/* عند الخروج: الجهاز ينشال عشان ما توصله إشعارات الحساب بعد خروجه */
+async function pnDrop(){
+ if(!pnCan())return;
+ try{await Promise.race([(async()=>{const reg=await navigator.serviceWorker.getRegistration('sw.js'),s=reg&&await reg.pushManager.getSubscription();if(!s)return;
+  const id=await pnId(s.endpoint);await s.unsubscribe();try{localStorage.removeItem('asasi_pns')}catch(e){}await db.collection('push_subs').doc(id).delete()})(),new Promise(ok=>setTimeout(ok,3000))])}catch(e){console.warn('push',e)}
+ pnTry=0;
+}
+if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{const n=e.data&&e.data.asasiNav;if(!PNSET.has(n))return;
+ if($('#ov')||$('#ov2'))return toast('سكّر النافذة المفتوحة وادخل الاستحقاقات');PNQ=n;if(me&&!booting){render();scrollTo(0,0)}});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')pnCheck()});
+
 /* ========== الاستحقاقات: يضيفها أي موظف، ويعتمدها اللي يختاره ========== */
 const DV={tab:'',st:''};
 const DST={pending:'بانتظار الاعتماد',ok:'معتمد',rej:'مرفوض'};
@@ -2439,7 +2498,7 @@ function duesHTML(only){
  const list=`${okA&&!Q.length?'':`<div class="sum" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div class="sbox"><span>مجموع المبالغ (${L.length})</span><b class="num">${fmt(as)}</b></div><div class="sbox vt"><span>الضريبة</span><b class="num">${fmt(vs)}</b></div></div>`}
  <div class="panel">${L.length?(all?L:cut('du:'+mode+(DV.st||''),L)).map(d=>dueRow(d,mode)).join('')+(all?'':expB('du:'+mode+(DV.st||''),L.length)):`<div class="empty" style="border:0">${Q.length?'ما فيه نتيجة لبحثك'+(DV.st&&mode!=='wait'?' في هذا اللون، اضغط اللون مرة ثانية عشان تبحث في الكل':'')+'.':mode==='wait'?'ما فيه استحقاقات تنتظر اعتمادك.':'ما فيه استحقاقات.'}</div>`}</div>`;
  if(only)return list;
- return top+rcBar()+rcMisBar()+`<div class="phead"><h2>الاستحقاقات</h2>${ghBtn()}<button class="btn pri" data-act="duem">+ إضافة استحقاق</button></div>
+ return top+rcBar()+rcMisBar()+pnBar()+`<div class="phead"><h2>الاستحقاقات</h2>${ghBtn()}<button class="btn pri" data-act="duem">+ إضافة استحقاق</button></div>
  <div class="tabs ${isAdmin()?'t3':''}">${tb('wait','بانتظار اعتمادي ('+w.length+')')}${tb('mine','استحقاقاتي ('+m.length+')')}${isAdmin()?tb('all','الكل ('+S.dues.length+')'):''}</div>
  <div class="dst">${['pending','norc','rc','rej'].map(sb).join('')}</div>
  ${inQBox('ابحث بالمبلغ أو الملاحظة أو المحل أو الشخص',n0||Q.length)}<div id="in_list">${list}</div>`;
@@ -3160,7 +3219,10 @@ const A={
  ...lnkAct,
  ltab:d=>{ltab=d.t;lmsg=null;render()},
  go:d=>go(d.v,d.k),
- logout:()=>{if(CLOUD){auth.signOut();return}setSession(null);ltab='in';lmsg=null;view={name:'login'};render()},
+ pnon:()=>pnAsk(),
+ pnhow:()=>modal(pnHow()),
+ pnlater:()=>{try{localStorage.setItem('asasi_pnl',Date.now()+7*864e5)}catch(e){}render()},
+ logout:async()=>{if(CLOUD){await pnDrop();auth.signOut();return}setSession(null);ltab='in';lmsg=null;view={name:'login'};render()},
  add:d=>entryModal(d.k,d.type),
  edit:d=>{const x=getL(view.arg)?.items.find(i=>i.id===d.id);if(x?.inh)return isAdmin()?inEModal(x.id):toast('هذي الحركة من حوالة واردة، تعديلها للمدير');entryModal(view.arg,null,d.id)},
  del:d=>{const L=getL(view.arg),it=L.items.find(x=>x.id===d.id),py=it.payId&&L.contract?.payments.find(y=>y.id===it.payId);

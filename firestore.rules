@@ -74,6 +74,14 @@ service cloud.firestore {
       allow update: if admin() || (active() && resource.data.by == request.auth.uid && request.resource.data.by == request.auth.uid);
       allow delete: if admin();
     }
+    // أجهزة الإشعارات: كل حساب يسجّل جهازه باسمه هو، والإرسال من GitHub
+    match /push_subs/{id} {
+      allow read: if active() && resource.data.pid == request.auth.uid;
+      allow create, update: if active() && request.resource.data.pid == request.auth.uid
+                    && request.resource.data.keys().hasOnly(['pid', 'endpoint', 'keys', 'at'])
+                    && request.resource.data.endpoint.matches('https://.*') && request.resource.data.endpoint.size() < 2000;
+      allow delete: if admin() || (active() && resource.data.pid == request.auth.uid);
+    }
     // النسخ الاحتياطية اليومية: للمدير فقط، وبدون حذف
     match /backups/{id} {
       allow read, create, update: if admin();
