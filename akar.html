@@ -139,6 +139,7 @@ h2[data-act=tg]{cursor:pointer;user-select:none}
 .ivb .tgh{margin:0 0 10px;cursor:pointer;user-select:none;display:flex;align-items:center;gap:6px}
 .ivb.cp .tgh{margin:0;font-size:15px}
 .meta>div{width:180px}.meta>.cn{width:130px}.meta>.wide{width:100%}
+.meta>.se{width:170px}.eal{display:flex;align-items:center;gap:8px;margin-top:7px;flex-wrap:wrap}.eal small{color:var(--mut);font-size:12px}.cpb{padding:2px 8px!important;font-size:13px}.cno .cpb{margin-inline-start:6px}
 .meta>.un{width:46px}.meta>.un input{text-align:center;padding:5px 2px}
 select{border:1px solid var(--line);border-radius:6px;padding:5px 8px;background:#0f1215;color:var(--ink);width:100%;min-width:0}
 select:focus{outline:2px solid var(--acc);outline-offset:1px}
@@ -249,7 +250,7 @@ const nxTxt=a=>{const u=uOf(a);return ['شقة '+((u&&u.n)||unm(a)||'—'),flT(u
 const aSort=b=>{const fk=a=>{const u=uOf(a);return [a.cl?1:0,u?1:0,u&&u.fl!==''&&u.fl!=null?+u.fl:99,u?(parseFloat(u.n)||0):0]};return [...b.a.keys()].sort((x,y)=>{const p=fk(b.a[x]),q=fk(b.a[y]);for(let k=0;k<4;k++)if(p[k]!=q[k])return p[k]-q[k];return x-y})};
 function aRow(bi,i,fi){const a=D.b[bi].a[i],u=uOf(a),l=lease(a),ex=l&&l.days<0;
   const pdf=a.cf?`<button class="ib" data-act="vw" data-t="a" data-i="${i}" title="عرض العقد: ${esc(a.cf)}">📄</button>`:`<button class="ib" data-act="upl" data-t="a" data-i="${i}" title="إرفاق عقد PDF">📎</button>`;
-  return `<div class="ac tr2" id="t_${esc(a.id)}"><div class="t1"><span class="rw"><small>الشقة</small><b>${esc((u&&u.n)||unm(a)||a.n||'—')}</b></span><span class="rw"><small>الطابق</small><b>${esc(flT(u).replace('الدور ','')||'—')}</b></span><span class="rw" style="flex:1"><small>المستأجر</small><b>${esc(a.tn)||'—'}${RNB(a)}</b></span></div><div class="t1"><span class="rw${ex?' ex':''}" style="flex:1"><small>العقد ${esc(a.tc)||''}${ex?' <span style="color:var(--neg)">· منتهي</span>':''}</small><b style="font-size:12.5px">${a.s?esc(a.s)+(l?' ← '+esc(l.end):''):'—'}</b></span>${pdf}<button class="p" data-act="exA" data-i="${i}">عرض المستأجر</button></div></div>`}
+  return `<div class="ac tr2" id="t_${esc(a.id)}"><div class="t1"><span class="rw"><small>الشقة</small><b>${esc((u&&u.n)||unm(a)||a.n||'—')}</b></span><span class="rw"><small>الطابق</small><b>${esc(flT(u).replace('الدور ','')||'—')}</b></span><span class="rw" style="flex:1"><small>المستأجر</small><b>${esc(a.tn)||'—'}${RNB(a)}</b></span></div><div class="t1"><span class="rw${ex?' ex':''}" style="flex:1"><small>العقد ${esc(a.tc)||''}${ex?' <span style="color:var(--neg)">· منتهي</span>':''}</small><b style="font-size:12.5px">${a.s?esc(a.s)+(l?' ← '+esc(l.end):''):'—'}</b></span>${pdf}<button class="p" data-act="exA" data-i="${i}">عرض المستأجر</button></div>${u&&u.ea?`<div class="eal"><small>⚡ حساب العداد</small>${eaTag(u.ea)}</div>`:''}</div>`}
 const unm=a=>{if(a.uid)for(const b of D.b){const u=(b.u||[]).find(x=>x.id==a.uid);if(u)return u.n}return a.un||''};
 function remList(b){const r=[];b.a.forEach((a,i)=>{if(a.cl)return;a.p.forEach(p=>{if(p.d&&!p.ok){const d=dleft(p.d);if(d<=1)r.push({a,i,p,d})}})});return r.sort((x,y)=>x.d-y.d)}
 function remHtml(b){const L=remList(b);if(!L.length)return '';const k='R'+b.id,o=isO(k)||L.length<2;
@@ -261,13 +262,19 @@ function unitSelT(b,a,P){const used=new Set(b.a.filter(x=>x!==a&&!x.cl&&x.uid).m
   return `<select data-p="${P}.uid"><option value="">اختر الوحدة</option>${(b.u||[]).filter(u=>!used.has(u.id)||u.id==a.uid).map(u=>`<option value="${u.id}"${u.id==a.uid?' selected':''}>${esc(uTxt(u))}</option>`).join('')}</select>${u0?`<small class="yend" style="white-space:normal">${esc(uTxt(u0))}</small>`:''}`}
 function unitSelY(b,y,P){const used=new Set([...b.a.filter(x=>!x.cl&&x.uid).map(x=>x.uid),...b.y.filter(x=>x!==y&&!x.lk&&x.uid).map(x=>x.uid)]);
   return `<select data-p="${P}.uid" style="min-width:120px"><option value="">بدون وحدة</option>${(b.u||[]).filter(u=>!used.has(u.id)||u.id==y.uid).map(u=>`<option value="${u.id}"${u.id==y.uid?' selected':''}>${esc(uShort(u))}</option>`).join('')}</select>`}
+/* رقم حساب عداد الكهرباء: u.ea على الوحدة، وb.sea لعداد خدمة العمارة */
+const eaN=v=>String(v==null?'':v).replace(/[٠-٩]/g,d=>d.charCodeAt(0)-1632).replace(/[۰-۹]/g,d=>d.charCodeAt(0)-1776).replace(/[\s\-]/g,'');
+const eaBad=v=>v&&!/^3\d{10}$/.test(v)?'رقم حساب العداد لازم يكون 11 رقم ويبدأ بـ 3':'';
+const eaTag=v=>v?`<b dir="ltr">${esc(v)}</b><button type="button" class="ib cpb" data-cp="${esc(v)}" title="نسخ رقم الحساب" aria-label="نسخ رقم الحساب">📋</button>`:'';
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-cp]');if(!t)return;const v=t.dataset.cp,done=()=>toast('✓ تم نسخ رقم الحساب'),old=()=>{const i=document.createElement('input');i.value=v;document.body.appendChild(i);i.select();let ok=false;try{ok=document.execCommand('copy')}catch(x){}i.remove();ok?done():prompt('انسخ الرقم:',v)};
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(v).then(done,old);else old()});
 const uShort=u=>[u.n||'بدون رقم',u.fl===''?'':u.fl=='0'?'أرضي':'ط'+u.fl].filter(Boolean).join(' · ');
 window.openUnit=(bi,i)=>{let b=D.b[bi];const nw=i<0;let u=nw?{id:uid(),n:'',fl:'',rm:'',hl:''}:b&&b.u[i];if(!u||!window.mdg)return;
   const sl=(k,L,v)=>`<select data-f="${k}" style="width:100%;margin-bottom:8px">${L.map(x=>`<option value="${x[0]}"${String(v)==x[0]?' selected':''}>${x[1]}</option>`).join('')}</select>`;
-  const o=window.mdg(`<h4 style="color:var(--acc);margin:0 0 10px">🏢 بيانات الوحدة</h4><label>رقم الوحدة</label><input data-f="n" style="width:100%;margin-bottom:8px" value="${esc(u.n)}"><label>الطابق</label>${sl('fl',FLO,u.fl)}<label>عدد الغرف</label>${sl('rm',RMO,u.rm)}<label>عدد الصالات</label>${sl('hl',HLO,u.hl)}${nw||isV()?'':'<button class="x" data-k="del" style="margin-top:4px">حذف الوحدة</button>'}${byLine(u)}`);
+  const o=window.mdg(`<h4 style="color:var(--acc);margin:0 0 10px">🏢 بيانات الوحدة</h4><label>رقم الوحدة</label><input data-f="n" style="width:100%;margin-bottom:8px" value="${esc(u.n)}"><label>الطابق</label>${sl('fl',FLO,u.fl)}<label>⚡ رقم حساب العداد</label><input data-f="ea" inputmode="numeric" dir="ltr" placeholder="11 رقم يبدأ بـ 3" style="width:100%;margin-bottom:8px;text-align:right" value="${esc(u.ea)}"><label>عدد الغرف</label>${sl('rm',RMO,u.rm)}<label>عدد الصالات</label>${sl('hl',HLO,u.hl)}${nw||isV()?'':'<button class="x" data-k="del" style="margin-top:4px">حذف الوحدة</button>'}${byLine(u)}`);
   const g=k=>o.querySelector('[data-f='+k+']').value;
   const fresh=()=>{const b2=D.b.find(x=>x.id==b.id),u2=nw?u:b2&&(b2.u||[]).find(x=>x.id==u.id);if(!b2||!u2){alert('هذي الوحدة انحذفت من جهاز ثاني');o.remove();return false}b=b2;u=u2;i=nw?-1:b.u.indexOf(u);return true};
-  o.querySelector('[data-k=ok]').onclick=()=>{if(!fresh())return;const nn=g('n').trim();if(!nn){alert('اكتب رقم الوحدة');return}if((b.u||[]).some(x=>x!==u&&String(x.n).trim()==nn)){alert('رقم الوحدة مكرر');return}{const lb={fl:FLO,rm:RMO,hl:HLO},tx=(k,v)=>{const z=(lb[k]||[]).find(q=>q[0]==String(v==null?'':v));return z?z[1]:(v||'—')},nm={n:'رقم الوحدة',fl:'الطابق',rm:'الغرف',hl:'الصالات'},nv={n:nn,fl:g('fl'),rm:g('rm'),hl:g('hl')};let msg;if(nw)msg='إضافة وحدة جديدة:\n'+Object.keys(nm).map(k=>nm[k]+': '+(k=='n'?nn:tx(k,nv[k]))).join('\n');else{const ch=Object.keys(nm).filter(k=>String(u[k]==null?'':u[k])!=String(nv[k]));if(!ch.length){o.remove();return}msg='تأكيد تعديل الوحدة:\n'+ch.map(k=>nm[k]+': من '+(k=='n'?(u.n||'—'):tx(k,u[k]))+' إلى '+(k=='n'?nn:tx(k,nv[k]))).join('\n')}if(!confirm(msg))return}u.n=nn;u.fl=g('fl');u.rm=g('rm');u.hl=g('hl');stamp(u,nw);logA((nw?'أضاف وحدة':'عدّل وحدة')+' — '+b.n+' · وحدة '+nn);if(nw)(b.u=b.u||[]).push(u);b.a.forEach(a=>{if(a.uid==u.id)a.un=u.n});save();o.remove();route(1)};
+  o.querySelector('[data-k=ok]').onclick=()=>{if(!fresh())return;const nn=g('n').trim();if(!nn){alert('اكتب رقم الوحدة');return}if((b.u||[]).some(x=>x!==u&&String(x.n).trim()==nn)){alert('رقم الوحدة مكرر');return}const ne=eaN(g('ea'));if(ne!=(u.ea||'')){if(eaBad(ne)){alert(eaBad(ne));return}const du=ne&&D.b.flatMap(q=>[...(q.u||[]).filter(x=>x!==u&&x.ea==ne).map(x=>q.n+' · وحدة '+(x.n||'')),...(q.sea==ne?[q.n+' · عداد الخدمة']:[])])[0];if(du){alert('رقم الحساب مسجل من قبل على: '+du);return}}{const lb={fl:FLO,rm:RMO,hl:HLO},tx=(k,v)=>{const z=(lb[k]||[]).find(q=>q[0]==String(v==null?'':v));return z?z[1]:(v||'—')},nm={n:'رقم الوحدة',fl:'الطابق',ea:'رقم حساب العداد',rm:'الغرف',hl:'الصالات'},nv={n:nn,fl:g('fl'),ea:ne,rm:g('rm'),hl:g('hl')};let msg;if(nw)msg='إضافة وحدة جديدة:\n'+Object.keys(nm).map(k=>nm[k]+': '+(k=='n'?nn:tx(k,nv[k]))).join('\n');else{const ch=Object.keys(nm).filter(k=>String(u[k]==null?'':u[k])!=String(nv[k]));if(!ch.length){o.remove();return}msg='تأكيد تعديل الوحدة:\n'+ch.map(k=>nm[k]+': من '+(k=='n'?(u.n||'—'):tx(k,u[k]))+' إلى '+(k=='n'?nn:tx(k,nv[k]))).join('\n')}if(!confirm(msg))return}u.n=nn;u.fl=g('fl');if(ne||u.ea)u.ea=ne;u.rm=g('rm');u.hl=g('hl');stamp(u,nw);logA((nw?'أضاف وحدة':'عدّل وحدة')+' — '+b.n+' · وحدة '+nn);if(nw)(b.u=b.u||[]).push(u);b.a.forEach(a=>{if(a.uid==u.id)a.un=u.n});save();o.remove();route(1)};
   if(!nw&&!isV())o.querySelector('[data-k=del]').onclick=()=>{if(!fresh())return;if(b.a.some(x=>!x.cl&&x.uid==u.id)||b.y.some(x=>!x.lk&&x.uid==u.id)){alert('هذي الوحدة عليها مستأجر أو إيجار يومي غير مقفل. اقفله أول ثم احذفها');return}if(!confirm('حذف الوحدة '+(u.n||'')+'؟'))return;b.a.forEach(x=>{if(x.uid==u.id)x.uid=''});b.y.forEach(x=>{if(x.uid==u.id)x.uid=''});logA('حذف وحدة — '+b.n+' · وحدة '+(u.n||''));b.u.splice(i,1);save();o.remove();route(1)}};
 function ls(b){const O=b.a.filter(a=>!a.cl),L=O.map(a=>({a,l:lease(a)})),ex=L.filter(x=>x.l&&x.l.days<0).length,nx=L.filter(x=>x.l&&x.l.days>=0).sort((p,q)=>p.l.days-q.l.days)[0],U=b.u||[];
   if(!U.length){const act=O.length-ex,tt=Math.max(Math.trunc(N(b.units)),0)||b.a.length;return{act,exp:ex,cls:b.a.length-O.length,tot:Math.max(tt,act),vac:Math.max(tt-act,0),nxt:nx,vl:[]}}
@@ -323,8 +330,8 @@ function recDesc(b,k,o){const bn=b?b.n:'';if(!o)return bn;
   if(k=='x')return bn+' · مصروف '+(o.d||'')+(o.k?' ('+o.k+')':'');if(k=='inv')return bn+' · إيجار الشركة';return bn}
 const FLB={a:{tc:'رقم العقد',tn:'اسم المستأجر',tid:'الهوية',tb:'تاريخ الميلاد',tp:'الجوال',np:'عدد الدفعات',s:'بداية الإيجار',yr:'مدة الإيجار',mo:'مدة الإيجار',dy:'مدة الإيجار',t:'الملاحظة',r:'قيمة الإيجار',dp:'العربون',uid:'الوحدة',p:'دفعات الإيجار',e:'مصروف الشقة',ins:'التأمين'},
   y:{d:'التاريخ',k:'التصنيف',mo:'المدة',dy:'المدة',r:'الإيجار',e:'المصروف',dp:'العربون',uid:'الوحدة',ins:'التأمين'},
-  x:{d:'التاريخ',m:'المبلغ',k:'التصنيف',t:'الملاحظة',v:'الضريبة'},u:{n:'رقم الوحدة',fl:'الطابق',rm:'الغرف',hl:'الصالات'},
-  inv:{total:'مبلغ الاستثمار',np:'عدد الدفعات',d1:'تاريخ أول دفعة',iv:'كل كم شهر',p:'دفعات الاستثمار'},b:{n:'اسم العقار',c:'رقم العقد',map:'موقع العمارة'}};
+  x:{d:'التاريخ',m:'المبلغ',k:'التصنيف',t:'الملاحظة',v:'الضريبة'},u:{n:'رقم الوحدة',fl:'الطابق',ea:'رقم حساب العداد',rm:'الغرف',hl:'الصالات'},
+  inv:{total:'مبلغ الاستثمار',np:'عدد الدفعات',d1:'تاريخ أول دفعة',iv:'كل كم شهر',p:'دفعات الاستثمار'},b:{n:'اسم العقار',c:'رقم العقد',sea:'رقم حساب عداد الخدمة',map:'موقع العمارة'}};
 function onEdit(p,ch){const q=String(p).split('.');if(q[0]!='b')return;const b=D.b[+q[1]];if(!b)return;let o=b,k='b',fk=q[2];
   if(['a','u','y','x'].includes(q[2])&&q.length>4){k=q[2];o=b[q[2]][+q[3]];fk=q[4]}else if(q[2]=='inv'){k='inv';o=b.inv;fk=q[3]}
   if(!o)return;stamp(o);logA('عدّل '+((FLB[k]&&FLB[k][fk])||'بيانات')+' — '+recDesc(b,k,o)+(ch||''),ch?'':p)}
@@ -389,12 +396,12 @@ function buildXl(E){
   D.b.forEach((b,bi)=>{
     const ws=wb.addWorksheet(names[bi],{properties:{tabColor:{argb:T[bi].net<0?RED:GRN}}});
     setup(ws,[18,18,18,20,18,16,16,16,16,16,16,16,16,16,16]);
-    title(ws,b.n,`عقد رقم ${b.c||'—'}   |   تاريخ التقرير ${today}`,15);
+    title(ws,b.n,`عقد رقم ${b.c||'—'}${b.sea?'   |   حساب عداد الخدمة '+b.sea:''}   |   تاريخ التقرير ${today}`,15);
     const nm=(a,i)=>unm(a)||a.n||'شقة '+(i+1);
     let r=6;
     const uOcc=u=>{const a=b.a.find(x=>x.uid===u.id&&!x.cl);return a?'مؤجرة':(b.y.some(x=>x.uid===u.id&&!x.lk)?'إيجار يومي':'فاضية')};
-    if((b.u||[]).length){const us=sec(ws,r,'وحدات العقار',TH.navy,['الوحدة','الطابق','الغرف','الصالات','الحالة'],
-      b.u.map(u=>[u.n||'بدون رقم',u.fl===''||u.fl==null?'':u.fl=='0'?'أرضي':u.fl,u.rm||'',u.hl===''||u.hl==null?'':u.hl=='0'?'بدون':u.hl,uOcc(u)]));r=us.next}
+    if((b.u||[]).length){const us=sec(ws,r,'وحدات العقار',TH.navy,['الوحدة','الطابق','الغرف','الصالات','الحالة','رقم حساب العداد'],
+      b.u.map(u=>[u.n||'بدون رقم',u.fl===''||u.fl==null?'':u.fl=='0'?'أرضي':u.fl,u.rm||'',u.hl===''||u.hl==null?'':u.hl=='0'?'بدون':u.hl,uOcc(u),u.ea||'']));r=us.next}
     const t1=sec(ws,r,'المستأجرون',TH.green,['رقم الوحدة','الشقة','الحالة','اسم المستأجر','الهوية','تاريخ الميلاد','الجوال','رقم العقد','ملاحظة'],
       b.a.map((a,i)=>[unm(a),nm(a,i),a.cl?'مقفلة':'مؤجرة',a.tn||'',a.tid||'',dt(a.tb),a.tp||'',a.tc||'',a.t||'']));r=t1.next;
     const t2=sec(ws,r,'العقود والدفعات',TH.green,['الشقة','بداية الإيجار','المدة','نهاية الإيجار','الأيام المتبقية','قيمة الإيجار','عدد الدفعات','المدفوعة','المتبقية','العربون','إجمالي المدفوع','مصروف الشقة','الصافي'],
@@ -482,8 +489,8 @@ document.addEventListener('input',e=>{if(e.target&&e.target.id=='q'){QT=e.target
 const tabs=(b,L)=>`<div class="tbs" id="tbs" style="grid-template-columns:repeat(${L.length},1fr)">${L.map(([k,t])=>`<button class="${curT(b)==k?'on':''}" data-act="tab" data-k="${k}">${t}</button>`).join('')}</div>`;
 /* الوحدات: الفاضية واليومية هنا، والمؤجرة تظهر مع مستأجرها */
 function vbox(b){const U=b.u||[],s=ls(b),fr=U.map((u,i)=>({u,i})).filter(x=>!b.a.some(a=>!a.cl&&a.uid==x.u.id));
-  return `<div class="ac vbx"><div class="ubh"><span>🏢 الوحدات <b>${s.tot}</b> · مؤجرة <b>${s.act}</b> · فاضية <b style="color:#4ade80">${s.vac}</b>${s.exp?` · <span style="color:#f87171">${s.exp} عقد منتهي</span>`:''}</span><button data-act="addU">+ وحدة</button></div>${fr.length?`<div class="vch">${fr.map(({u,i})=>{const d=b.y.some(y=>!y.lk&&y.uid==u.id);return `<button data-act="edU" data-i="${i}"><i class="udot u${d?'d':'v'}"></i>${esc(uShort(u))} · ${d?'إيجار يومي':'فاضية'}</button>`}).join('')}</div>`:''}</div>`}
-const uBtn=(b,a)=>{const i=(b.u||[]).findIndex(u=>u.id==a.uid);return i<0?'':`<button data-act="edU" data-i="${i}" style="margin-top:5px;font-size:12px">✏️ بيانات الوحدة (الطابق والغرف)</button>`};
+  return `<div class="ac vbx"><div class="ubh"><span>🏢 الوحدات <b>${s.tot}</b> · مؤجرة <b>${s.act}</b> · فاضية <b style="color:#4ade80">${s.vac}</b>${s.exp?` · <span style="color:#f87171">${s.exp} عقد منتهي</span>`:''}</span><button data-act="addU">+ وحدة</button></div>${fr.length?`<div class="vch">${fr.map(({u,i})=>{const d=b.y.some(y=>!y.lk&&y.uid==u.id);return `<button data-act="edU" data-i="${i}"><i class="udot u${d?'d':'v'}"></i>${esc(uShort(u))} · ${d?'إيجار يومي':'فاضية'}${u.ea?` · ⚡ <span dir="ltr">${esc(u.ea)}</span>`:''}</button>`}).join('')}</div>`:''}</div>`}
+const uBtn=(b,a)=>{const i=(b.u||[]).findIndex(u=>u.id==a.uid);return i<0?'':`<div class="eal"><small>⚡ رقم حساب العداد</small>${eaTag(b.u[i].ea)||'<span>—</span>'}</div><button data-act="edU" data-i="${i}" style="margin-top:5px;font-size:12px">✏️ بيانات الوحدة (الطابق والعداد والغرف)</button>`};
 const moreB=(b,k,n)=>n>25&&!LIM.has(k+b.id)?`<button class="mor" data-act="more" data-k="${k}">عرض الباقي (${n-25})</button>`:'';
 const cutR=(b,k,i,o)=>i>=25&&!LIM.has(k+b.id)&&!OPN.has(o);
 const HACC=new Map();window.HACC=HACC;
@@ -588,10 +595,10 @@ function invSec(b,bi){const v=b.inv,P=`b.${bi}.inv`;
   <div class="ac"><div class="r"><div><label>مبلغ الاستثمار (إجمالي الإيجار)</label>${I(P+'.total',v.total,'n')}</div><div><label>عدد الدفعات (يطلب تأكيداً عند التعديل)</label>${CI(P+'.np',v.np,'عدد الدفعات','n')}</div><div><label>تاريخ أول دفعة</label>${I(P+'.d1',v.d1,'d')}</div><div><label>كل كم شهر</label>${I(P+'.iv',v.iv,'n')}</div></div><div class="ib2"><button data-act="ivG">إنشاء جدول الدفعات تلقائياً</button><button data-act="ivA">+ دفعة</button></div></div>
   <div class="lz" id="ivs"></div>
   <div class="tw sg" style="margin-top:10px"><table style="min-width:0"><tr><th>#</th><th>التاريخ</th><th>المبلغ</th><th>الحالة</th><th></th></tr>${rows}</table></div></div>`}
-const cNo=b=>`<span class="cno">${b.c?`عقد رقم <b dir="ltr">${esc(b.c)}</b>`:'بدون رقم عقد'}</span>`;
+const cNo=b=>`<span class="cno">${b.c?`عقد رقم <b dir="ltr">${esc(b.c)}</b>`:'بدون رقم عقد'}</span>${b.sea?`<span class="cno sea">⚡ عداد الخدمة ${eaTag(b.sea)}</span>`:''}`;
 function bpage(bi){const b=D.b[bi],P=`b.${bi}`,T=curT(b),u=mapUrl(b.map),nk='N'+b.id,pane=(k,h)=>`<section${T==k?'':' hidden'}>${h}</section>`;
   return `<div class="hdl"><div class="hnm"><span class="tiw" data-v="${esc(b.n)}"><input class="ti" size="1" data-cf="اسم العقار" data-p="${P}.n" value="${esc(b.n)}" oninput="this.parentNode.dataset.v=this.value"></span>${cNo(b)}</div>${u?`<a class="pin sm" href="${esc(u)}" target="_blank" rel="noopener" title="فتح في خرائط جوجل">${PIN}</a>`:''}${fic('c',0,b)}<button class="ib${isO(nk)?' on':''}" data-act="tg" data-k="${nk}" title="بيانات العمارة: رقم العقد والموقع" aria-expanded="${isO(nk)}">⚙️</button></div>
-  ${isO(nk)?`<div class="ac" style="margin-top:10px"><div class="pch" data-act="tg" data-k="${nk}"><span>⚙️ بيانات العمارة</span><span class="lnk">▲ إخفاء</span></div><div class="meta"><div class="cn"><label title="يطلب تأكيداً عند التعديل">رقم العقد</label>${CI(P+'.c',b.c,'رقم العقد')}</div>${mapBlock(b,bi)}</div><div style="margin-top:14px"><button class="x" data-act="delB">حذف هذا العقار</button></div></div>`:''}
+  ${isO(nk)?`<div class="ac" style="margin-top:10px"><div class="pch" data-act="tg" data-k="${nk}"><span>⚙️ بيانات العمارة</span><span class="lnk">▲ إخفاء</span></div><div class="meta"><div class="cn"><label title="يطلب تأكيداً عند التعديل">رقم العقد</label>${CI(P+'.c',b.c,'رقم العقد')}</div><div class="cn se"><label title="يطلب تأكيداً عند التعديل">⚡ رقم حساب عداد الخدمة</label>${CI(P+'.sea',b.sea,'رقم حساب عداد الخدمة')}</div>${mapBlock(b,bi)}</div><div style="margin-top:14px"><button class="x" data-act="delB">حذف هذا العقار</button></div></div>`:''}
   <div class="tot k2" id="sum" style="margin-top:10px"></div><div id="rmb">${remHtml(b)}</div>
   ${pCard('b')}<div id="pfb"></div>
   ${tabs(b,[['A','المستأجرون'],['X','المصاريف'],['Y','اليومي'],['I','إيجار الشركة']])}
@@ -658,6 +665,7 @@ document.addEventListener('change',e=>{const t=e.target;
   if(isV()&&t.dataset&&t.dataset.p&&!vOK(t.dataset.p))return;
   if(t.dataset&&t.dataset.p){const P0=fixP(t.dataset.p);if(!P0){alert('هذا السطر تغيّر أو انحذف من جهاز ثاني. تحدّثت الصفحة، أعد التعديل.');PR=false;route(1);return}const ps=P0.split('.');let o=D;for(let i=0;i<ps.length-1;i++)o=o[ps[i]];const k=ps[ps.length-1],old=o[k];let v=t.tagName=='SELECT'?t.value:t.value.trim();
     if(t.classList.contains('n')){v=v.replace(/[٠-٩]/g,d=>d.charCodeAt(0)-1632).replace(/٫/g,'.').replace(/[,،\s]/g,'');v=v===''?null:parseFloat(v);if(isNaN(v))v=null}
+    if(k=='sea'){v=eaN(v);if(eaBad(v)){alert(eaBad(v));t.value=old||'';return}}
     if(k=='map'&&v&&!mapUrl(v)){alert('الرابط غير صالح');t.value=old||'';return}
     if(String(old==null?'':old)===String(v==null?'':v)){t.value=old==null?'':old;return}
     const ov=fVal(t,old),nv=fVal(t,v);
