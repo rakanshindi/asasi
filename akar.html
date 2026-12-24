@@ -199,6 +199,7 @@ nav button{white-space:nowrap}
 <script async src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
 <script src="invqr.js?v=2"></script>
 <script src="invai.js?v=2"></script>
+<script src="pdfslim.js?v=1"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
 <script>
 const ORIG={"b":[],"cx":[],"cy":[]};
@@ -943,7 +944,7 @@ const FD='style="width:100%;margin-bottom:8px"';window.mdg=md;
 const CHK=700000;
 window.FBF={
   // الملف الجديد ينرفع كامل بأرقام جديدة، وبعدها بس ينحذف القديم
-  async put(key,blob){const du=await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=()=>no(r.error);r.readAsDataURL(blob)});
+  async put(key,blob){if(window.slimPdf)blob=await window.slimPdf(blob);const du=await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=()=>no(r.error);r.readAsDataURL(blob)});
     const b64=du.slice(du.indexOf(',')+1),n=Math.ceil(b64.length/CHK),v=Date.now().toString(36),ids=[];
     try{for(let k=0;k<n;k++){const id=key+'_'+v+'_'+k;ids.push(id);await setDoc(doc(db,FCOL,id),{key,k,n,data:b64.slice(k*CHK,(k+1)*CHK),created:serverTimestamp()})}}
     catch(e){ids.forEach(id=>deleteDoc(doc(db,FCOL,id)).catch(()=>{}));throw e}

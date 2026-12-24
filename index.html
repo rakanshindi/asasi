@@ -348,6 +348,7 @@ main.home{flex:1;width:100%;display:flex;flex-direction:column;padding:8px 8px 1
 <input type="file" id="pf" accept="application/pdf,.pdf" hidden>
 <div id="toast"></div>
 
+<script src="pdfslim.js?v=1"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
 <script>
 {
@@ -2933,7 +2934,7 @@ async function ghRun(ids){
  try{for(let s=0;s<ids.length&&!bad;s+=25){const part=ids.slice(s,s+25);
    // الصور أول: لو تعذرت وحدة نوقف قبل ما ينضاف شي من هذي الدفعة
    svBusy++;try{for(const [n,id] of part.entries()){say(`جاري نقل صور الفواتير ${s+n+1} من ${ids.length}…`);const i=GH.L.find(x=>x.id===id);if(!i||inS(id)||!(i.hasImg||i.old))continue;
-     const u=await ghImg(i);if(u){await Promise.race([dimg.put('gh_'+id,u),new Promise((_,no)=>setTimeout(()=>no({code:'timeout'}),40000))]);GH.im[id]=1}}}
+     const u=await ghImg(i);if(u){await Promise.race([dimg.put('gh_'+id,await slimURL(u)),new Promise((_,no)=>setTimeout(()=>no({code:'timeout'}),40000))]);GH.im[id]=1}}}
    catch(e){console.error('gh img',e);bad=svMsg(e)}finally{svBusy--;svUI(svBusy?'wait':'')}
    if(!bad){await svChain;const P=ghPlan(),R=part.map(id=>P.rows.find(r=>r.i.id===id&&r.st==='ready')).filter(Boolean);R.forEach(r=>ghPut(r,P));if(R.length){await save();ok+=R.filter(r=>inS(r.i.id)).length;if(!R.every(r=>inS(r.i.id)))bad='ما انحفظت'}}
    if(bad)part.forEach(id=>{if(GH.im[id]&&!inS(id))dimg.del('gh_'+id)});else part.forEach(id=>{GH.sel.delete(id);delete GH.row[id]})}
@@ -3051,9 +3052,16 @@ async function pdfToImg(file){
  const W=Math.max(...pages.map(c=>c.width)),H=pages.reduce((t,c)=>t+c.height,0)+(pages.length-1)*12,o=document.createElement('canvas');o.width=W;o.height=H;const oc=o.getContext('2d');oc.fillStyle='#ddd';oc.fillRect(0,0,W,H);const pb=[];if(n>1)for(const c of pages)pb.push(await cvBlob(c,'image/jpeg',0.92));/* كل صفحة لحالها للذكاء الاصطناعي */let y=0;for(const c of pages){oc.drawImage(c,0,y);y+=c.height+12;c.width=c.height=0}
  const blob=await cvBlob(o,'image/jpeg',0.92);o.width=o.height=0;if(pb.length)blob.pages=pb;try{pdf.destroy()}catch(_){}return{blob,qr};
 }
-async function shrink(file,mw,q){const u=URL.createObjectURL(file);try{const i=await ldImg(u);let w=i.width,h=i.height;if(w>mw){h=Math.round(h*mw/w);w=mw}const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(i,0,0,w,h);return await cvBlob(c,'image/jpeg',q)}finally{URL.revokeObjectURL(u)}}
-async function fitImg(file){for(const [w,q] of [[1000,0.6],[900,0.5],[800,0.45],[700,0.4]]){const b=await shrink(file,w,q);if(b.size*1.37<880000)return b}return shrink(file,600,0.35)}
+async function shrink(file,mw,q,t='image/jpeg'){const u=URL.createObjectURL(file);try{const i=await ldImg(u);let w=i.width,h=i.height;if(w>mw){h=Math.round(h*mw/w);w=mw}const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(i,0,0,w,h);return await cvBlob(c,t,q)}finally{URL.revokeObjectURL(u)}}
+/* الصور تنحفظ بنوع أخف (webp) بنفس المقاس. الآيفون ما يحفظ بهذا النوع، فياخذ jpg أخف. الإيصالات (jpg=1) تبقى jpg لأنها تنرسل بالواتساب */
+async function fitImg(file,jpg){if(!jpg){for(const [w,q] of [[1000,0.45],[800,0.4]]){const b=await shrink(file,w,q,'image/webp');if(b.type!=='image/webp')break;if(b.size*1.37<880000)return b}
+  const j=await shrink(file,1000,0.5);if(j.size*1.37<880000)return j}
+ for(const [w,q] of [[1000,0.6],[900,0.5],[800,0.45],[700,0.4]]){const b=await shrink(file,w,q);if(b.size*1.37<880000)return b}return shrink(file,600,0.35)}
 const blobURL=b=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result));r.onerror=rej;r.readAsDataURL(b)});
+/* صورة محفوظة من قبل (رابط data): نسخة أخف لو طلعت أصغر، وإلا نفسها */
+async function slimURL(u){try{if(!/^data:image\/(jpeg|png)/.test(u))return u;const n=await blobURL(await fitImg(await (await fetch(u)).blob()));return n.length<u.length*0.95?n:u}catch(e){console.warn('slim',e);return u}}
+/* للعرض والتنزيل: ترجع jpg عشان تفتح في أي جهاز وبرنامج */
+async function jpgURL(u){try{return /^data:image\/webp/.test(u||'')?await blobURL(await shrink(await (await fetch(u)).blob(),4000,0.85)):u}catch(e){return u}}
 /* صورة الفاتورة تنحفظ لحالها في dimg/{رقم الاستحقاق} */
 const DIMG={};
 const dimg={
@@ -3062,7 +3070,7 @@ const dimg={
  del(id){if(!CLOUD){delete DIMG[id];return}db.collection('dimg').doc(id).delete().catch(()=>{})}
 };
 document.addEventListener('change',async e=>{if(e.target.id!=='rc_f')return;const f=e.target.files[0],m=M,s=$('#rc_s');e.target.value='';if(!f)return;m.rcu=null;s.textContent='جاري التجهيز…';
- try{const u=await blobURL(await fitImg(isPdfF(f)?(await pdfToImg(f)).blob:f));if(M!==m)return;if(u.length>900000)throw new Error('size');m.rcu=u;const p=$('#rc_p');p.src=u;p.hidden=false;s.textContent='جاهز، اضغط حفظ'}
+ try{const u=await blobURL(await fitImg(isPdfF(f)?(await pdfToImg(f)).blob:f,1));if(M!==m)return;if(u.length>900000)throw new Error('size');m.rcu=u;const p=$('#rc_p');p.src=u;p.hidden=false;s.textContent='جاهز، اضغط حفظ'}
  catch(x){console.error(x);if(M===m)s.textContent='ما انفتح الملف، جرب غيره'}});
 /* مرفقات الاستحقاق: صور للحفظ بس، ما تدخل قراءة الباركود ولا الذكاء. كل صورة لحالها في dimg/at_… والاستحقاق يحفظ أرقامها في att */
 const ATMAX=10,ATC={};
@@ -3102,7 +3110,7 @@ function attView(L,i){AV={L,i};$('#attv')?.remove();const o=document.createEleme
 async function attShow(){
  const v=AV,i=v.i,a=v.L[i],n=v.L.length,dr=(b,u)=>{const m=$('#attv .md');if(!m||AV!==v||v.i!==i)return;m.innerHTML=`<h3>المرفقات${n>1?` <span class="rd num">${i+1} / ${n}</span>`:''}</h3>${b}<div class="mact">${n>1?`<button class="btn" data-act="attgo" data-d="-1" ${i?'':'disabled'}>السابق</button><button class="btn" data-act="attgo" data-d="1" ${i<n-1?'':'disabled'}>التالي</button>`:''}${u?`<a class="btn pri" href="${u}" download="مرفق ${i+1}.jpg">تنزيل</a>`:''}<button class="btn" data-act="attx">إغلاق</button></div>`};
  if(!a.url&&!ATC[a.id])dr('<p class="rd">جاري التحميل…</p>');
- let u=null,er=0;try{u=await attGet(a)}catch(e){console.error(e);er=1}
+ let u=null,er=0;try{u=await jpgURL(await attGet(a))}catch(e){console.error(e);er=1}
  dr(u?`<img src="${u}" alt="مرفق ${i+1}">`:`<p class="rd">${er?'تعذر تحميل الصورة، تحقق من الاتصال.':'الصورة غير موجودة.'}</p>`,u);
 }
 document.addEventListener('change',e=>{if(e.target.id==='at_f'||e.target.id==='at_c'){const f=[...e.target.files];e.target.value='';attAdd(f)}});
@@ -3221,7 +3229,7 @@ function readSel(){
 }
 async function showDimg(id){
  modal('<h3>صورة الفاتورة</h3><p class="rd">جاري التحميل…</p><div class="mact"><button class="btn" data-act="close">إغلاق</button></div>');
- let u=null;try{u=await dimg.get(id)}catch(e){console.error(e)}
+ let u=null;try{u=await jpgURL(await dimg.get(id))}catch(e){console.error(e)}
  const md=$('#ov .md');if(!md)return;
  md.innerHTML=`<h3>صورة الفاتورة</h3>${u?`<img src="${u}" alt="صورة الفاتورة" style="width:100%;border-radius:10px;border:1px solid var(--line)"><div class="mact"><a class="btn pri" href="${u}" download="فاتورة.jpg">تنزيل</a><button class="btn" data-act="close">إغلاق</button></div>`:'<p class="rd">ما فيه صورة.</p><div class="mact"><button class="btn" data-act="close">إغلاق</button></div>'}`;
 }
@@ -3501,8 +3509,8 @@ $('#pf').addEventListener('change',e=>{
  if(CLOUD&&file.size>10*1048576)return toast('الملف أكبر من 10 ميجا، صغّره وارفعه مرة ثانية');
  const had=p.files?.[k];
  conf(!!had,`${had?'تبديل':'رفع'} ملف ${FK[k]}: "${file.name}" (${fsize(file.size)})؟`,had?'تبديل':'رفع',async()=>{
-  toast('جاري رفع الملف…');try{await idb.put(p.id+':'+k,file)}catch(err){console.error(err);return toast(CLOUD?'تعذر رفع الملف، تحقق من الاتصال':'تعذر حفظ الملف على هذا الجهاز')}
-  (p.files||(p.files={}))[k]={name:file.name,size:file.size,at:Date.now(),by:me.name};save();filesModal();toast('تم رفع الملف')});
+  toast('جاري رفع الملف…');let fs=file.size;try{const f2=await slimPdf(file);fs=f2.size;await idb.put(p.id+':'+k,f2)}catch(err){console.error(err);return toast(CLOUD?'تعذر رفع الملف، تحقق من الاتصال':'تعذر حفظ الملف على هذا الجهاز')}
+  (p.files||(p.files={}))[k]={name:file.name,size:fs,at:Date.now(),by:me.name};save();filesModal();toast('تم رفع الملف')});
 });
 $('#xf').addEventListener('change',async e=>{
  const file=e.target.files[0];if(!file)return;
