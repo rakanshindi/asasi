@@ -587,7 +587,7 @@ function usersHTML(){
 }
 
 /* ========== القوائم بالبحث: تحوّل القائمة لخانة بحث بالكتابة (القائمة الأصلية تبقى مخفية وتحفظ القيمة) ========== */
-const SXIDS=['gh_k','gh_a','du_a','du_p','hx_a','e_p','hw_k','iw_k','iw_r','ix_a','ia_s','ia_l','ha_s','ha_l'];
+const SXIDS=['gh_k','gh_a','du_a','du_p','hx_a','e_p','hw_k','iw_k','iw_r','ix_a','ia_s','ia_l','ha_s','ha_l','mg_a'];
 function sxShow(sel,inp,l){
  const cur=sel.selectedOptions[0],typed=inp.value.trim(),q=catN(cur&&typed===cur.textContent?'':typed),rows=[];
  const opt=o=>{const v=o.value,t=o.textContent;if(v==='__new'){rows.push(`<div class="sxo new" data-v="__new">${typed&&q?'+ إضافة جديد: '+esc(typed):esc(t)}</div>`);return}
@@ -1638,6 +1638,7 @@ function rebuild(){
  S.ak=null;if(RAW.AK){try{S.ak=akNorm(JSON.parse(RAW.AK))}catch(e){console.error('AK',e)}}S.akOk=!!RAW.META.ak;
  S.dues=Object.values(RAW.D).sort(by).map(x=>clean(x));S.people=RAW.META.people||null;S.prOk=!!RAW.META.py;S.prErr=RAW.META.pyErr||'';
  const mu=RAW.U[me?.id];if(me&&mu){if(mu.status!=='active'){auth.signOut();return}Object.assign(me,mu)}
+ mgFix();
  LAST=toDocs();
  clearTimeout(migT);if(pplNeed())migT=setTimeout(pplSync,4000);
 }
@@ -1672,7 +1673,7 @@ function toDocs(){
 /* ========== سجل التعديلات (للمدير الأساسي فقط) ==========
  كل عملية تنحفظ ينكتب معها سطر في log بنفس لحظة الحفظ: مين، متى، وايش سوى. القراءة للمدير الأساسي بس (قواعد Firebase)، وما ينعدل ولا ينحذف.
  لو السحابة رفضت السجل، العملية تنحفظ عادي والسطر ينتظر في الجهاز وينرفع بعدين */
-const LGK='asasi_lgq',LGN=200;
+const LGK='asasi_lgq',LGN=200;let LGX='';
 const isOwn=()=>isAdmin()&&(auth?.currentUser?.email||'').toLowerCase()===OWNER;
 let LGNO=false,LG={rows:null,last:null,more:false,busy:false,err:''},LGF='';
 const lgDev=()=>/iPhone|iPod/.test(navigator.userAgent)?'آيفون':/iPad/.test(navigator.userAgent)?'آيباد':/Android/.test(navigator.userAgent)?'جوال أندرويد':'كمبيوتر';
@@ -1776,6 +1777,7 @@ async function saveStep(){
   if(t==='set')return ['set',p,{...v,u:TS}];
   let o={};try{o=JSON.parse(v)}catch(e){}const tb={del:true,u:TS};['sec','pid','by','appr','k'].forEach(x=>{if(o[x]!=null)tb[x]=o[x]});return ['set',p,tb]});
  let lgm='';try{lgm=lgDesc(ops,now)}catch(e){console.error('log',e);lgm='عدّل بيانات ('+ops.length+')'}
+ if(LGX){lgm=LGX;LGX=''}
  const lgo=lgm?lgMk(lgm):null;let lgIn=!!lgo&&!LGNO;
  svBusy++;svUI('wait');
  // الحفظ عن طريق transaction: ما تنحفظ في الجهاز وتنتظر، يا تنحفظ في السحابة فعلاً يا ترجع خطأ. كذا «إلغاء» يلغي فعلاً وما تنضاف العملية بعدين لحالها
@@ -1883,6 +1885,28 @@ function akPut(bid,rec,base){return akMut(d=>{const b=(d.b||[]).find(z=>z.id===b
 function akDrop(bid,id){return akMut(d=>{const b=(d.b||[]).find(z=>z.id===bid);if(!b)return;b.x=b.x||[];const i=akFind(b,id);if(i<0)return;const x=b.x[i];b.x.splice(i,1);akLog(d,'حذف مصروف '+fmt(x.m)+' — '+b.n)})}
 const akSave=(p,msg)=>Promise.resolve(p).then(()=>{if(msg){closeM();render();toast(msg)}}).catch(e=>{console.error(e);toast('تعذر الحفظ في العقارات: '+(e.code==='permission-denied'?'ما عندك صلاحية':e.message||e.code))});
 const HD=()=>S.payroll;
+/* ===== دمج حسابين لنفس الشخص =====
+ الحساب الباقي يحفظ في mg الحسابات اللي اندمجت فيه [{id,name,vatNo}]. أي قيد لسه عليه رقم الحساب القديم (من جهاز ثاني، أو داخل بيانات العقارات) ينقرأ على الحساب الباقي */
+const mgHas=(a,f)=>(a.mg||[]).some(f);
+function mgFix(){const m={};HD().hacc.forEach(a=>(a.mg||[]).forEach(o=>{if(o.id!==a.id)m[o.id]=a}));if(!Object.keys(m).length)return;
+ const e=x=>{if(isHP(x.pay)&&m[x.pay.slice(2)])x.pay=HP+m[x.pay.slice(2)].id;const h=x.holdAcc&&m[x.holdAcc];if(h){x.holdAcc=h.id;x.holdName=h.name}},k=(L,f)=>L.forEach(x=>{if(m[x[f]])x[f]=m[x[f]].id});
+ LEDK.forEach(l=>S.ledgers[l].items.forEach(e));S.projects.forEach(p=>p.items.forEach(e));Object.values(S.akL||{}).forEach(L=>L.items.forEach(e));(S.ak?.b||[]).forEach(b=>b.x.forEach(e));S.assets.items.forEach(a=>(a.wd||[]).forEach(e));
+ k(S.dues,'acc');k(HD().hrec,'acc');k(HD().iret,'hacc');k(HD().iacc,'hl')}
+const mgE=a=>hdEnt(x=>x.holdAcc===a.id||x.pay===HP+a.id||HD().hrec.some(r=>r.acc===a.id&&r.id===x.hold));
+const mgLike=(a,b)=>catN(a.name)===catN(b.name)||ghSim(a.name,b.name)||!!(a.vatNo&&a.vatNo===b.vatNo);
+/* نفس المبلغ والتاريخ في الحسابين: ممكن يكون مسجل مرتين */
+const mgTwin=(a,b)=>{const f=(L,M)=>L.filter(x=>M.some(y=>y.date===x.date&&Math.round(+y.amount*100)===Math.round(+x.amount*100))),D=x=>S.dues.filter(d=>d.acc===x.id&&d.status!=='rej');return [...f(hdRecs(a.id),hdRecs(b.id)).map(recLine),...f(D(a),D(b)).map(dueLine)]};
+function hdMerge(a,b){const L=[inOf(b.id),inOf(a.id)].filter(Boolean);
+ if(!b.vatNo&&a.vatNo){b.vatNo=a.vatNo;S.haccV=(S.haccV||[]).filter(x=>x.vf!==b.id)}
+ S.haccV=(S.haccV||[]).filter(x=>x.vf!==a.id);
+ if(a.note&&a.note!==b.note)b.note=[b.note,a.note].filter(Boolean).join(' — ');
+ b.mg=[...(b.mg||[]),{id:a.id,name:a.name,vatNo:a.vatNo||''},...(a.mg||[])];b.editedBy=me.name;
+ HD().hacc=HD().hacc.filter(x=>x!==a);L.forEach(i=>i.hl=b.id);mgFix()}
+function hdMgModal(id){const a=hdAcc(id);if(!a)return;M={mg:id};
+ const O=hdAccs().filter(x=>x.id!==id).map(x=>({x,l:mgLike(a,x)})).sort((p,q)=>q.l-p.l);
+ modal(`<h3>دمج "${esc(a.name)}" مع حساب ثاني</h3><p class="rd" style="margin-top:-6px">اختر الحساب اللي يبقى. كل اللي في "${esc(a.name)}" ينتقل له، وبعدها يختفي "${esc(a.name)}".</p>
+ <label class="fld">الحساب اللي يبقى<select id="mg_a"><option value="">— اختر —</option>${O.map(({x,l})=>`<option value="${x.id}">${esc(x.name)} (${HDT[x.type]||''}) — الرصيد ${fmt(hdAccRem(x.id))}${l?' · اسم مشابه':''}</option>`).join('')}</select></label>
+ <div class="mact"><button class="btn pri" data-act="hdmggo">متابعة</button><button class="btn" data-act="close">إلغاء</button></div>`)}
 const hdAcc=id=>HD().hacc.find(a=>a.id===id);
 const hdRecs=aid=>HD().hrec.filter(r=>r.acc===aid).sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.at||0)-(a.at||0));
 const hdLocs=()=>[...LEDK.map(k=>({k,n:SEC[k]})),{k:'assets',n:SEC.assets},...[...PJ(),...SV()].filter(p=>!p.closed).map(p=>({k:'p:'+p.id,n:pLb(p)+': '+p.name})),...(S.ak?.b||[]).map(b=>({k:'b:'+b.id,n:'عقارات: '+b.n}))];
@@ -2065,7 +2089,7 @@ const inLoc=x=>x._ret?'رصيد '+(hdAcc(x.hacc)?.name||'حساب محذوف'):l
 const inHl=a=>{if(!a||a.hl==='-')return null;return (a.hl&&hdAcc(a.hl))||HD().hacc.find(h=>catN(h.name)===catN(a.name)&&!HD().iacc.some(b=>b!==a&&b.hl===h.id))||null};
 const inOf=hid=>HD().iacc.find(a=>a.hl===hid)||HD().iacc.find(a=>inHl(a)?.id===hid)||null;
 const lkH=(a,big)=>{const h=inHl(a);return h?`<button class="lkb ${big?'big':''}" data-act="go" data-v="holds" data-k="${h.id}">له حساب${big?` في حسابات الأشخاص والمحلات${catN(h.name)===catN(a.name)?'':' باسم '+esc(h.name)}`:''}، رصيده <b class="num">${fmt(hdAccRem(h.id))}</b></button>`:''};
-const lkI=(hid,m,big)=>{const a=inOf(hid);return a?`<button class="lkb ${big?'big':''}" data-act="go" data-v="ins" data-k="${a.id}">له حوالات واردة${big&&catN(a.name)!==catN(hdAcc(hid)?.name)?' باسم '+esc(a.name):''}، الباقي <b class="num">${fmt(inAccT(a.id,m).r)}</b></button>`:''};
+const lkI=(hid,m,big)=>{const o=inOf(hid);return o?[o,...HD().iacc.filter(a=>a!==o&&a.hl===hid)].map(a=>`<button class="lkb ${big?'big':''}" data-act="go" data-v="ins" data-k="${a.id}">له حوالات واردة${big&&catN(a.name)!==catN(hdAcc(hid)?.name)?' باسم '+esc(a.name):''}، الباقي <b class="num">${fmt(inAccT(a.id,m).r)}</b></button>`).join(''):''};
 const hdAccs=()=>HD().hacc.slice().sort((a,b)=>a.name.localeCompare(b.name,'ar'));
 const lkOpt=(v,t,on)=>`<option value="${esc(v)}" ${on?'selected':''}>${esc(t)}</option>`;
 const inWLine=x=>`${x._ret||x.hacc?'مرتجع':'سحب دخل'} ${fmt(x.amount)} ← ${x._ret||x.hacc?'رصيد '+(hdAcc(x.hacc)?.name||''):inLoc(x)}${x.cat?' · '+x.cat:''} · ${dshow(x.date)}`;
@@ -2273,6 +2297,7 @@ function holdsHTML(){
  return top+`<div class="phead"><h2>${esc(acc.name)} <span class="tag">${HDT[acc.type]||''}</span></h2><button class="btn pri" data-act="hdrecm">+ إضافة مبلغ</button><button class="icon-b" data-act="hdaccm" data-id="${acc.id}" aria-label="تعديل">${ICON.edit}</button><button class="icon-b" data-act="hdaccdel" data-id="${acc.id}" aria-label="حذف">${ICON.del}</button></div>
  ${acc.vatNo?`<p class="rd" style="margin-top:-6px">الرقم الضريبي: <b class="num">${esc(acc.vatNo)}</b></p>`:''}
  ${acc.note?`<p class="rd" style="margin-top:-6px">${esc(acc.note)}</p>`:''}${lkI(acc.id,inMap(),1)}
+ ${HD().hacc.length>1?`<div style="margin:6px 0 10px"><button class="btn sm ghost" data-act="hdmg" data-id="${acc.id}">دمج مع حساب ثاني</button></div>`:''}
  <div class="sum">${box('إجمالي المسجل',t.a)}${box('المخصوم',t.o,'o')}${box('الرصيد',t.r,t.r<0?'o':'i')}</div>${cusSplit(acc.id)}
  ${inQBox('ابحث في الملاحظات',hdRecs(acc.id).length+hdDues(acc.id).length)}<div id="in_list">${hdListHTML()}</div>`;
 }
@@ -2333,6 +2358,18 @@ const hdAct={
    save();closeM();if(!id)go('holds',a.id);else render();toast('تم الحفظ')})},
  hdaccdel:d=>{const a=hdAcc(d.id);if(!a)return;const R=hdRecs(a.id),D=S.dues.filter(x=>x.acc===a.id),T=HD().iret.filter(x=>x.hacc===a.id),E=hdEnt(x=>x.holdAcc===a.id||x.pay===HP+a.id||D.some(y=>y.id===x.due)||R.some(y=>y.id===x.hold));
   linkAsk(`حذف الحساب "${a.name}" وكل اللي فيه؟`,[...R.map(recLine),...D.map(dueLine),...E.map(entLine),...T.map(inWLine)],R.length+D.length+E.length+T.length?'بينحذف الحساب مع كل المبالغ والاستحقاقات، والمصروفات المربوطة فيه من الأقسام.'+(T.length?' والمرتجع يرجع باقي في حوالات واردة.':'')+asSold(E):'','حذف',()=>{dropEnts(E);HD().iret=HD().iret.filter(x=>x.hacc!==a.id);HD().hrec=HD().hrec.filter(x=>x.acc!==a.id);D.forEach(x=>{if(x.img)dimg.del(x.id)});S.dues=S.dues.filter(x=>x.acc!==a.id);HD().hacc=HD().hacc.filter(x=>x.id!==a.id);S.haccV=(S.haccV||[]).filter(x=>x.vf!==a.id);save();D.forEach(x=>attClean(x.id,x.att));go('holds');toast('تم الحذف')})},
+ hdmg:d=>{if(!isAdmin()||!S.prOk)return;if(CLOUD&&!S.akOk)return toast('بيانات العقارات ما وصلت، انتظر شوي');hdMgModal(d.id)},
+ hdmggo:()=>{const a=hdAcc(M.mg),b=hdAcc($('#mg_a').value);if(!a)return;if(!b||b===a)return toast('اختر الحساب اللي يبقى');
+  const R=hdRecs(a.id),D=S.dues.filter(x=>x.acc===a.id),E=mgE(a),T=HD().iret.filter(x=>x.hacc===a.id),i=inOf(a.id),ra=hdAccRem(a.id),rb=hdAccRem(b.id),tw=mgTwin(a,b),n=(k,t)=>k?`${t}: ${k}`:'';
+  const inf=[`رصيد "${a.name}": ${fmt(ra)}`,`رصيد "${b.name}": ${fmt(rb)}`,`الرصيد بعد الدمج: ${fmt(r2(ra+rb))}`],mv=[n(R.length,'مبالغ'),n(D.length,'استحقاقات'),n(E.length,'سحوبات ومصروفات'),n(T.length,'مرتجعات'),i?`ربط حوالات واردة: ${i.name}`:''].filter(Boolean);
+  const bad=a.vatNo&&b.vatNo&&a.vatNo!==b.vatNo,det=[...R.map(recLine),...D.map(dueLine),...E.map(entLine),...T.map(inWLine)],q=`دمج "${a.name}" في "${b.name}"؟`;
+  $('#ov2')?.remove();ACN=null;ACB=()=>ask('تأكيد نهائي: '+q+' ما فيه زر يرجّعهم حسابين.','دمج',()=>{const x=hdAcc(a.id),y=hdAcc(b.id);if(!x||!y)return toast('تغيّرت الحسابات، جرب مرة ثانية');
+   LGX=`دمج حساب «${x.name}» في حساب «${y.name}» · ${mv.join('، ')||'بدون حركات'} · الرصيد بعد الدمج ${fmt(r2(ra+rb))} ر.س`;hdMerge(x,y);closeM();go('holds',y.id);Promise.resolve(save()).then(()=>{if(!hdAcc(x.id))toast('تم الدمج')})},1);
+  const o=document.createElement('div');o.className='ov';o.id='ov2';o.style.zIndex=26;
+  o.innerHTML=`<div class="md" role="alertdialog" style="max-width:460px"><h3 style="font-size:19px;line-height:1.4">${esc(q)}</h3>${bad?`<p class="cout" style="font-weight:800">⚠️ لكل حساب رقم ضريبي مختلف (${esc(a.vatNo)} و ${esc(b.vatNo)})، ممكن يكونون محلين مختلفين. لو كملت يبقى رقم "${esc(b.name)}".</p>`:''}<div class="dupc" style="background:var(--card2)">${inf.map((t,k)=>`<div${k===2?' style="font-weight:800"':''}>${esc(t)}</div>`).join('')}</div>
+  <p style="margin:10px 0 6px"><b>بينتقل:</b> ${esc(mv.join('، ')||'ما فيه حركات')}</p>${det.length?`<details><summary>عرض التفاصيل</summary><div class="dups">${det.map(l=>`<div class="dupc">${esc(l)}</div>`).join('')}</div></details>`:''}
+  ${tw.length?`<p class="cout" style="font-weight:800;margin:10px 0 6px">⚠️ نفس المبلغ والتاريخ موجود في الحسابين، ممكن مسجل مرتين. الدمج ما يحذفها، راجعها بعده:</p><div class="dups">${tw.map(l=>`<div class="dupc">${esc(l)}</div>`).join('')}</div>`:''}
+  <div class="mact"><button class="btn pri" data-act="askok">دمج</button><button class="btn" data-act="askno">إلغاء</button></div></div>`;document.body.appendChild(o)},
  hdrecm:d=>hdRecModal(d.id),
  hdrecsave:()=>{const id=M.rid,a=r2(toNum($('#hr_a').value));if(!(a>0))return toast('اكتب المبلغ');
   if(id){const o=r2(hdEnt(x=>x.hold===id).reduce((t,x)=>t+(+x.amount||0),0));if(a<o)return toast('المبلغ ما يصير أقل من المسحوب منه مباشرة ('+fmt(o)+')')}
@@ -2765,15 +2802,16 @@ function ghKey(i){const o=i.ocr||{},v=latD(o.vatNo||'').replace(/\D/g,''),sl=ghN
  const x=/^على حساب\s+(.+)$/.exec(String((i.targets||[i.target])[0]||'').trim()),nt=' '+ghN(i.note)+' ',h=!x&&HD().hacc.find(a=>{const n=ghN(a.name);return n.length>4&&(a.type==='person'||n.includes(' '))&&nt.includes(' '+n+' ')});
  const nm=x?x[1]:h?h.name:ghNFK(i.empName)||'راكان';return {key:'n:'+ghN(nm),name:nm,type:h?h.type:'person',up:!x&&!h}}
 function ghAcc(g,NW){
- const D=GH.acc[g.key],sv=GH.map.acc[g.key];
- if(D){if(D.id&&hdAcc(D.id))return {id:D.id,name:hdAcc(D.id).name};if(D.same&&D.same!==g.key&&NW.has(D.same))return ghAcc(NW.get(D.same),NW);if(D.nw)return {nw:g.key,name:D.nw,type:D.type,vatNo:g.vatNo}}
- if(sv&&hdAcc(sv))return {id:sv,name:hdAcc(sv).name};
- const H=HD().hacc,v=g.vatNo&&H.find(a=>a.vatNo===g.vatNo);if(v)return {id:v.id,name:v.name};
+ const D=GH.acc[g.key],sv=GH.map.acc[g.key],to=id=>hdAcc(id)||HD().hacc.find(a=>mgHas(a,o=>o.id===id));
+ if(D){const z=D.id&&to(D.id);if(z)return {id:z.id,name:z.name};if(D.same&&D.same!==g.key&&NW.has(D.same))return ghAcc(NW.get(D.same),NW);if(D.nw)return {nw:g.key,name:D.nw,type:D.type,vatNo:g.vatNo}}
+ if(sv&&to(sv))return {id:to(sv).id,name:to(sv).name};
+ const H=HD().hacc,v=g.vatNo&&(H.find(a=>a.vatNo===g.vatNo)||H.find(a=>mgHas(a,o=>o.vatNo===g.vatNo)));if(v)return {id:v.id,name:v.name};
  const e=H.find(a=>ghN(a.name)===ghN(g.name));if(e&&!(g.vatNo&&e.vatNo&&e.vatNo!==g.vatNo))return {id:e.id,name:e.name};
+ const o=!e&&H.find(a=>mgHas(a,o=>ghN(o.name)===ghN(g.name)&&!(g.vatNo&&(o.vatNo||a.vatNo)&&(o.vatNo||a.vatNo)!==g.vatNo)));if(o)return {id:o.id,name:o.name};
  const c=H.filter(a=>a===e||ghSim(a.name,g.name)).map(a=>({id:a.id,name:a.name}));
  for(const x of NW.values()){if(x.key===g.key)break;if(!GH.acc[x.key]?.same&&ghSim(x.name,g.name)&&!ghAccHas(x))c.push({same:x.key,name:x.name})}
  return c.length?{ask:c,name:g.name}:{nw:g.key,name:g.name,type:g.type,vatNo:g.vatNo}}
-const ghAccHas=g=>{const sv=GH.map.acc[g.key];return !!((sv&&hdAcc(sv))||HD().hacc.some(a=>(g.vatNo&&a.vatNo===g.vatNo)||ghN(a.name)===ghN(g.name)))};
+const ghAccHas=g=>{const sv=GH.map.acc[g.key];return !!((sv&&hdAcc(sv))||HD().hacc.some(a=>[a,...(a.mg||[])].some(o=>o.id===sv||(g.vatNo&&o.vatNo===g.vatNo)||ghN(o.name)===ghN(g.name))))};
 /* كل المصروفات المسجلة في أساسي والعقارات، عشان نعرف الفواتير اللي لها عملية من قبل */
 function ghPool(){const o=[],add=(a,d,k,t,x)=>{if(ghC(a)>0)o.push({c:ghC(a),d:d||'',k,t:t||'',no:ghNoN(x?.invNo),w:x?.invNo?ghWho({ocr:x}):''})},own=x=>String(x.due||'').startsWith('gh_');
  const f=(L,k)=>L.forEach(x=>{if(x.type!=='in'&&!own(x))add(x.amount,x.date,k,[x.cat,x.seller,x.note].filter(Boolean).join(' · '),x)});
