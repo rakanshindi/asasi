@@ -81,6 +81,7 @@ form label input,.fld input,.fld select,.fld textarea{margin-top:4px;color:var(-
 .ic svg{width:22px;height:22px}
 .tap{font-size:12px;font-weight:700;color:var(--mute);background:var(--card2);border-radius:20px;padding:3px 10px}
 .c-personal .ic{background:#3c6e8f}.c-projects .ic{background:var(--gold)}.c-services .ic{background:#3f7f6b}.c-office .ic{background:var(--pri)}.c-contracting .ic{background:#8a5a3c}.c-assets .ic{background:#6b5b8a}.c-payroll .ic{background:#4d7a4a}.c-holds .ic{background:#9a6b2f}.c-ins .ic{background:#2f7d5b}.seg.t2 button.on{border-color:var(--pri);background:var(--card2);color:var(--pri)}.c-akar .ic{background:#2b7a78}a.cmain{text-decoration:none;color:inherit}.c-dues .ic{background:#a0522d}
+.trl{display:flex;flex-direction:column;gap:6px;margin:0 0 4px}.trl button{border:2px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font:inherit;padding:8px 12px;text-align:start;cursor:pointer}.trl button.on{border-color:var(--pri);background:var(--card2)}.trl button:disabled{opacity:.55;cursor:default}.trl b,.trl small{display:block;overflow-wrap:anywhere}#iw_tn{margin:0 0 12px}
 .lkb{display:inline-block;border:0;cursor:pointer;font:inherit;font-size:12px;font-weight:700;padding:3px 10px;border-radius:20px;background:var(--inBg);color:var(--in);margin:3px 4px;text-align:start}.lkb.big{font-size:13px;padding:7px 12px;margin:0 0 10px}.lgr{display:flex;gap:10px;flex-wrap:wrap;align-items:baseline;padding:8px 12px;margin:0;border-bottom:1px solid var(--line);font-size:14px}.lgr:last-child{border-bottom:0}.lgr time{color:var(--mute);font-size:12px;direction:ltr}.lgr b{color:var(--pri)}.lgr span{white-space:pre-line;overflow-wrap:anywhere;min-width:0}.lgb{flex:none;width:36px;height:36px;padding:0;border:1px solid var(--line);border-radius:10px;background:var(--card);font-size:16px;line-height:1;cursor:pointer}.inb{display:inline-flex;align-items:center;justify-content:center;gap:6px}.inb svg{width:18px;height:18px;flex:none}.inb .nw{white-space:nowrap}.inq{position:relative;margin-bottom:10px}.inq input{width:100%;padding-inline-end:48px}.inq input:focus{transform:none!important;z-index:1!important}.inq .icon-b{position:absolute;z-index:15;inset-inline-end:5px;top:50%;transform:translateY(-50%);width:34px;height:34px;min-height:0}.inq .icon-b[hidden]{display:none}.hdw{grid-column:1/-1;font-size:13px;color:var(--mute);background:var(--card2);border-radius:10px;padding:6px 10px;margin:4px 0;line-height:1.7}.hdw b{color:var(--ink)}.hdl{display:flex;gap:6px;align-items:center;justify-content:space-between;padding:2px 0;border-bottom:1px dashed var(--line)}.hdl:last-child{border:0}.hdb{display:flex;gap:4px;flex:none}.hdb .icon-b{width:32px;height:32px;min-height:0}.rc.lnk{background:none;border:0;padding:0;font:inherit;font-weight:800;cursor:pointer;color:inherit;text-decoration:underline}
 .cn{font-size:19px;font-weight:800}
 .cnet{font-size:23px;font-weight:800;line-height:1.1;justify-self:start}
@@ -1369,7 +1370,7 @@ function paysAllWS(){
 const akApt=(b,a,i)=>{const u=(b.u||[]).find(u=>u.id===a.uid);return (u&&u.n)||a.n||('شقة '+(i+1))};
 function akRows(b){const o=[],add=(date,type,cat,note,amount,vat,pay,inv)=>{amount=akN(amount);if(amount)o.push({date:date||'',type,cat,note:note||'',amount,vat:vat||0,pay:pay||'',inv:inv||''})};
  b.a.forEach((a,i)=>{const n=akApt(b,a,i)+(a.tn?' — '+a.tn:'');
-  a.p.filter(p=>p.ok).forEach(p=>add(p.d,'in','إيجار شقة',n,p.m));
+  a.p.filter(p=>p.ok).forEach(p=>add(p.d,'in','إيجار شقة',n+(p.tr?' — حوالة واردة من '+(p.tr.inName||''):''),p.m));
   add(a.s,'in','عربون',n,a.dp);add('','in','خصم تأمين',n,akIns(a));
   a.e.forEach(e=>add(e.d,'out','مصروف شقة',n+(e.t?' — '+e.t:''),e.m))});
  b.x.forEach(x=>add(x.d,'out',x.k||'مصروف العمارة',x.t,x.m,x.v==='y'?vatOf(x.m):0,x.pay?payName(x.pay):'',x.inv));
@@ -1918,15 +1919,99 @@ const HDT={person:'شخص',shop:'محل'};
  iacc: الأشخاص اللي يحوّلون لنا، irec: الحوالات، iret: المرتجع اللي ينقص رصيد شخص في حسابات الأشخاص والمحلات.
  الحوالة ما تنحسب دخل إلا بعد السحب: السحب ينزل قيد دخل في مكانه ومربوط بالحوالة (inh) */
 const inAcc=id=>HD().iacc.find(a=>a.id===id);
+/* ===== سحب الحوالة على عقد مستأجر =====
+ الدفعة المسددة من حوالة تنعلّم داخل بيانات العقارات نفسها: p.tr={w رقم السحب, inh رقم الحوالة, inAcc, inName, d التاريخ, n الملاحظة}، وما ينزل لها قيد دخل ثاني، فما تنحسب مرتين.
+ السداد الجزئي يقسم الدفعة لجزئين بنفس g: المدفوع والباقي. وحذف السحب يرجعها زي ما كانت */
+const trC=v=>Math.round(akN(v)*100);
+const trTn=(b,a)=>{const u=(b.u||[]).find(u=>u.id===a.uid),n=(u&&u.n)||a.un||a.n||'';return (a.tn||'مستأجر بدون اسم')+(n?' (شقة '+n+')':'')};
+const inTens=()=>{const g={};(S.ak?.b||[]).forEach(b=>b.a.forEach(a=>a.p.forEach(p=>{if(!p.ok||!p.tr||!p.tr.w)return;const t=p.tr,r=HD().irec.find(r=>r.id===t.inh),ac=r?r.acc:t.inAcc;
+ const o=g[t.w]||(g[t.w]={id:t.w,type:'in',inh:t.inh,inAcc:ac,inName:inAcc(ac)?.name||t.inName||'',amount:0,date:t.d||'',note:t.n||'',cat:'',by:t.by||'',at:t.at||0,_k:'b:'+b.id,_ten:a.id,_tn:trTn(b,a)});o.amount=r2(o.amount+akN(p.m))})));return Object.values(g)};
+const trUn=a=>(a.p||[]).filter(p=>!p.ok&&trC(p.m)>0).sort((x,y)=>(x.d||'9999').localeCompare(y.d||'9999'));
+const trRest=a=>trUn(a).reduce((t,p)=>t+trC(p.m),0)/100;
+/* يوزّع المبلغ على أقرب الدفعات غير المسددة، ويرجع التوزيع */
+function trPut(a,amt,tr){let left=trC(amt);const out=[];
+ for(const p of trUn(a)){if(left<=0)break;const m=trC(p.m),v=Math.min(left,m);out.push({d:p.d||'',m:m/100,v:v/100});delete p.tr;
+  if(v===m){p.ok=true;p.tr=tr}else{if(!p.g)p.g=uid();a.p.splice(a.p.indexOf(p),0,{...p,m:v/100,ok:true,tr});p.m=(m-v)/100}
+  left-=v}
+ if(left>0)throw {stop:1,message:'المبلغ أكبر من الدفعات غير المسددة على المستأجر'};return out}
+function trUndo(a,w){(a.p||[]).filter(p=>p.tr&&p.tr.w===w).forEach(p=>{delete p.tr;if(!p.ok)return;p.ok=false;const q=p.g&&a.p.find(z=>z!==p&&z.g===p.g&&!z.ok);if(q){q.m=(trC(q.m)+trC(p.m))/100;a.p.splice(a.p.indexOf(p),1)}});
+ (a.p||[]).forEach(p=>{if(p.g&&!a.p.some(z=>z!==p&&z.g===p.g))delete p.g})}
+const trEach=(d,f)=>(d.b||[]).forEach(b=>(b.a||[]).forEach(a=>f(a,b)));
+/* التوزيع المتوقع بدون ما يغيّر شي */
+const trPlan=(a,amt,w)=>{const c=JSON.parse(JSON.stringify(a));if(w)trUndo(c,w);return trPut(c,amt,{w:'_'})};
+const trPlanTx=L=>L.map(x=>`دفعة ${x.d?dshow(x.d):'بدون تاريخ'}: ${fmt(x.v)}${x.v<x.m?' من '+fmt(x.m)+' (يبقى '+fmt(r2(x.m-x.v))+')':' كاملة'}`).join('، ');
+/* البحث عن المستأجر: كل الأرقام في الملاحظات تنطابق مع أرقام العقود بالرقم كامل، وبعدها الاسم داخل العمارة */
+const trRuns=t=>arNum(t).match(/\d+/g)||[];
+const trSeq=(R,q)=>q.length>0&&R.some((_,i)=>q.every((x,j)=>R[i+j]===x));
+const trNm=t=>catN(t).split(' ').filter(w=>w&&!['بن','ابن','بنت'].includes(w));
+function trMatch(bid,texts,sender){
+ const R=texts.flatMap(t=>[...trRuns(t),'|']),raw=texts.map(arNum).join(' | '),all=(S.ak?.b||[]).flatMap(b=>b.a.map(a=>({b,a,un:trRest(a)}))),G={};
+ all.forEach(x=>{const q=trRuns(x.a.tc);if(!q.length)return;const main=q.reduce((m,y)=>y.length>m.length?y:m,''),dg=q.join('').length;let lv=0;
+  if(dg>=5&&trSeq(R,q))lv=2;else if(main.length>=5&&R.includes(main))lv=1;
+  else if(dg<5&&q.length===1&&new RegExp('عقد\\s*(?:رقم)?\\s*[:#]?\\s*'+main+'(?!\\d)').test(raw))lv=2;
+  if(lv)(G[main]||(G[main]=[])).push({...x,lv})});
+ const best=(L,f)=>{const g=L.filter(f);return g.length?g:L};
+ let L=Object.values(G).flatMap(g=>best(best(best(g,x=>x.lv===2),x=>x.un>0),x=>!x.a.cl));
+ if(L.length)return {how:'num',L,auto:L.length===1&&L[0].b.id===bid&&L[0].un>0};
+ const me1=trNm(sender),k=me1.join(' '),B=all.filter(x=>x.b.id===bid&&x.a.tn);if(!k)return {how:'',L:[]};
+ L=B.filter(x=>trNm(x.a.tn).join(' ')===k);
+ if(L.length){const o=best(best(L,x=>!x.a.cl),x=>x.un>0);return {how:'name',L:o,auto:o.length===1&&o[0].un>0&&!o[0].a.cl}}
+ L=B.filter(x=>{if(x.a.cl&&!x.un)return false;const t=trNm(x.a.tn),[p,q]=t.length<me1.length?[t,me1]:[me1,t];return p.length>1&&p.every(w=>q.includes(w))});
+ return {how:L.length?'like':'',L,auto:false}}
+/* الحفظ على بيانات العقارات: يقرأ آخر نسخة ويعدّل عليها بنفس العملية. لو فشل ما يتغير شي. fn ترجع سطر السجل */
+const trRun=(fn,done)=>{svChain=svChain.then(()=>trStep(fn,done)).catch(e=>{console.error(e);toast('حصل خطأ، راجع العملية')});return svChain};
+async function trStep(fn,done){
+ const ref=db.collection('akar').doc('live');let lgIn=!LGNO;svBusy++;svUI('wait');const end=()=>{svBusy--;svUI(svBusy?'wait':'')};
+ for(;;){let err=null,out='',cur='',lo=null;const cancel={v:false};
+  try{if(navigator.onLine===false)throw {code:'offline'};
+   const run=db.runTransaction(async tx=>{const s=await tx.get(ref);if(cancel.v)throw {code:'cancelled'};if(!s.exists)throw {stop:1,message:'بيانات العقارات ما وصلت'};
+    cur=s.data().json;const d=akNorm(JSON.parse(cur));lo=lgMk('العقارات: '+fn(d));out=JSON.stringify(d);
+    tx.set(ref,{json:out,upd:firebase.firestore.FieldValue.serverTimestamp(),by:me.name});if(lgIn)tx.set(db.collection('log').doc(),{...lo,at:lgTS()})},{maxAttempts:3});
+   await Promise.race([run,new Promise((_,no)=>setTimeout(()=>no({code:'timeout'}),20000))]);
+  }catch(e){err=e;cancel.v=true}
+  if(err&&err.stop){end();toast(err.message);return false}
+  if(err&&err.code==='permission-denied'&&lgIn){lgIn=false;continue}
+  if(!err){if(!lgIn){LGNO=true;lgHold(lo)}RAW.AK=out;RAW.META.ak=true;S.ak=akNorm(JSON.parse(out));end();trBk(cur);done&&done();return true}
+  console.error('akar',err);if(await svAsk(err))continue;
+  end();render();toast('ما انضافت العملية');return false}
+}
+/* نسخة احتياطية من العقارات مع أول تعديل في اليوم (نفس نسخة صفحة العقارات) */
+let trBkD='';async function trBk(cur){const day=today();if(!cur||trBkD===day)return;try{const r=db.collection('akar').doc('bk_'+day.slice(8)),s=await r.get();if(!s.exists||s.data().day!==day)await r.set({json:cur,day,upd:firebase.firestore.FieldValue.serverTimestamp()});trBkD=day}catch(e){console.warn('bk',e)}}
+/* قبل حذف الحوالة أو الشخص: ترجع الدفعات غير مسددة أول، وبعدها ينحذف الباقي */
+const trFree=(W,then)=>{const T=W.filter(x=>x._ten);if(!T.length)return then();trRun(d=>{trEach(d,a=>T.forEach(x=>trUndo(a,x.id)));return 'رجّع دفعات إيجار غير مسددة لأن الحوالة انحذفت: '+T.map(x=>fmt(x.amount)+' '+x._tn).join('، ')},then)};
+const trName=(W,aid,n)=>{const T=new Set(W.filter(x=>x._ten).map(x=>x.id));if(T.size)trRun(d=>{trEach(d,a=>(a.p||[]).forEach(p=>{if(p.tr&&T.has(p.tr.w)){p.tr.inAcc=aid;p.tr.inName=n}}));return 'حدّث اسم صاحب الحوالة إلى «'+n+'»'})};
+/* خانة «ينزل على» في نافذة السحب */
+const trKey=x=>x.b.id+'|'+x.a.id;
+function inTenUI(){const el=$('#iw_tn');if(!el)return;const k=$('#iw_k').value,ib=k.startsWith('b:')&&M.iwt==='in';el.hidden=!ib;if(!ib){M.iwm=null;return}
+ if(M.iwx){M.iwm=null;el.innerHTML='<p class="rd" style="margin:0 0 10px;font-size:13px">هذا السحب ينزل في اليومي. لو تبغاه على عقد مستأجر، احذف السحب واسحبه من جديد.</p>';return}
+ const r=HD().irec.find(x=>x.id===M.iwr),bid=k.slice(2),m=trMatch(bid,[r.note||'',$('#iw_n').value],inAcc(r.acc)?.name||''),keys=[...m.L.map(trKey),'day'];M.iwm=m;
+ const sg=k+'>'+keys.join();if(M.iwsg!==sg){M.iwsg=sg;M.iwc=m.auto?keys[0]:m.L.length?'':'day'}
+ const T={num:'حصلت رقم العقد في الملاحظة',name:'رقم العقد ما حصلته، والاسم مطابق',like:'رقم العقد ما حصلته، وفيه اسم يشبهه. اختر:','':'ما حصلت رقم عقد ولا اسم مطابق، بينزل في اليومي'}[m.how]+(m.how!=='like'&&m.L.length&&!m.auto?(m.L.length>1?'، وفيه أكثر من عقد. اختر:':m.L[0].b.id!==bid?'، لكنه في عمارة ثانية. اختر:':'، لكن ما بقى عليه دفعات. اختر:'):'');
+ const c=m.L.find(x=>trKey(x)===M.iwc),a=r2(toNum($('#iw_a').value));let pv='';if(c&&a>0)pv=a>c.un?`<p class="cout" style="margin:6px 0 0;font-size:13px;font-weight:700">المبلغ أكبر من الدفعات الباقية عليه (${fmt(c.un)})</p>`:`<p class="rd" style="margin:6px 0 0;font-size:13px">${esc(trPlanTx(trPlan(c.a,a)))}</p>`;
+ el.innerHTML=`<label class="fld" style="margin-bottom:6px">ينزل على</label><p class="rd" style="margin:0 0 6px;font-size:13px">${T}</p><div class="trl">${m.L.map(x=>`<button type="button" data-act="inwc" data-k="${esc(trKey(x))}" class="${M.iwc===trKey(x)?'on':''}" ${x.un>0?'':'disabled'}><b>${esc(trTn(x.b,x.a))}</b><small>${x.b.id!==bid?'<span class="cout">'+esc(x.b.n)+'</span> · ':''}عقد ${esc(x.a.tc||'بدون رقم')} · ${x.un>0?'باقي عليه '+fmt(x.un):'ما بقى عليه دفعات'}</small></button>`).join('')}<button type="button" data-act="inwc" data-k="day" class="${M.iwc==='day'?'on':''}"><b>اليومي</b></button></div>${pv}`}
+/* تعديل سحب على عقد: المبلغ والتاريخ والملاحظة على نفس المستأجر */
+function inTenModal(x){const r=HD().irec.find(y=>y.id===x.inh);if(!r)return;M={iwr:r.id,iwx:x.id,iwten:1};
+ modal(`<h3>تعديل سحب — ${esc(x.inName)}</h3><p class="rd" style="margin-top:-6px">${esc(inLoc(x))} · المتاح للسحب <b class="num cin">${fmt(inRem(r,x.id))}</b></p>
+ <div class="g2"><label class="fld">المبلغ<input id="iw_a" inputmode="decimal" value="${x.amount}"></label><label class="fld">التاريخ<input type="date" id="iw_d" value="${x.date}"></label></div>
+ <label class="fld">ملاحظة<textarea id="iw_n" rows="2">${esc(x.note)}</textarea></label>
+ <div class="mact"><button class="btn pri" data-act="inwsave">حفظ التعديل</button><button class="btn" data-act="close">إلغاء</button></div>`)}
+function inTenSave(r,x,bid,aid,base,ed){const b=akB(bid),a=b?.a.find(y=>y.id===aid);if(!a)return toast('المستأجر غير موجود، حدّث الصفحة');
+ let P;try{P=trPlan(a,base.amount,x?.id)}catch(e){return toast(e.message||'تعذر التوزيع')}
+ const w=x?x.id:M.iww||(M.iww=uid()),nm=trTn(b,a),tr={w,inh:r.id,inAcc:r.acc,inName:base.inName,d:base.date,n:base.note,by:x?.by||me.name,at:x?.at||Date.now()},sg=JSON.stringify(P);
+ const go=()=>trRun(d=>{const b1=d.b.find(y=>y.id===bid),a1=b1?.a.find(y=>y.id===aid);if(!a1)throw {stop:1,message:'المستأجر انحذف من جهاز ثاني'};
+   trUndo(a1,w);let q;q=trPut(a1,base.amount,tr);if(JSON.stringify(q)!==sg)throw {stop:1,message:'دفعات المستأجر تغيّرت من جهاز ثاني. راجعها واسحب مرة ثانية'};a1.ub=akStamp();
+   return `${x?'عدّل سحب':'سحب'} حوالة واردة من «${base.inName}» على عقد ${nm} — ${b.n}: ${fmt(base.amount)} (${trPlanTx(P)})`},()=>{closeM();render();toast(x?'تم التعديل':'تم السداد على عقد '+(a.tn||''))});
+ const t=`${fmt(base.amount)} من حوالة "${base.inName}" على ${nm} — ${b.n}، عقد ${a.tc||'بدون رقم'}. ${trPlanTx(P)}`;
+ return x?ed(`حفظ التعديل: ${t}؟`,go):ask(`سحب ${t}؟`,'سحب',go)}
 const inAccs=()=>HD().iacc.slice().sort((a,b)=>a.name.localeCompare(b.name,'ar'));
 const inRecs=aid=>HD().irec.filter(r=>r.acc===aid).sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.at||0)-(a.at||0));
-const inAll=()=>{const o=[],f=(L,k)=>L.items.forEach(x=>{if(x.inh)o.push({...x,_k:k})});LEDK.forEach(k=>f(S.ledgers[k],k));S.projects.forEach(p=>f(p,'p:'+p.id));Object.entries(S.akL||{}).forEach(([b,L])=>f(L,'b:'+b));HD().iret.forEach(x=>o.push({...x,_ret:1}));return o.sort((a,b)=>(a.at||0)-(b.at||0))};
+const inAll=()=>{const o=inTens(),f=(L,k)=>L.items.forEach(x=>{if(x.inh)o.push({...x,_k:k})});LEDK.forEach(k=>f(S.ledgers[k],k));S.projects.forEach(p=>f(p,'p:'+p.id));Object.entries(S.akL||{}).forEach(([b,L])=>f(L,'b:'+b));HD().iret.forEach(x=>o.push({...x,_ret:1}));return o.sort((a,b)=>(a.at||0)-(b.at||0))};
 const inMap=()=>{const m={};inAll().forEach(x=>(m[x.inh]||(m[x.inh]=[])).push(x));return m};
 const inSum=L=>r2((L||[]).reduce((t,x)=>t+(+x.amount||0),0));
 const inRem=(r,skip)=>r2((+r.amount||0)-inSum((inMap()[r.id]||[]).filter(x=>x.id!==skip)));
 const inAccT=(aid,m)=>{const R=HD().irec.filter(r=>r.acc===aid),a=inSum(R),o=r2(R.reduce((t,r)=>t+inSum(m[r.id]),0));return {a,o,r:r2(a-o)}};
 const inAllT=()=>{const m=inMap(),a=inSum(HD().irec),o=r2(HD().irec.reduce((t,r)=>t+inSum(m[r.id]),0));return {a,o,r:r2(a-o)}};
-const inLoc=x=>x._ret?'رصيد '+(hdAcc(x.hacc)?.name||'حساب محذوف'):locName(x._k);
+const inLoc=x=>x._ret?'رصيد '+(hdAcc(x.hacc)?.name||'حساب محذوف'):locName(x._k)+(x._ten?' — '+x._tn:'');
 /* الربط بين شخص الحوالات الواردة وحسابه: hl على iacc = رقم الحساب، '-' = بدون ربط، وغير كذا بالاسم المطابق */
 const inHl=a=>{if(!a||a.hl==='-')return null;return (a.hl&&hdAcc(a.hl))||HD().hacc.find(h=>catN(h.name)===catN(a.name)&&!HD().iacc.some(b=>b!==a&&b.hl===h.id))||null};
 const inOf=hid=>HD().iacc.find(a=>a.hl===hid)||HD().iacc.find(a=>inHl(a)?.id===hid)||null;
@@ -1934,12 +2019,12 @@ const lkH=(a,big)=>{const h=inHl(a);return h?`<button class="lkb ${big?'big':''}
 const lkI=(hid,m,big)=>{const a=inOf(hid);return a?`<button class="lkb ${big?'big':''}" data-act="go" data-v="ins" data-k="${a.id}">له حوالات واردة${big&&catN(a.name)!==catN(hdAcc(hid)?.name)?' باسم '+esc(a.name):''}، الباقي <b class="num">${fmt(inAccT(a.id,m).r)}</b></button>`:''};
 const hdAccs=()=>HD().hacc.slice().sort((a,b)=>a.name.localeCompare(b.name,'ar'));
 const lkOpt=(v,t,on)=>`<option value="${esc(v)}" ${on?'selected':''}>${esc(t)}</option>`;
-const inWLine=x=>`${x._ret||x.hacc?'مرتجع':'سحب دخل'} ${fmt(x.amount)} ← ${x._ret||x.hacc?'رصيد '+(hdAcc(x.hacc)?.name||''):locName(x._k)}${x.cat?' · '+x.cat:''} · ${dshow(x.date)}`;
+const inWLine=x=>`${x._ret||x.hacc?'مرتجع':'سحب دخل'} ${fmt(x.amount)} ← ${x._ret||x.hacc?'رصيد '+(hdAcc(x.hacc)?.name||''):inLoc(x)}${x.cat?' · '+x.cat:''} · ${dshow(x.date)}`;
 const inRLine=r=>`حوالة ${fmt(r.amount)} من ${inAcc(r.acc)?.name||''} · ${dshow(r.date)}${r.note?' · '+r.note:''}`;
 const inLocs=()=>hdLocs().filter(l=>l.k!=='assets');
 const inLk=L=>{const x=L.find(y=>!y._ret&&locked(y._k));return x?(toast(`${locName(x._k)} — افتحه أول عشان تعدّل على السحب اللي فيه`),true):false};
-const inDrop=L=>L.forEach(x=>{if(x._ret)HD().iret=HD().iret.filter(y=>y.id!==x.id);else{const l=getL(x._k);if(l)l.items=l.items.filter(y=>y.id!==x.id)}});
-const inBtn=()=>`<button class="btn ghost inb" data-act="go" data-v="ins">${ICON.ins}<span>حوالات واردة <span class="nw">(<span class="num">${S.prOk?fmt(inAllT().r):'…'}</span>)</span></span></button>`;
+const inDrop=L=>L.forEach(x=>{if(x._ten)return;if(x._ret)HD().iret=HD().iret.filter(y=>y.id!==x.id);else{const l=getL(x._k);if(l)l.items=l.items.filter(y=>y.id!==x.id)}});
+const inBtn=()=>`<button class="btn ghost inb" data-act="go" data-v="ins">${ICON.ins}<span>حوالات واردة <span class="nw">(<span class="num">${S.prOk&&S.akOk?fmt(inAllT().r):'…'}</span>)</span></span></button>`;
 /* بحث حوالات واردة: بالاسم أو الملاحظة، بدون فرق بين أ/ا وه/ة وي/ى والأرقام العربية */
 const inNorm=t=>catN(arNum(String(t||'')));
 const inQ=t=>inNorm(t).split(' ').filter(Boolean);
@@ -1965,7 +2050,7 @@ function inListHTML(){
 function insHTML(){
  const acc=view.arg&&inAcc(view.arg);
  const top=`<div class="crumbs"><button data-act="go" data-v="home">الرئيسية</button>›${acc?`<button data-act="go" data-v="ins">حوالات واردة</button>›<span>${esc(acc.name)}</span>`:'<span>حوالات واردة</span>'}</div>`;
- if(!S.prOk)return top+`<div class="empty">${esc(S.prErr||'جاري التحميل…')}</div>`;
+ if(!S.prOk||!S.akOk)return top+`<div class="empty">${esc(S.prErr||'جاري التحميل…')}</div>`;
  const box=(n,v,c)=>`<div class="sbox ${c||''}"><span>${n}</span><b class="num">${fmt(v)}</b></div>`,m=inMap();
  if(!acc){
   const t=inAllT();
@@ -2007,6 +2092,7 @@ function inWModal(rid,x){
  ${x?'':`<div class="seg t2" id="iwseg"><button data-act="inwt" data-t="in" class="on">دخل في مكانه</button><button data-act="inwt" data-t="ret">مرتجع من شخص</button></div>`}
  <div class="g2"><label class="fld">المبلغ<input id="iw_a" inputmode="decimal" value="${x?x.amount:rem}"></label><label class="fld">التاريخ<input type="date" id="iw_d" value="${x?x.date||'':r.date||today()}"></label></div>
  <div id="iw_in"><label class="fld">المكان<select id="iw_k"><option value="">— اختر المكان —</option>${locs.map(l=>`<option value="${esc(l.k)}" ${x&&x._k===l.k?'selected':''}>${esc(l.n)}</option>`).join('')}</select></label>
+ <div id="iw_tn" hidden></div>
  <div id="iw_cv"><label class="fld" style="margin-bottom:6px">الضريبة</label><div class="seg" id="iw_vs"><button data-act="inwv" data-v="y" class="p">يوجد ضريبة (شامل الضريبة)</button><button data-act="inwv" data-v="n" class="p">لا يوجد ضريبة</button></div>
  <label class="fld">التصنيف${cbxHTML(x&&x._k||'',x&&x.cat||'')}</label></div></div>
  <div id="iw_rt"><p class="rd" style="margin:0 0 8px;font-size:13px">لو رجّع من الفلوس اللي حوّلناها له: ينقص رصيده في حسابات الأشخاص والمحلات، وما تنحسب دخل.</p>
@@ -2015,15 +2101,16 @@ function inWModal(rid,x){
  <div class="mact"><button class="btn pri" data-act="inwsave">${x?'حفظ التعديل':'سحب'}</button><button class="btn" data-act="close">إلغاء</button></div>`);
  CBX.e_c=x&&x._k||'';inWUI();
 }
-function inWUI(){const k=$('#iw_k')?.value||'';$('#iw_in').hidden=M.iwt!=='in';$('#iw_rt').hidden=M.iwt!=='ret';$('#iw_cv').hidden=k.startsWith('b:');
+function inWUI(){const k=$('#iw_k')?.value||'';$('#iw_in').hidden=M.iwt!=='in';$('#iw_rt').hidden=M.iwt!=='ret';$('#iw_cv').hidden=k.startsWith('b:');inTenUI();
  document.querySelectorAll('#iwseg button').forEach(b=>b.classList.toggle('on',b.dataset.t===M.iwt));document.querySelectorAll('#iw_vs button').forEach(b=>b.classList.toggle('on',b.dataset.v===M.iwv))}
-const inEModal=id=>{const x=inAll().find(y=>y.id===id);if(x&&!inLk([x]))inWModal(x.inh,x)};
+const inEModal=id=>{const x=inAll().find(y=>y.id===id);if(x&&!inLk([x]))x._ten?inTenModal(x):inWModal(x.inh,x)};
 document.addEventListener('change',e=>{
  if(e.target.id==='ix_a')$('#ix_nw').hidden=e.target.value!=='__new';
  if(e.target.id==='ia_s')$('#ia_nw').hidden=e.target.value!=='__new';
  if(e.target.id==='ha_s')$('#ha_nw').hidden=e.target.value!=='__new';
  if(e.target.id==='iw_k'){CBX.e_c=e.target.value;const i=$('#e_c');if(i){i.value='';$('#e_c_l').hidden=true}inWUI()}
 });
+document.addEventListener('input',e=>{if((e.target.id==='iw_n'||e.target.id==='iw_a')&&$('#iw_tn'))inTenUI()});
 document.addEventListener('mousedown',e=>{const it=e.target.closest?.('.sxo[data-v="__new"]'),i=it&&$({ia_s:'#ia_n',ha_s:'#ha_n'}[it.closest('.cbx')?.parentElement?.querySelector('select')?.id]||'#ix_n');if(i){const t=it.closest('.cbx').querySelector('.sxi').value.trim();if(t)i.value=t}},true);
 const inAct={
  inaccm:d=>{if(S.prOk&&isAdmin())inAccModal(d.id)},
@@ -2038,10 +2125,10 @@ const inAct={
   conf(!!id,id?`حفظ تعديل "${n}"؟ الاسم بيتعدّل في كل السحوبات.`:`${hl&&v==='__new'?`"${hdAcc(hl).name}" له حساب في حسابات الأشخاص والمحلات. إضافته وربطه بحسابه؟`:`إضافة "${n}" في حوالات واردة${hl?' وربطه بحسابه':''}؟`}`,id?'حفظ':'إضافة',()=>{let a;
    if(id){a=inAcc(id);if(!a)return;if(hl!=='-'||inHl(a))a.hl=hl;Object.assign(a,{name:n,note,editedBy:me.name});[...LEDK.map(k=>S.ledgers[k]),...S.projects,...Object.values(S.akL||{})].forEach(L=>L.items.forEach(x=>{if(x.inAcc===id)x.inName=n}));HD().iret.forEach(x=>{if(x.inAcc===id)x.inName=n})}
    else{a={id:uid(),name:n,note,...(hl?{hl}:{}),by:me.name,at:Date.now()};HD().iacc.push(a)}
-   save();closeM();if(id)render();else go('ins',a.id);toast('تم الحفظ')})},
+   save();if(id)trName(inTens().filter(x=>x.inAcc===id),id,n);closeM();if(id)render();else go('ins',a.id);toast('تم الحفظ')})},
  inqx:()=>{INQ[view.arg?'one':'all']='';const q=$('#in_q');q.value='';inPaint();q.focus()},
  inaccdel:d=>{const a=inAcc(d.id);if(!a)return;const R=inRecs(a.id),m=inMap(),W=R.flatMap(r=>m[r.id]||[]);if(inLk(W))return;
-  linkAsk(`حذف "${a.name}" وكل حوالاته؟`,[...R.map(inRLine),...W.map(inWLine)],R.length?'بتنحذف الحوالات، والدخل اللي انسحب منها ينحذف من الأقسام، والمرتجع يرجع لرصيد صاحبه.':'','حذف',()=>{inDrop(W);HD().irec=HD().irec.filter(r=>r.acc!==a.id);HD().iacc=HD().iacc.filter(x=>x.id!==a.id);save();go('ins');toast('تم الحذف')})},
+  linkAsk(`حذف "${a.name}" وكل حوالاته؟`,[...R.map(inRLine),...W.map(inWLine)],R.length?'بتنحذف الحوالات، والدخل اللي انسحب منها ينحذف من الأقسام، والمرتجع يرجع لرصيد صاحبه، ودفعات المستأجرين ترجع غير مسددة.':'','حذف',()=>trFree(W,()=>{inDrop(W);HD().irec=HD().irec.filter(r=>r.acc!==a.id);HD().iacc=HD().iacc.filter(x=>x.id!==a.id);save();go('ins');toast('تم الحذف')}))},
  inrecm:d=>{if(S.prOk&&isAdmin())inRecModal(d.id,d.q)},
  inrecsave:()=>{const id=M.irid,a=r2(toNum($('#ir_a').value));let aid=M.ipk?$('#ix_a').value:view.arg,nn='',hl='';
   if(!aid)return toast('اختر الشخص');if(aid==='__new'){nn=$('#ix_n').value.replace(/\s+/g,' ').trim();if(!nn)return toast('اكتب اسم الشخص');if(HD().iacc.some(x=>catN(x.name)===catN(nn)))return toast('الاسم موجود، اختره من القائمة');const h=HD().hacc.find(h=>catN(h.name)===catN(nn));if(h&&!inOf(h.id))hl=h.id}
@@ -2050,35 +2137,38 @@ const inAct={
   const rec={acc:aid,date:$('#ir_d').value,amount:a,note:$('#ir_n').value.trim()},nm=nn||inAcc(aid)?.name||'';if(!rec.date)return toast('اختر التاريخ');
   if(id){const old=HD().irec.find(x=>x.id===id),mv=old.acc!==aid;if(mv&&inLk(W))return;
    return linkAsk(`حفظ تعديل الحوالة: ${fmt(a)} من ${nm}؟`,[inRLine(old)+'  (قبل)',...W.map(inWLine)],mv&&W.length?'السحوبات بتنتقل معها للشخص الجديد.':'','حفظ التعديل',()=>{Object.assign(HD().irec.find(x=>x.id===id),rec,{editedBy:me.name});
-    if(mv)W.forEach(x=>{const it=x._ret?HD().iret.find(y=>y.id===x.id):getL(x._k)?.items.find(y=>y.id===x.id);if(it){it.inAcc=aid;it.inName=nm}});save();closeM();render();toast('تم التعديل')})}
+    if(mv)W.forEach(x=>{const it=x._ten?null:x._ret?HD().iret.find(y=>y.id===x.id):getL(x._k)?.items.find(y=>y.id===x.id);if(it){it.inAcc=aid;it.inName=nm}});save();if(mv)trName(W,aid,nm);closeM();render();toast('تم التعديل')})}
   /* التكرار: نفس الحوالة مسجلة هنا، أو دخل بنفس المبلغ والتاريخ مسجل في قسم */
   const d1=HD().irec.filter(x=>x.date===rec.date&&Math.round(x.amount*100)===Math.round(a*100)),d2=dupAll({...rec,type:'in'}).filter(x=>!d1.some(r=>r.id===x.inh));
   withDup([...d1,...d2],'يوجد قيد مشابه مسجّل مسبقاً',[...d1.map(x=>`<div class="dupc"><div class="cout" style="font-weight:800">مسجلة في: حوالات واردة</div><div>${esc(inRLine(x))}</div></div>`),...d2.map(dupCard)],()=>ask(`إضافة حوالة ${fmt(a)} من "${nm}"${hl?' وربطه بحسابه في حسابات الأشخاص والمحلات':''}؟`,'إضافة',()=>{
    if(nn){aid=uid();HD().iacc.push({id:aid,name:nn,note:'',...(hl?{hl}:{}),by:me.name,at:Date.now()})}
    HD().irec.push({id:uid(),...rec,acc:aid,by:me.name,at:Date.now()});save();closeM();go('ins',aid);toast('تم الحفظ')}))},
  inrecdel:d=>{const r=HD().irec.find(x=>x.id===d.id);if(!r)return;const W=inMap()[r.id]||[];if(inLk(W))return;
-  linkAsk(`حذف ${inRLine(r)}؟`,W.map(inWLine),W.length?'بينحذف الدخل اللي انسحب منها من الأقسام، والمرتجع يرجع لرصيد صاحبه.':'','حذف',()=>{inDrop(W);HD().irec=HD().irec.filter(x=>x.id!==r.id);save();render();toast('تم الحذف')})},
+  linkAsk(`حذف ${inRLine(r)}؟`,W.map(inWLine),W.length?'بينحذف الدخل اللي انسحب منها من الأقسام، والمرتجع يرجع لرصيد صاحبه، ودفعات المستأجرين ترجع غير مسددة.':'','حذف',()=>trFree(W,()=>{inDrop(W);HD().irec=HD().irec.filter(x=>x.id!==r.id);save();render();toast('تم الحذف')}))},
  inwm:d=>inWModal(d.id),
  inwt:d=>{M.iwt=d.t;inWUI()},
  inwv:d=>{M.iwv=d.v;inWUI()},
+ inwc:d=>{M.iwc=d.k;inTenUI()},
  inwedit:d=>{if(isAdmin())inEModal(d.id)},
- inwsave:()=>{const r=HD().irec.find(x=>x.id===M.iwr);if(!r)return;const xid=M.iwx,x=xid&&inAll().find(y=>y.id===xid);if(xid&&!x)return;
+ inwsave:()=>{if(!S.akOk)return toast('انتظر تحميل العقارات');const r=HD().irec.find(x=>x.id===M.iwr);if(!r)return;const xid=M.iwx,x=xid&&inAll().find(y=>y.id===xid);if(xid&&!x)return;
   const a=r2(toNum($('#iw_a').value)),rem=inRem(r,xid),nm=inAcc(r.acc)?.name||'',base={amount:a,date:$('#iw_d').value,note:$('#iw_n').value.trim(),inh:r.id,inAcc:r.acc,inName:nm};
   if(!(a>0))return toast('اكتب المبلغ');if(Math.round(a*100)>Math.round(rem*100))return toast('المبلغ أكبر من المتاح في الحوالة ('+fmt(rem)+')');if(!base.date)return toast('اختر التاريخ');
   const done=t=>{save();closeM();render();toast(t)},edAsk=(t,go)=>linkAsk(t,[inWLine(x)+'  (قبل)',inRLine(r)],'','حفظ التعديل',go);
+  if(x&&x._ten)return inTenSave(r,x,x._k.slice(2),x._ten,base,edAsk);
   if(M.iwt==='ret'){const h=$('#iw_r').value,ha=h&&hdAcc(h);if(!ha)return toast('اختر الشخص أو المحل');const hr=hdAccRem(h,xid);
    if(Math.round(a*100)>Math.round(hr*100))return toast('المبلغ أكبر من رصيد '+ha.name+' ('+fmt(hr)+')');
    const rec={...base,hacc:h};
    if(x)return edAsk(`حفظ التعديل: مرتجع ${fmt(a)} ← رصيد ${ha.name}؟`,()=>{const it=HD().iret.find(y=>y.id===xid);if(it){Object.assign(it,rec,{editedBy:me.name});done('تم التعديل')}});
    return ask(`مرتجع ${fmt(a)} من "${nm}"؟ ينقص رصيد "${ha.name}" من ${fmt(hr)} إلى ${fmt(r2(hr-a))}، وما ينحسب دخل.`,'سحب',()=>{HD().iret.push({id:uid(),...rec,by:me.name,at:Date.now()});done('تم، ونقص رصيد '+ha.name)})}
   const k=$('#iw_k').value;if(!k)return toast('اختر المكان');const L=getL(k),ib=k.startsWith('b:');if(!L||locked(k))return toast('المكان غير متاح');
+  if(ib&&!x){inTenUI();if(!M.iwc)return toast('اختر ينزل على مين');if(M.iwc!=='day'){const [tb,ta]=M.iwc.split('|');return inTenSave(r,null,tb,ta,base,edAsk)}}
   if(!ib&&!M.iwv)return toast('اختر: يوجد ضريبة أو لا يوجد ضريبة');
   const c=ib?'':canonCat($('#e_c').value,L),rec={type:'in',...base,cat:c,pay:'',vat:!ib&&M.iwv==='y'?vatOf(a):0},tx=`${locName(k)}${c?' — '+c:''}${rec.vat?' — شامل ضريبة '+fmt(rec.vat):''}`;
   const put=o=>{if(c&&!L.cats.includes(c))L.cats.push(c);L.items.push(o)},dd=dupAll(rec,xid);
   withDup(dd,'يوجد دخل مشابه مسجّل مسبقاً',dd.map(dupCard),()=>x?edAsk(`حفظ التعديل: دخل ${fmt(a)} ← ${tx}؟`,()=>{const L1=getL(x._k),it=L1?.items.find(y=>y.id===xid);if(!it)return;L1.items=L1.items.filter(y=>y!==it);put({...it,...rec,editedBy:me.name});done('تم التعديل')})
-   :ask(`سحب ${fmt(a)} من حوالة "${nm}" ونزوله دخل في ${tx}؟`,'سحب',()=>{put({id:uid(),...rec,by:me.name,at:Date.now()});done('تم السحب إلى '+locName(k))}))},
+   :ask(`سحب ${fmt(a)} من حوالة "${nm}" ونزوله دخل في ${tx}${ib?' (اليومي)':''}؟`,'سحب',()=>{put({id:uid(),...rec,by:me.name,at:Date.now()});done('تم السحب إلى '+locName(k))}))},
  inwdel:d=>{const x=inAll().find(y=>y.id===d.id);if(!x||!isAdmin()||inLk([x]))return;
-  linkAsk(`حذف ${inWLine(x)}؟`,[`حوالة واردة من ${x.inName||''}`],x._ret?'المبلغ يرجع باقي في الحوالة، ويرجع لرصيد صاحبه.':'بينحذف الدخل من القسم، والمبلغ يرجع باقي في الحوالة.','حذف',()=>{inDrop([x]);save();render();toast('تم الحذف')})}
+  linkAsk(`حذف ${inWLine(x)}؟`,[`حوالة واردة من ${x.inName||''}`],x._ret?'المبلغ يرجع باقي في الحوالة، ويرجع لرصيد صاحبه.':x._ten?'الدفعة ترجع غير مسددة عند المستأجر، والمبلغ يرجع باقي في الحوالة.':'بينحذف الدخل من القسم، والمبلغ يرجع باقي في الحوالة.','حذف',()=>{if(x._ten)return trRun(d=>{trEach(d,a=>trUndo(a,x.id));return 'حذف سحب حوالة واردة من «'+x.inName+'» '+fmt(x.amount)+' ورجّع الدفعة غير مسددة — '+inLoc(x)},()=>{render();toast('تم الحذف')});inDrop([x]);save();render();toast('تم الحذف')})}
 };
 
 const hdCard=()=>{const ok=S.prOk,t=ok?hdAllT():null;return `<div class="card c-holds"><button class="cmain" data-act="go" data-v="holds"><span class="ichd"><span class="ic">${ICON.holds}</span><span class="tap">اضغط للعرض</span></span><span class="cn">حسابات الأشخاص والمحلات</span><span class="cnet num">${ok?fmt(t.r):'…'}</span><span class="csub">${ok?`الرصيد<br>${HD().hacc.length} حساب · مسجل <span class="num">${fmt(t.a)}</span> · مسحوب <span class="num">${fmt(t.o)}</span>`:esc(S.prErr||'جاري التحميل…')}</span></button><div class="qa"><button class="btn pri" data-act="hdaccm">+ حساب</button></div></div>`};
