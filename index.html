@@ -475,7 +475,7 @@ function homeHTML(){
  let kr='';
  if(isAdmin()){const all=sums([...S.ledgers.personal.items,...S.ledgers.office.items,...S.ledgers.contracting.items,...S.projects.flatMap(p=>p.items)]),sl=salesT(),av=aSum(S.assets.items).v,ak=akAll(),inc=all.i+sl+ak.i,exp=all.o+av+prExp()+ak.o;
   kr=`<div class="krow"><div>الدخل<b class="num cin">${fmt(inc)}</b></div><div>المصروف<b class="num cout">${S.prOk?fmt(exp):'…'}</b></div><div>مبيعات الأصول<b class="num">${fmt(sl)}</b></div><div>قيمة الأصول<b class="num">${fmt(av)}</b></div>${(()=>{const A=[...S.ledgers.personal.items,...S.ledgers.office.items,...S.ledgers.contracting.items,...S.projects.flatMap(p=>p.items)],vi=vatI(A);return `<div>ضريبة المصروف<b class="num">${fmt(r2(vatT(A)+ak.v+asVat()))}</b></div>${vi?`<div>ضريبة الدخل<b class="num">${fmt(vi)}</b></div>`:''}`})()}<div class="fin">المتبقي النهائي<b class="num">${S.prOk?fmt(inc-exp):'…'}</b></div></div>`}
- return `${rcBar()}${kr}<p class="hello">أهلاً ${esc(me.name)}</p><div class="phead"><h2>الرئيسية</h2>${isAdmin()?'<button class="btn ghost" data-act="payacc">حسابات الدفع ('+S.payAcc.length+')</button>'+inBtn()+'<button class="btn xl" data-act="xall">تصدير إكسل شامل</button>'+lgBtn():''}</div><div class="cards">${list.map(s=>s==='assets'?acard():card(s)).join('')}${akCard()}${isAdmin()?prCard()+hdCard():''}${dCard()}</div>`;
+ return `${rcBar()}${rcMisBar()}${kr}<p class="hello">أهلاً ${esc(me.name)}</p><div class="phead"><h2>الرئيسية</h2>${isAdmin()?'<button class="btn ghost" data-act="payacc">حسابات الدفع ('+S.payAcc.length+')</button>'+inBtn()+'<button class="btn xl" data-act="xall">تصدير إكسل شامل</button>'+lgBtn():''}</div><div class="cards">${list.map(s=>s==='assets'?acard():card(s)).join('')}${akCard()}${isAdmin()?prCard()+hdCard():''}${dCard()}</div>`;
 }
 
 function projectsHTML(v){
@@ -1902,8 +1902,8 @@ function hdAlloc(aid,skip){
  const recs=HD().hrec.filter(r=>r.acc===aid).sort((a,b)=>(a.date||'').localeCompare(b.date||'')||(a.at||0)-(b.at||0)),m={},rem={};
  recs.forEach(r=>{m[r.id]=hdEnt(x=>x.hold===r.id&&x.id!==skip).map(x=>({...x,part:+x.amount||0}));rem[r.id]=r2((+r.amount||0)-m[r.id].reduce((t,x)=>t+x.part,0))});
  const pays=[...hdEnt(x=>x.pay===HP+aid&&x.id!==skip),...(S.dues||[]).filter(d=>d.acc===aid&&d.status==='ok').map(d=>({...d,_due:1})),...HD().iret.filter(x=>x.hacc===aid&&x.id!==skip).map(x=>({...x,_ret:1}))].sort((a,b)=>(a.date||'').localeCompare(b.date||'')||(a.at||0)-(b.at||0));let over=0;
- /* فاتورة غسان 1 تنخصم من دفعتها هي أول */
- const own=x=>x._due&&x.gh?recs.find(r=>r.id==='ghr_'+x.gh):null;pays.sort((a,b)=>(own(b)?1:0)-(own(a)?1:0));
+ /* فاتورة غسان 1 تنخصم من دفعتها هي أول، والاستحقاق من مبلغ إيصاله */
+ const own=x=>x._due?recs.find(r=>x.gh?r.id==='ghr_'+x.gh:r.rd===x.id)||null:null;pays.sort((a,b)=>(own(b)?1:0)-(own(a)?1:0));
  pays.forEach(x=>{let left=r2(+x.amount||0);const o1=own(x);for(const r of o1?[o1,...recs.filter(y=>y!==o1)]:recs){if(left<=0)break;const v=r2(Math.min(left,Math.max(0,rem[r.id])));if(v>0){m[r.id].push({...x,part:v,viaPay:1,viaDue:x._due?1:0,viaRet:x._ret?1:0});rem[r.id]=r2(rem[r.id]-v);left=r2(left-v)}}over=r2(over+left)});
  Object.values(m).forEach(a=>a.sort((x,y)=>(x.at||0)-(y.at||0)));return {m,over};
 }
@@ -2100,7 +2100,7 @@ function hdListHTML(){
   return `<div class="prr"><div class="prn"><span class="rd">${dshow(r.date)}</span> ${rem<=0?'<span class="tag ref">تم السحب بالكامل</span>':o>0?'<span class="tag pend">سحب جزئي</span>':''}${r.note?`<br><span class="rn">${esc(r.note)}</span>`:''}</div>
   <div class="prv"><div>المبلغ<b class="num">${fmt(r.amount)}</b></div><div>المسحوب<b class="num cout">${fmt(o)}</b></div><div>الرصيد<b class="num ${rem?'cin':''}">${fmt(rem)}</b></div></div>
   ${w.length?`<div class="hdw">${w.map(x=>x.viaRet?`<div>↩ مرتجع بحوالة واردة من <b>${esc(x.inName||'')}</b> <b class="num cout">${fmt(x.part)}</b>${r2(x.part)!==r2(x.amount)?` <span class="rd">(جزء من ${fmt(x.amount)})</span>`:''} · ${dshow(x.date)}${x.note?' · '+esc(x.note):''}</div>`:x.viaDue?`<div>↩ استحقاق معتمد <b class="num cout">${fmt(x.part)}</b>${r2(x.part)!==r2(x.amount)?` <span class="rd">(جزء من ${fmt(x.amount)})</span>`:''} · ${dshow(x.date)}${x.note?' · '+esc(x.note):''}</div>`:`<div class="hdl"><span>↩ ${x.viaPay?'مصروف':'سحب'} <b class="num cout">${fmt(x.part)}</b>${x.viaPay&&r2(x.part)!==r2(x.amount)?` <span class="rd">(جزء من ${fmt(x.amount)})</span>`:''} إلى <b>${esc(entLoc(x))}</b> · ${dshow(x.date)}${x.cat?' · '+esc(x.cat):''}${x.note?' · '+esc(x.note):''}</span><span class="hdb"><button class="icon-b" data-act="hdedit" data-id="${x.id}" aria-label="تعديل">${ICON.edit}</button><button class="icon-b" data-act="hdedel" data-id="${x.id}" aria-label="حذف">${ICON.del}</button></span></div>`).join('')}</div>`:''}
-  <div class="pra">${rem>0?`<button class="btn sm out" data-act="hdwm" data-id="${r.id}">سحب</button>`:''}<button class="icon-b" data-act="hdrecm" data-id="${r.id}" aria-label="تعديل">${ICON.edit}</button><button class="icon-b" data-act="hdrecdel" data-id="${r.id}" aria-label="حذف">${ICON.del}</button></div></div>`}).join(''):`<div class="empty" style="border:0">${Q.length&&aR.length?'ما فيه نتائج للبحث.':'ما فيه مبالغ مسجلة.'}</div>`}</div>
+  <div class="pra">${r.rd&&S.dues.some(d=>d.id===r.rd&&d.rc)?`<button class="btn sm in" data-act="duercv" data-id="${r.rd}">🧾 الإيصال</button>`:''}${rem>0?`<button class="btn sm out" data-act="hdwm" data-id="${r.id}">سحب</button>`:''}<button class="icon-b" data-act="hdrecm" data-id="${r.id}" aria-label="تعديل">${ICON.edit}</button><button class="icon-b" data-act="hdrecdel" data-id="${r.id}" aria-label="حذف">${ICON.del}</button></div></div>`}).join(''):`<div class="empty" style="border:0">${Q.length&&aR.length?'ما فيه نتائج للبحث.':'ما فيه مبالغ مسجلة.'}</div>`}</div>
  <div class="panel" style="margin-top:14px"><h3><span>الاستحقاقات</span><span class="rd">${Q.length?DU.length+' من '+aD.length:DU.length}</span></h3>${DU.length?DU.map(d=>dueRow(d,'acc')).join(''):`<div class="empty" style="border:0">${Q.length&&aD.length?'ما فيه نتائج للبحث.':'ما فيه استحقاقات.'}</div>`}</div>`;
 }
 function holdsHTML(){
@@ -2189,7 +2189,7 @@ const hdAct={
    save();closeM();render();toast('تم الحفظ')})},
  hdrecdel:d=>{const r=HD().hrec.find(x=>x.id===d.id);if(!r)return;
   const L=hdEnt(x=>x.hold===r.id);
-  linkAsk(`حذف ${recLine(r)}؟`,L.map(entLine),L.length?asNote(L,'بينحذف المبلغ وكل السحوبات اللي منه.'):'','حذف',()=>{dropEnts(L);HD().hrec=HD().hrec.filter(x=>x.id!==r.id);save();render();toast('تم الحذف')})},
+  linkAsk(`حذف ${recLine(r)}؟`,L.map(entLine),[L.length?asNote(L,'بينحذف المبلغ وكل السحوبات اللي منه.'):'',r.rd?'المبلغ مربوط بإيصال تحويل. الإيصال يبقى على الاستحقاق، والمبلغ بس اللي ينحذف.':''].filter(Boolean).join(' '),'حذف',()=>{dropEnts(L);HD().hrec=HD().hrec.filter(x=>x.id!==r.id);save();render();toast('تم الحذف')})},
  hdwm:d=>hdWModal(d.id),
  hwvat:d=>{M.wv=d.v;document.querySelectorAll('#hw_vs button').forEach(b=>b.classList.toggle('on',b.dataset.v===d.v))},
  hdwsave:()=>{const r=HD().hrec.find(x=>x.id===M.wr);if(!r)return;const rem=r2((+r.amount||0)-hdOut(r.id)),a=r2(toNum($('#hw_a').value)),k=$('#hw_k').value;
@@ -2257,6 +2257,25 @@ const rcMark=d=>{if(d.by!==me.id)return;const m=rcSeen();m[d.id]=d.rc;try{localS
 const rcNew=()=>{const m=rcSeen();return S.dues.filter(d=>d.by===me.id&&dueSt(d)==='rc'&&d.rcBy!==me.name&&m[d.id]!==d.rc)};
 const rcBar=()=>{const n=rcNew().length;return n?`<button class="rcn" data-act="duercn">🧾 ${n===1?'وصل إيصال تحويل جديد':'وصلت إيصالات تحويل جديدة ('+n+')'} · اضغط للعرض</button>`:''};
 let RCV=null;const RCC={};
+/* إيصال التحويل يضيف مبلغه في حساب الشخص أو المحل: hrec وعليه rd = رقم الاستحقاق. rdl = مبلغ كان مسجل يدوي وانربط فيه. rcx على الاستحقاق = المدير اختار ما ينضاف */
+const rcRec=d=>HD().hrec.find(r=>r.rd===d.id)||null;
+const rcMis=()=>isAdmin()&&S.prOk?S.dues.filter(d=>dueSt(d)==='rc'&&!d.rcx&&!rcRec(d)):[];
+const rcMisBar=()=>{const n=rcMis().length;return n?`<button class="rcn" style="background:light-dark(#a34e00,#a85a10)" data-act="rcmis">💰 ${n===1?'إيصال ما انضاف مبلغه للحساب':'إيصالات ما انضاف مبلغها للحساب ('+n+')'} · اضغط للعرض</button>`:''};
+const rcCand=(d,a)=>hdRecs(d.acc).filter(r=>!r.rd&&!r.gh&&Math.round(+r.amount*100)===Math.round(a*100));
+const rcFld=(d,dt)=>`<div class="g2"><label class="fld">المبلغ المحوّل<input id="rc_a" inputmode="decimal" value="${d.amount}"></label><label class="fld">تاريخ التحويل<input type="date" id="rc_d" value="${dt}"></label></div>`;
+const rcRead=()=>{const a=r2(toNum($('#rc_a').value)),date=$('#rc_d').value;return !(a>0)?{err:'اكتب المبلغ المحوّل'}:!date?{err:'اختر تاريخ التحويل'}:{a,date}};
+const rcInfo=x=>{if(!isAdmin()||x.gh||!S.prOk)return '';const r=rcRec(x);return `<p class="rd" style="font-size:14px">${r?`✅ مسجل في الحساب: <b class="num">${fmt(r.amount)}</b> · ${dshow(r.date)}`:`المبلغ ما انضاف للحساب <button class="btn sm pri" data-act="rcam" data-id="${x.id}">إضافة المبلغ</button>`}</p>`};
+/* لو نفس المبلغ مسجل يدوي في الحساب يختار: يربط الإيصال فيه أو يضيفه جديد. go(null) = جديد */
+function rcDup(d,a,go){const C=rcCand(d,a);if(!C.length)return go(null);$('#ov2')?.remove();let v='';ACN=null;
+ ACB=()=>{if(!v){toast('اختر واحد من الخيارات');return rcDup(d,a,go)}go(v==='new'?null:v)};
+ const o=document.createElement('div');o.className='ov';o.id='ov2';o.style.zIndex=26;const op=(k,h)=>`<label class="dupc" style="display:flex;gap:10px;align-items:center;cursor:pointer;background:var(--card2)"><input type="radio" name="rc_k" value="${esc(k)}" style="width:20px;height:20px;flex:none;margin:0"><span style="min-width:0;overflow-wrap:anywhere">${h}</span></label>`;
+ o.innerHTML=`<div class="md" role="alertdialog" style="max-width:440px"><h3 style="font-size:19px;line-height:1.4">⚠️ نفس المبلغ مسجل في حساب "${esc(dueAccName(d.acc))}"</h3><p class="rd" style="margin-top:-6px">هل هو نفس هذا التحويل؟</p><div class="dups">${C.map(r=>op(r.id,`<b>نفس التحويل، اربط الإيصال فيه</b><br>${esc(recLine(r))}`)).join('')}${op('new','<b>تحويل ثاني، أضفه كمبلغ جديد</b>')}</div><div class="mact"><button class="btn pri" data-act="askok">متابعة</button><button class="btn" data-act="askno">إلغاء</button></div></div>`;
+ o.addEventListener('change',e=>{if(e.target.name==='rc_k')v=e.target.value});document.body.appendChild(o)}
+const rcTx=(d,a,k)=>{const b=hdAccRem(d.acc);return k?'وربطه بالمبلغ المسجل من قبل؟ الرصيد ما يتغير.':`وإضافة ${fmt(a)} في حساب "${dueAccName(d.acc)}"؟ الرصيد من ${fmt(b)} إلى ${fmt(r2(b+a))}.`};
+function rcPost(d,a,date,k){if(rcRec(d))return;d.rcx=0;const r=k&&HD().hrec.find(x=>x.id===k);if(r){Object.assign(r,{rd:d.id,rdl:1});return}
+ HD().hrec.push({id:'rcr_'+d.id,rd:d.id,acc:d.acc,amount:a,date,note:['تحويل استحقاق',d.cat,d.note].filter(Boolean).join(' — '),by:me.name,at:Date.now()})}
+/* فك المبلغ عن الاستحقاق: اللي انضاف من الإيصال ينحذف، والمربوط يبقى */
+const rcOff=d=>{const r=rcRec(d);if(!r)return;if(r.rdl){delete r.rd;delete r.rdl}else HD().hrec=HD().hrec.filter(x=>x!==r)};
 const rcName=d=>('إيصال '+dueAccName(d.acc)+' '+fmt(d.amount)).replace(/[\\/:*?"<>|#%\s]+/g,' ').trim()+'.jpg';
 const rcGet=async d=>{const k=d.id+'_'+d.rc;return RCC[k]||(RCC[k]=await dimg.get('rc_'+d.id))};
 const rcDown=(u,n)=>{const a=document.createElement('a');a.href=u;a.download=n;document.body.append(a);a.click();a.remove()};
@@ -2292,7 +2311,7 @@ function duesHTML(only){
  const list=`${okA&&!Q.length?'':`<div class="sum" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div class="sbox"><span>مجموع المبالغ (${L.length})</span><b class="num">${fmt(as)}</b></div><div class="sbox vt"><span>الضريبة</span><b class="num">${fmt(vs)}</b></div></div>`}
  <div class="panel">${L.length?(all?L:cut('du:'+mode+(DV.st||''),L)).map(d=>dueRow(d,mode)).join('')+(all?'':expB('du:'+mode+(DV.st||''),L.length)):`<div class="empty" style="border:0">${Q.length?'ما فيه نتيجة لبحثك'+(DV.st&&mode!=='wait'?' في هذا اللون، اضغط اللون مرة ثانية عشان تبحث في الكل':'')+'.':mode==='wait'?'ما فيه استحقاقات تنتظر اعتمادك.':'ما فيه استحقاقات.'}</div>`}</div>`;
  if(only)return list;
- return top+rcBar()+`<div class="phead"><h2>الاستحقاقات</h2>${ghBtn()}<button class="btn pri" data-act="duem">+ إضافة استحقاق</button></div>
+ return top+rcBar()+rcMisBar()+`<div class="phead"><h2>الاستحقاقات</h2>${ghBtn()}<button class="btn pri" data-act="duem">+ إضافة استحقاق</button></div>
  <div class="tabs ${isAdmin()?'t3':''}">${tb('wait','بانتظار اعتمادي ('+w.length+')')}${tb('mine','استحقاقاتي ('+m.length+')')}${isAdmin()?tb('all','الكل ('+S.dues.length+')'):''}</div>
  <div class="dst">${['pending','norc','rc','rej'].map(sb).join('')}</div>
  ${inQBox('ابحث بالمبلغ أو الملاحظة أو المحل أو الشخص',n0||Q.length)}<div id="in_list">${list}</div>`;
@@ -2379,19 +2398,22 @@ const dueAct={
   ask(`اعتماد استحقاق ${fmt(x.amount)} لـ "${dueAccName(x.acc)}"؟ بينخصم من رصيده.`,'اعتماد',()=>{Object.assign(x,{status:'ok',decAt:Date.now(),decName:me.name});save();render();toast('تم الاعتماد · بانتظار إيصال التحويل')})},
  duetr:d=>{const x=S.dues.find(y=>y.id===d.id),t=x&&apTo(x);if(!t)return;
   ask(`تحويل اعتماد استحقاق ${fmt(x.amount)} لـ "${dueAccName(x.acc)}" إلى ${t.name}؟`,'تحويل',()=>{const y=S.dues.find(z=>z.id===d.id);if(!y||y.status!=='pending')return toast('تغيّرت حالة الاستحقاق');Object.assign(y,{appr:t.id,apprName:t.name,trBy:me.name});save();render();toast('تم التحويل إلى '+t.name)})},
- duerc:d=>{const x=S.dues.find(y=>y.id===d.id);if(!x||x.status!=='ok'||!isAdmin())return;M={rcid:x.id,rcu:null};
+ duerc:d=>{const x=S.dues.find(y=>y.id===d.id);if(!x||x.status!=='ok'||!isAdmin())return;if(!x.gh&&!S.prOk)return toast(S.prErr||'الحسابات ما اكتمل تحميلها، جرب بعد شوي');const pr=!x.gh&&rcRec(x),ps=!x.gh&&!pr&&!x.rcx;M={rcid:x.id,rcu:null,rcps:ps};
   modal(`<h3>${x.rc?'تبديل':'إرفاق'} إيصال التحويل</h3><p class="rd" style="margin-top:-6px">${esc(dueAccName(x.acc))} · <b class="num">${fmt(x.amount)}</b> · ${dshow(x.date)}</p>
   <label class="btn pri" style="width:100%;cursor:pointer;margin:0 0 6px">📷 صوّر الإيصال أو ارفعه<input type="file" id="rc_f" accept="image/*,application/pdf,.pdf" style="position:absolute;width:1px;height:1px;opacity:0"></label>
   <p class="rd" id="rc_s" style="margin:0 0 10px;font-size:13px;text-align:center">صورة أو PDF</p><img id="rc_p" hidden alt="إيصال التحويل" style="display:block;max-width:100%;max-height:45vh;margin:0 auto 10px;border-radius:10px;border:1px solid var(--line)">
+  ${ps?rcFld(x,today()):pr?`<p class="rd" style="font-size:14px">المبلغ مسجل في الحساب (<b class="num">${fmt(pr.amount)}</b>)، وتبديل الإيصال ما يضيفه مرة ثانية.</p>`:''}
   <div class="mact"><button class="btn pri" data-act="duercok">حفظ الإيصال</button><button class="btn" data-act="close">إلغاء</button></div>`)},
  duercok:()=>{const id=M.rcid,url=M.rcu,x=S.dues.find(y=>y.id===id);if(!x)return;if(!url)return toast('اختر صورة الإيصال أول');
-  ask(`${x.rc?'تبديل':'إرفاق'} إيصال التحويل لاستحقاق ${fmt(x.amount)} لـ "${dueAccName(x.acc)}"؟`,'حفظ',async()=>{
+  const ps=M.rcps,f=ps?rcRead():{};if(f.err)return toast(f.err);
+  const go=k=>ask(`${x.rc?'تبديل':'إرفاق'} إيصال التحويل لاستحقاق ${fmt(x.amount)} لـ "${dueAccName(x.acc)}"${ps?' '+rcTx(x,f.a,k):'؟'}`,'حفظ',async()=>{
    svBusy++;if(CLOUD)svUI('wait');let er=null,t;
    try{if(CLOUD&&navigator.onLine===false)throw {code:'offline'};await Promise.race([dimg.put('rc_'+id,url),new Promise((_,no)=>{t=setTimeout(()=>no({code:'timeout'}),40000)})])}catch(e){console.error('rc',e);er=e}finally{clearTimeout(t);svBusy--;svUI(svBusy?'wait':'')}
    if(er)return toast('ما انحفظ الإيصال: '+svMsg(er));
-   const y=S.dues.find(z=>z.id===id);if(!y)return toast('الاستحقاق انحذف');const had=y.rc;Object.assign(y,{rc:Date.now(),rcBy:me.name});const v=y.rc;await save();
-   const ok=CLOUD?RAW.D[id]?.rc===v:true;if(!ok){if(!had)dimg.del('rc_'+id);return}closeM();render();toast('تم حفظ الإيصال')})},
- duercv:async d=>{const x=S.dues.find(y=>y.id===d.id);if(!x||!x.rc)return;const h=`<h3>إيصال التحويل</h3><p class="rd" style="margin-top:-6px">${esc(dueAccName(x.acc))} · <b class="num">${fmt(x.amount)}</b>${x.rcBy?' · أرفقه: '+esc(x.rcBy):''}</p>`,bt=isAdmin()?`<button class="btn" data-act="duerc" data-id="${x.id}">تبديل</button><button class="btn out" data-act="duercdel" data-id="${x.id}">حذف</button>`:'',cl='<button class="btn" data-act="close">إغلاق</button>';
+   const y=S.dues.find(z=>z.id===id);if(!y)return toast('الاستحقاق انحذف');const had=y.rc;Object.assign(y,{rc:Date.now(),rcBy:me.name});if(ps&&y.status==='ok')rcPost(y,f.a,f.date,k);const v=y.rc;await save();
+   const ok=CLOUD?RAW.D[id]?.rc===v:true;if(!ok){if(!had)dimg.del('rc_'+id);return}closeM();render();toast(ps?(k?'تم حفظ الإيصال وربطه بالمبلغ':'تم حفظ الإيصال وانضاف المبلغ للحساب'):'تم حفظ الإيصال')});
+  ps?rcDup(x,f.a,go):go(null)},
+ duercv:async d=>{const x=S.dues.find(y=>y.id===d.id);if(!x||!x.rc)return;const h=`<h3>إيصال التحويل</h3><p class="rd" style="margin-top:-6px">${esc(dueAccName(x.acc))} · <b class="num">${fmt(x.amount)}</b>${x.rcBy?' · أرفقه: '+esc(x.rcBy):''}</p>${rcInfo(x)}`,bt=isAdmin()?`<button class="btn" data-act="duerc" data-id="${x.id}">تبديل</button><button class="btn out" data-act="duercdel" data-id="${x.id}">حذف</button>`:'',cl='<button class="btn" data-act="close">إغلاق</button>';
   modal(h+'<p class="rd">جاري التحميل…</p><div class="mact">'+cl+'</div>');const m=$('#ov .md');let u=null,er=0;RCV=null;try{u=await rcGet(x)}catch(e){console.error(e);er=1}
   if(u&&m.isConnected){RCV={u,x};rcSaw(x)}
   if(m.isConnected)m.innerHTML=h+(u?`<img src="${u}" alt="إيصال التحويل" style="width:100%;border-radius:10px;border:1px solid var(--line)">`:`<p class="rd">${er?'تعذر تحميل الإيصال، تحقق من الاتصال.':'ما فيه صورة.'}</p>`)+`<div class="mact">${u?`<a class="btn pri" style="text-decoration:none" href="${u}" download="${esc(rcName(x))}">تحميل</a><button class="btn in" data-act="duershr">إرسال</button>`:''}${bt}${cl}</div>`},
@@ -2402,7 +2424,18 @@ const dueAct={
   if(!navigator.canShare||!navigator.canShare({files:[f]}))return dl();
   /* لو طوّل التحميل يرفض الجوال فتح المشاركة إلا بضغطة جديدة، فنفتح الإيصال وفيه زر إرسال */
   try{await navigator.share({files:[f],title:rcName(r.x).replace(/\.jpg$/,'')});rcSaw(r.x)}catch(e){if(e.name==='AbortError')return;console.error('share',e);if(e.name==='NotAllowedError'&&!$('#ov .mact')){await dueAct.duercv({id:r.x.id});toast('الإيصال جاهز، اضغط إرسال');return}dl()}},
- duercdel:d=>{const x=S.dues.find(y=>y.id===d.id);if(!x||!isAdmin())return;ask('حذف إيصال التحويل من هذا الاستحقاق؟','حذف',async()=>{const y=S.dues.find(z=>z.id===d.id);if(!y)return;y.rc=0;y.rcBy='';await save();if(CLOUD&&RAW.D[d.id]?.rc)return;dimg.del('rc_'+d.id);closeM();render();toast('تم حذف الإيصال')},1)},
+ duercdel:d=>{const x=S.dues.find(y=>y.id===d.id);if(!x||!isAdmin())return;if(!x.gh&&!S.prOk)return toast('الحسابات ما اكتمل تحميلها، جرب بعد شوي');const r=rcRec(x),W=r&&!r.rdl?hdEnt(y=>y.hold===r.id):[];
+  if(W.length)return toast('المبلغ هذا مسحوب منه مباشرة ('+W.length+')، احذف السحوبات من حساب الشخص أول');
+  const go=async()=>{const y=S.dues.find(z=>z.id===d.id);if(!y)return;y.rc=0;y.rcBy='';y.rcx=0;rcOff(y);await save();if(CLOUD&&RAW.D[d.id]?.rc)return;dimg.del('rc_'+d.id);closeM();render();toast('تم حذف الإيصال')};
+  if(!r)return ask('حذف إيصال التحويل من هذا الاستحقاق؟','حذف',go,1);
+  linkAsk('حذف إيصال التحويل؟',[recLine(r)],r.rdl?'المبلغ كان مسجل من قبل الإيصال، فبيبقى في الحساب.':`بينحذف معه المبلغ ${fmt(r.amount)} من حساب "${dueAccName(x.acc)}".`,'حذف',go)},
+ rcmis:()=>{const L=rcMis();if(!L.length){closeM();return render()}
+  modal(`<h3>إيصالات ما انضاف مبلغها للحساب</h3><p class="rd" style="margin-top:-6px">ما ينضاف شي إلا اللي تختاره.</p><div class="dups" style="max-height:60vh">${L.map(x=>`<div class="dupc" style="background:var(--card2)"><b>${esc(dueAccName(x.acc))}</b><span><b class="num">${fmt(x.amount)}</b> · ${dshow(x.date)}${x.cat?' · '+esc(x.cat):''}</span>${x.note?`<span class="rd">${esc(x.note)}</span>`:''}<span style="display:flex;gap:8px;margin-top:4px"><button class="btn sm pri" data-act="rcam" data-id="${x.id}">إضافة للحساب</button><button class="btn sm ghost" data-act="rcskip" data-id="${x.id}">بدون إضافة</button></span></div>`).join('')}</div><div class="mact"><button class="btn" data-act="close">إغلاق</button></div>`)},
+ rcskip:d=>{const x=S.dues.find(y=>y.id===d.id);if(!x||!isAdmin())return;ask(`ترك إيصال ${fmt(x.amount)} لـ "${dueAccName(x.acc)}" بدون إضافة مبلغه للحساب؟`,'بدون إضافة',async()=>{const y=S.dues.find(z=>z.id===d.id);if(!y)return;y.rcx=1;await save();closeM();render();if(rcMis().length)dueAct.rcmis()})},
+ rcam:d=>{const x=S.dues.find(y=>y.id===d.id);if(!x||!x.rc||!isAdmin()||!S.prOk||rcRec(x))return;M={rcaid:x.id};const t=new Date(x.rc);
+  modal(`<h3>إضافة مبلغ التحويل للحساب</h3><p class="rd" style="margin-top:-6px">${esc(dueAccName(x.acc))} · استحقاق <b class="num">${fmt(x.amount)}</b> · ${dshow(x.date)}</p>${rcFld(x,t.getFullYear()+'-'+pad(t.getMonth()+1)+'-'+pad(t.getDate()))}<div class="mact"><button class="btn pri" data-act="rcamok">إضافة</button><button class="btn" data-act="close">إلغاء</button></div>`)},
+ rcamok:()=>{const id=M.rcaid,x=S.dues.find(y=>y.id===id),f=rcRead();if(!x)return;if(f.err)return toast(f.err);
+  rcDup(x,f.a,k=>ask('تأكيد التحويل '+rcTx(x,f.a,k),k?'ربط':'إضافة',async()=>{const y=S.dues.find(z=>z.id===id);if(!y||!y.rc||y.status!=='ok')return toast('تغيّرت حالة الاستحقاق');if(rcRec(y)){closeM();render();return toast('المبلغ مسجل من قبل')}rcPost(y,f.a,f.date,k);await save();const ok=!!rcRec(S.dues.find(z=>z.id===id)||{});if(!ok)return;closeM();render();toast(k?'تم الربط':'انضاف المبلغ للحساب');if(rcMis().length)dueAct.rcmis()}))},
  duerej:d=>{const x=S.dues.find(y=>y.id===d.id);if(!x||x.appr!==me.id)return;M={rid:x.id};
   modal(`<h3>رفض استحقاق</h3><p class="rd" style="margin-top:-6px">${esc(dueAccName(x.acc))} · <b class="num">${fmt(x.amount)}</b></p><label class="fld">ملاحظة الرفض<textarea id="rj_n" rows="3" placeholder="اكتب سبب الرفض"></textarea></label><div class="mact"><button class="btn out" data-act="duerejok">رفض</button><button class="btn" data-act="close">إلغاء</button></div>`)},
  duerejok:()=>{const x=S.dues.find(y=>y.id===M.rid);if(!x)return;const n=$('#rj_n').value.trim();if(!n)return toast('اكتب ملاحظة الرفض');
@@ -2429,13 +2462,13 @@ const dueAct={
   const newImg=M.img,putImg=async id=>{if(newImg)await dimg.put(id,newImg)};
   const imgErr=e=>{console.error(e);toast('تعذر حفظ صورة الفاتورة: '+(e.code==='permission-denied'?'ما عندك صلاحية':'تحقق من الاتصال'))};
   const nm=aid==='__new'?nn:dueAccName(aid);
-  if(M.adm){const old=S.dues.find(y=>y.id===M.did);if(!old)return;const L=hdEnt(y=>y.due===old.id),o=r2(L.reduce((t,y)=>t+(+y.amount||0),0));
+  if(M.adm){const old=S.dues.find(y=>y.id===M.did);if(!old)return;const L=hdEnt(y=>y.due===old.id),P=rcRec(old),o=r2(L.reduce((t,y)=>t+(+y.amount||0),0));
    if(amt<o)return toast('المبلغ ما يصير أقل من المسحوب منه ('+fmt(o)+')');
-   return linkAsk(`حفظ تعديل الاستحقاق: ${nm} · ${fmt(amt)}${vtx} · ${lcT||dueLoc({sec,pid,bid,an,ac})}${cat?' · '+cat:''}${atT}${supMsg(svT)}؟`,[dueLine(old)+'  (قبل)',...L.map(entLine)],aid!==old.acc&&L.length?'السحوبات بتنتقل معه للحساب الجديد.':'','حفظ التعديل',async()=>{
+   return linkAsk(`حفظ تعديل الاستحقاق: ${nm} · ${fmt(amt)}${vtx} · ${lcT||dueLoc({sec,pid,bid,an,ac})}${cat?' · '+cat:''}${atT}${supMsg(svT)}؟`,[dueLine(old)+'  (قبل)',...(P?[recLine(P)]:[]),...L.map(entLine)],[aid!==old.acc&&L.length?'السحوبات بتنتقل معه للحساب الجديد.':'',P&&aid!==old.acc?'والمبلغ المحوّل ينتقل معه.':'',P&&Math.round(amt*100)!==Math.round(old.amount*100)?`المبلغ المحوّل المسجل (${fmt(P.amount)}) ما يتغير، ولو تبي تعدله عدّله من حساب الشخص.`:''].filter(Boolean).join(' '),'حفظ التعديل',async()=>{
     try{await putImg(old.id)}catch(e){return imgErr(e)}
     if(!await attUp(atL))return;
     if(aid==='__new'){aid=uid();S.payroll.hacc.push({id:aid,name:nn,type:M.dt,note:'',...svN,by:me.name,byUid:me.id,at:Date.now()})}
-    if(aid!==old.acc)moveEnts(L,aid);
+    if(aid!==old.acc){moveEnts(L,aid);const p=rcRec(old);if(p){moveEnts(hdEnt(y=>y.hold===p.id),aid);p.acc=aid}}
     Object.assign(old,{acc:aid,amount:amt,date:$('#du_d').value,sec,pid,bid,locs,an,ac,cat,note:$('#du_n').value.trim(),appr,apprName:u?u.name:'',...VF,editedBy:me.name,editedAt:Date.now()});
     if(old.gh){const p=HD().hrec.find(y=>y.id==='ghr_'+old.gh);if(p)Object.assign(p,{acc:old.acc,amount:old.amount,date:old.date})}
     supSave(svT,sel.vatNo);dueVatSync(old);save();attClean(old.id,atD);closeM();render();toast('تم التعديل')})}
@@ -2745,8 +2778,8 @@ const lnkAct={
  hdedel:d=>{const x=entOf(d.id);if(!x||!isAdmin())return;
   linkAsk(`حذف ${entLine(x)}؟`,[`${x.aid?'الأصل':'المصروف'} في ${entLoc(x)}`],asNote([x],x.aid?'بينحذف السحب، والمبلغ يرجع للحساب.':'بينحذف المصروف من القسم، والمبلغ يرجع للحساب.'),'حذف',()=>{dropEnts([x]);save();render();toast('تم الحذف')})},
  duedit:d=>{if(isAdmin())dueModal(d.id,1)},
- duedel:d=>{const x=S.dues.find(y=>y.id===d.id);if(!x||!isAdmin())return;const L=hdEnt(y=>y.due===x.id);
-  linkAsk(`حذف ${dueLine(x)} — ${dueAccName(x.acc)}؟`,L.map(entLine),L.length?asNote(L,'بينحذف الاستحقاق وكل السحوبات اللي منه.'+(x.gh?' ومعها الدفعة، وترجع الفاتورة في سحب غسان 1.':'')):'','حذف',()=>{dropEnts(L);if(x.gh)S.payroll.hrec=S.payroll.hrec.filter(y=>y.id!=='ghr_'+x.gh);S.dues=S.dues.filter(y=>y.id!==x.id);if(x.img)dimg.del(x.id);if(x.rc)dimg.del('rc_'+x.id);save();attClean(x.id,x.att);render();toast('تم الحذف')})}
+ duedel:d=>{const x=S.dues.find(y=>y.id===d.id);if(!x||!isAdmin())return;const P=rcRec(x),PL=P&&!P.rdl?P:null,L=hdEnt(y=>y.due===x.id||PL&&y.hold===PL.id);
+  linkAsk(`حذف ${dueLine(x)} — ${dueAccName(x.acc)}؟`,[...(P?[recLine(P)]:[]),...L.map(entLine)],[L.length?asNote(L,'بينحذف الاستحقاق وكل السحوبات اللي منه.'+(x.gh?' ومعها الدفعة، وترجع الفاتورة في سحب غسان 1.':'')):'',PL?'وينحذف معه إيصال التحويل ومبلغه من الحساب.':P?'المبلغ المحوّل يبقى في الحساب لأنه كان مسجل من قبل.':''].filter(Boolean).join(' '),'حذف',()=>{dropEnts(L);rcOff(x);if(x.gh)S.payroll.hrec=S.payroll.hrec.filter(y=>y.id!=='ghr_'+x.gh);S.dues=S.dues.filter(y=>y.id!==x.id);if(x.img)dimg.del(x.id);if(x.rc)dimg.del('rc_'+x.id);save();attClean(x.id,x.att);render();toast('تم الحذف')})}
 };
 
 /* ========== ضريبة الاستحقاق: شامل 15%، وصورة الفاتورة إجبارية ونقرأ منها المورد والرقم الضريبي (نفس طريقة غسان 1) ========== */
