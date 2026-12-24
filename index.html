@@ -166,7 +166,7 @@ form label input,.fld input,.fld select,.fld textarea{margin-top:4px;color:var(-
 .dkn{flex:1;min-width:0;font-weight:700}.dks{max-height:230px}.dkt{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:30px;margin-bottom:4px;font-size:13px}
 .cbx{position:relative;margin-top:3px}.cbl{margin-top:4px;background:var(--card);border:1px solid var(--line);border-radius:10px;max-height:240px;overflow:auto;box-shadow:0 8px 24px rgba(0,0,0,.15)}
 .sxo{padding:9px 12px;cursor:pointer;font-weight:400;border-bottom:1px solid var(--line)}.sxo:hover,.sxo.on{background:var(--card2)}.sxo.new{color:var(--pri);font-weight:800}.sxg{padding:6px 12px;font-size:12px;font-weight:800;color:var(--mute);background:var(--card2)}
-.cbi{padding:9px 12px;cursor:pointer;font-weight:400;border-bottom:1px solid var(--line)}.cbi:hover{background:var(--card2)}.cbi.par{font-weight:800}.cbi.kid{padding-inline-start:26px}.cbi.new{color:var(--pri);font-weight:800}
+.cbi{padding:9px 12px;cursor:pointer;font-weight:400;border-bottom:1px solid var(--line)}.cbi:hover{background:var(--card2)}.cbi.par{font-weight:800}.cbi.kid{padding-inline-start:26px}.cbi.new{color:var(--pri);font-weight:800}.cbi.new.low{color:var(--mute);font-weight:400;font-size:13px;border-top:2px solid var(--line)}.cbi.has{display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:700}.cbk{flex:none;font-style:normal;font-size:12px;font-weight:800;color:var(--in);background:var(--inBg);border-radius:8px;padding:2px 8px}.cbh{padding:6px 12px;font-size:12px;font-weight:800;color:var(--in)}
 .msel{display:block;width:100%;margin-top:3px;min-height:40px;padding:6px 10px;text-align:start;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:inherit;font-size:15px;font-weight:400;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .msl{max-height:52vh;overflow:auto}.msi{display:flex;gap:10px;align-items:center;padding:8px 4px;border-bottom:1px solid var(--line);font-weight:400;cursor:pointer}.msi input{width:20px;height:20px;min-height:0;flex:none}.msi.kid{padding-inline-start:30px}
 .ctab tr.par td{font-weight:800}.ctab tr.kid td{font-size:13px}
@@ -785,16 +785,20 @@ function catTree(k){
 /* خانة التصنيف بالبحث (الإضافة والتعديل) */
 const CBX={};
 const cbxHTML=(k,val)=>{CBX.e_c=k;return `<div class="cbx"><input id="e_c" value="${esc(val||'')}" placeholder="اكتب للبحث… أو اسم جديد" autocomplete="off" data-cbx="1"><div class="cbl" id="e_c_l" hidden></div></div>`};
+/* نفس التصنيف في قسم ثاني، لو ما هو في قائمة القسم المختار */
+const catElse=(k,q)=>{const nm={personal:SEC.personal,office:SEC.office,contracting:SEC.contracting,'split:p':'المشاريع','split:s':'الخدمات',assets:SEC.assets},me_=k.startsWith('p:')?(isSv(k)?'split:s':'split:p'):k,sn=new Set(catNames(k).map(catN)),o=[];
+ if(k!=='split')Object.keys(nm).filter(x=>x!==me_).forEach(x=>catNames(x).forEach(c=>{const n=catN(c);if(n.includes(q)&&!sn.has(n)){sn.add(n);o.push({c,w:nm[x]})}}));return o.slice(0,5)};
 function cbxShow(){
- const inp=$('#e_c'),l=$('#e_c_l');if(!inp||!l)return;if(!CBX.e_c&&($('#hw_k')||$('#du_s')||$('#iw_k'))){l.innerHTML=`<div class="rd" style="padding:8px">${$('#du_s')?'اختر القسم أول':'اختر المكان أول'}</div>`;l.hidden=false;return}const k=CBX.e_c,G=grpOf(k),v=inp.value.trim(),q=catN(v);
- const t=catTree(k),rows=[];
+ const inp=$('#e_c'),l=$('#e_c_l');if(!inp||!l)return;if(!CBX.e_c&&($('#hw_k')||$('#du_s')||$('#iw_k'))){l.innerHTML=`<div class="rd" style="padding:8px">${$('#du_s')?'اختر القسم أول':'اختر المكان أول'}</div>`;l.hidden=false;return}const k=CBX.e_c,v=inp.value.trim(),q0=catN(v);
+ const t=catTree(k),all=catNames(k),hit=q=>all.some(c=>catN(c).includes(q)),alt=q0.length>4&&q0.startsWith('ال')?q0.slice(2):'',q=alt&&!hit(q0)&&hit(alt)?alt:q0,ok=q?'<i class="cbk">✓ موجود</i>':'',rows=[],top=[];
+ const row=(c,cls,h)=>(q&&catN(c)===q?top:rows).push(`<div class="cbi ${cls}${q?' has':''}" data-v="${esc(c)}"><span>${h}</span>${ok}</div>`);
  t.pars.forEach(({p,kids})=>{const pm=!q||catN(p).includes(q),km=kids.filter(c=>pm||catN(c).includes(q));
-  if(pm)rows.push(`<div class="cbi par" data-v="${esc(p)}">${esc(p)} <span class="rd">(رئيسي)</span></div>`);
-  km.forEach(c=>rows.push(`<div class="cbi kid" data-v="${esc(c)}"><span class="rd">${esc(p)} ›</span> ${esc(c)}</div>`))});
- t.solo.filter(c=>!q||catN(c).includes(q)).forEach(c=>rows.push(`<div class="cbi" data-v="${esc(c)}">${esc(c)}</div>`));
- const exact=catNames(k).some(c=>catN(c)===q);
- l.innerHTML=(q?'':`<div class="cbi" data-v=""><span class="rd">بدون تصنيف</span></div>`)+rows.join('')+(v&&!exact?`<div class="cbi new" data-v="${esc(v)}">+ تصنيف جديد: ${esc(v)}</div>`:'')+(!rows.length&&!v?'<div class="rd" style="padding:8px">ما فيه تصنيفات</div>':'');
- l.hidden=false;
+  if(pm)row(p,'par',`${esc(p)} <span class="rd">(رئيسي)</span>`);
+  km.forEach(c=>row(c,'kid',`<span class="rd">${esc(p)} ›</span> ${esc(c)}`))});
+ t.solo.filter(c=>!q||catN(c).includes(q)).forEach(c=>row(c,'',esc(c)));
+ const exact=all.some(c=>catN(c)===q0),ex=q&&!top.length?catElse(k,q):[],L=[...top,...rows],E=ex.map(o=>`<div class="cbi has" data-v="${esc(o.c)}"><span>${esc(o.c)}</span><i class="cbk">✓ موجود في ${esc(o.w)}</i></div>`),n=L.length+E.length;
+ l.innerHTML=(q?(n?'<div class="cbh">موجود من قبل، اضغط عليه:</div>':''):`<div class="cbi" data-v=""><span class="rd">بدون تصنيف</span></div>`)+L.join('')+E.join('')+(v&&!exact&&!ex.some(o=>catN(o.c)===q0)?`<div class="cbi new${n?' low':''}" data-v="${esc(v)}">${n?'مو من الموجود فوق؟ ':''}+ تصنيف جديد: ${esc(v)}</div>`:'')+(!n&&!v?'<div class="rd" style="padding:8px">ما فيه تصنيفات</div>':'');
+ l.hidden=false;l.scrollTop=0;
 }
 /* نافذة اختيار التصنيفات في الفلتر (أكثر من خيار) */
 let MS=null;
@@ -1558,12 +1562,13 @@ function dListen(q,key,tag,onFirst){
    const u=d.u;if(u&&u.seconds!=null&&!c.doc.metadata.hasPendingWrites){const m=SC.q[tag];if(!m||u.seconds>m.s||(u.seconds===m.s&&u.nanoseconds>m.n))SC.q[tag]={s:u.seconds,n:u.nanoseconds}}});
   if(!sn.metadata.fromCache){if(first){first=false;if(!SC.q[tag])SC.q[tag]={s:0,n:0};onFirst&&onFirst()}scSave()}else{if(ch)scSave();if(key==='PY'&&sn.size)RAW.META.py=true}
   if(key==='P'&&(!sn.metadata.fromCache||sn.size))RAW.META.pOk=true;
+  if((key==='E'||key==='P')&&!sn.metadata.fromCache)RAW.META['s'+key]=true;
   schedule()},e=>{console.error(tag,e);
   // فهرس ناقص أو أي خطأ في الاستعلام المختصر: نرجع نحمّل الكامل لهذا الجزء
   if(g===LGEN&&mx&&/failed-precondition|invalid-argument/.test(e.code||'')){delete SC.q[tag];dListen(q,key,tag,onFirst)}else if(key==='PY'){RAW.META.py=false;RAW.META.pyErr='تعذر تحميل الرواتب. حدّث الصفحة'}
   schedule()}))}
 function legacyListen(){
- const on=(q,key,first)=>{UNSUB.push(q.onSnapshot(sn=>{sn.docChanges().forEach(c=>{if(c.type==='removed')delete RAW[key][c.doc.id];else{const d=c.doc.data();if(d.del)delete RAW[key][c.doc.id];else RAW[key][c.doc.id]={id:c.doc.id,...stripD(d)}}});schedule()},e=>{console.error(key,e);schedule()}))};
+ const on=(q,key,first)=>{UNSUB.push(q.onSnapshot(sn=>{sn.docChanges().forEach(c=>{if(c.type==='removed')delete RAW[key][c.doc.id];else{const d=c.doc.data();if(d.del)delete RAW[key][c.doc.id];else RAW[key][c.doc.id]={id:c.doc.id,...stripD(d)}}});if((key==='E'||key==='P')&&!sn.metadata.fromCache)RAW.META['s'+key]=true;schedule()},e=>{console.error(key,e);schedule()}))};
  const C=n=>db.collection(n);
  if(isAdmin())on(C('entries'),'E');else ['personal','office','contracting','projects'].filter(s=>can(s)).forEach(s=>on(C('entries').where('sec','==',s),'E'));
  if(can('projects')){on(C('projects'),'P');UNSUB.push(C('projects').onSnapshot(sn=>{if(!sn.metadata.fromCache||sn.size){RAW.META.pOk=true;schedule()}},()=>{}))}
@@ -1645,6 +1650,7 @@ function rebuild(){
  mgFix();
  LAST=toDocs();
  clearTimeout(migT);if(pplNeed())migT=setTimeout(pplSync,4000);
+ clearTimeout(ctT);if(catsNeed())ctT=setTimeout(catsSync,5000);
 }
 /* قائمة الأسماء (موظفين ومشاريع وعمارات) تتحدث لحالها بالخلفية وبدون رسالة حفظ:
  بس بعد ما توصل كل البيانات، والترتيب ما ينحسب فرق، وقبل الكتابة نتأكد من نسخة السحابة. وحد أقصى 3 مرات كل 10 دقايق عشان جهازين ما يكتبون فوق بعض بدون توقف */
@@ -1657,6 +1663,21 @@ async function pplSync(){
  const g=LGEN,ref=db.collection('meta').doc('people');
  try{await db.runTransaction(async tx=>{const s=await tx.get(ref);if(g!==LGEN||!pplNeed())return;const d=clean(peopleDoc());if(normP(s.exists?s.data():null)!==normP(d))tx.set(ref,d)},{maxAttempts:2})}
  catch(e){console.warn('people',e)}
+}
+/* التصنيفات المشتركة (meta/cats): الموظف اللي ما عنده صلاحية القسم يشوفها بس، والمدير يشوف معها المكتوب على الحركات وقوائم المشاريع.
+ فأي تصنيف عند المدير وناقص من المشتركة ينضاف لها بالخلفية. إضافة بس، بدون حذف ولا تغيير اسم */
+let ctT=null,ctW=[];
+const CTK={personal:'personal',office:'office',contracting:'contracting',assets:'assets',projects:'split:p',services:'split:s'};
+function catsMiss(cl){const o={};Object.entries(CTK).forEach(([s,k])=>{const g=(cl.grp||{})[s]||{},h=new Set([...(cl[s]||[]),...Object.keys(g),...Object.values(g)].map(catN)),L=[];
+ catNames(k).forEach(c=>{const n=catN(c);if(n&&!h.has(n)){h.add(n);L.push(c)}});if(L.length)o[s]=L});return Object.keys(o).length?o:null}
+const catsNeed=()=>CLOUD&&!!me&&isAdmin()&&S.catsOk&&RAW.META.pOk&&RAW.META.sE&&RAW.META.sP&&!!catsMiss(RAW.META.cats||{});
+async function catsSync(){
+ if(!catsNeed()||navigator.onLine===false)return;
+ if(svBusy){ctT=setTimeout(catsSync,5000);return}
+ ctW=ctW.filter(t=>Date.now()-t<6e5);if(ctW.length>=3)return;ctW.push(Date.now());
+ const g=LGEN,ref=db.collection('meta').doc('cats');
+ try{await db.runTransaction(async tx=>{const s=await tx.get(ref);if(g!==LGEN||!s.exists||!catsNeed())return;const c=s.data(),m=catsMiss(c);if(m)tx.update(ref,Object.fromEntries(Object.entries(m).map(([k,L])=>[k,[...(c[k]||[]),...L]])))},{maxAttempts:2})}
+ catch(e){console.warn('cats',e)}
 }
 const peopleDoc=()=>({list:people(),projects:S.projects.filter(p=>!p.closed).map(p=>({id:p.id,name:p.name,...(p.svc?{svc:1}:{})})),blds:S.akOk?(S.ak?.b||[]).map(b=>({id:b.id,name:b.n})):(RAW.META.people?.blds||[])});
 const normP=d=>{const f=(L,g)=>(L||[]).map(x=>JSON.stringify(g(x))).sort();return JSON.stringify(d?{l:f(d.list,u=>[u.id,u.name,u.role,u.owner?1:0]),p:f(d.projects,p=>[p.id,p.name,p.svc?1:0]),b:f(d.blds,x=>[x.id,x.name])}:null)};
