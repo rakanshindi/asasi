@@ -1944,7 +1944,8 @@ const trPlanTx=L=>L.map(x=>`دفعة ${x.d?dshow(x.d):'بدون تاريخ'}: ${
 const trRuns=t=>arNum(t).match(/\d+/g)||[];
 const trSeq=(R,q)=>q.length>0&&R.some((_,i)=>q.every((x,j)=>R[i+j]===x));
 const trNm=t=>catN(t).split(' ').filter(w=>w&&!['بن','ابن','بنت'].includes(w));
-function trMatch(bid,texts,sender){
+/* bid = '*' يعني يبحث في كل العماير */
+function trMatch(bid,texts,sender){const any=bid==='*';
  const R=texts.flatMap(t=>[...trRuns(t),'|']),raw=texts.map(arNum).join(' | '),all=(S.ak?.b||[]).flatMap(b=>b.a.map(a=>({b,a,un:trRest(a)}))),G={};
  all.forEach(x=>{const q=trRuns(x.a.tc);if(!q.length)return;const main=q.reduce((m,y)=>y.length>m.length?y:m,''),dg=q.join('').length;let lv=0;
   if(dg>=5&&trSeq(R,q))lv=2;else if(main.length>=5&&R.includes(main))lv=1;
@@ -1952,8 +1953,8 @@ function trMatch(bid,texts,sender){
   if(lv)(G[main]||(G[main]=[])).push({...x,lv})});
  const best=(L,f)=>{const g=L.filter(f);return g.length?g:L};
  let L=Object.values(G).flatMap(g=>best(best(best(g,x=>x.lv===2),x=>x.un>0),x=>!x.a.cl));
- if(L.length)return {how:'num',L,auto:L.length===1&&L[0].b.id===bid&&L[0].un>0};
- const me1=trNm(sender),k=me1.join(' '),B=all.filter(x=>x.b.id===bid&&x.a.tn);if(!k)return {how:'',L:[]};
+ if(L.length)return {how:'num',L,auto:L.length===1&&(any||L[0].b.id===bid)&&L[0].un>0};
+ const me1=trNm(sender),k=me1.join(' '),B=all.filter(x=>(any||x.b.id===bid)&&x.a.tn);if(!k)return {how:'',L:[]};
  L=B.filter(x=>trNm(x.a.tn).join(' ')===k);
  if(L.length){const o=best(best(L,x=>!x.a.cl),x=>x.un>0);return {how:'name',L:o,auto:o.length===1&&o[0].un>0&&!o[0].a.cl}}
  L=B.filter(x=>{if(x.a.cl&&!x.un)return false;const t=trNm(x.a.tn),[p,q]=t.length<me1.length?[t,me1]:[me1,t];return p.length>1&&p.every(w=>q.includes(w))});
@@ -1984,11 +1985,11 @@ const trName=(W,aid,n)=>{const T=new Set(W.filter(x=>x._ten).map(x=>x.id));if(T.
 const trKey=x=>x.b.id+'|'+x.a.id;
 function inTenUI(){const el=$('#iw_tn');if(!el)return;const k=$('#iw_k').value,ib=k.startsWith('b:')&&M.iwt==='in';el.hidden=!ib;if(!ib){M.iwm=null;return}
  if(M.iwx){M.iwm=null;el.innerHTML='<p class="rd" style="margin:0 0 10px;font-size:13px">هذا السحب ينزل في اليومي. لو تبغاه على عقد مستأجر، احذف السحب واسحبه من جديد.</p>';return}
- const r=HD().irec.find(x=>x.id===M.iwr),bid=k.slice(2),m=trMatch(bid,[r.note||'',$('#iw_n').value],inAcc(r.acc)?.name||''),keys=[...m.L.map(trKey),'day'];M.iwm=m;
+ const r=HD().irec.find(x=>x.id===M.iwr),bid=k.slice(2),any=bid==='*',m=trMatch(bid,[r.note||'',$('#iw_n').value],inAcc(r.acc)?.name||''),keys=[...m.L.map(trKey),'day'];M.iwm=m;
  const sg=k+'>'+keys.join();if(M.iwsg!==sg){M.iwsg=sg;M.iwc=m.auto?keys[0]:m.L.length?'':'day'}
- const T={num:'حصلت رقم العقد في الملاحظة',name:'رقم العقد ما حصلته، والاسم مطابق',like:'رقم العقد ما حصلته، وفيه اسم يشبهه. اختر:','':'ما حصلت رقم عقد ولا اسم مطابق، بينزل في اليومي'}[m.how]+(m.how!=='like'&&m.L.length&&!m.auto?(m.L.length>1?'، وفيه أكثر من عقد. اختر:':m.L[0].b.id!==bid?'، لكنه في عمارة ثانية. اختر:':'، لكن ما بقى عليه دفعات. اختر:'):'');
+ const T={num:'حصلت رقم العقد في الملاحظة',name:'رقم العقد ما حصلته، والاسم مطابق',like:'رقم العقد ما حصلته، وفيه اسم يشبهه. اختر:','':any?'ما حصلت المستأجر، لا برقم العقد ولا بالاسم. اختر العمارة وينزل في اليومي حقها، أو اضغط إلغاء وتبقى الحوالة معلّقة':'ما حصلت رقم عقد ولا اسم مطابق، بينزل في اليومي'}[m.how]+(m.how!=='like'&&m.L.length&&!m.auto?(m.L.length>1?'، وفيه أكثر من عقد. اختر:':!any&&m.L[0].b.id!==bid?'، لكنه في عمارة ثانية. اختر:':'، لكن ما بقى عليه دفعات. اختر:'):'');
  const c=m.L.find(x=>trKey(x)===M.iwc),a=r2(toNum($('#iw_a').value));let pv='';if(c&&a>0)pv=a>c.un?`<p class="cout" style="margin:6px 0 0;font-size:13px;font-weight:700">المبلغ أكبر من الدفعات الباقية عليه (${fmt(c.un)})</p>`:`<p class="rd" style="margin:6px 0 0;font-size:13px">${esc(trPlanTx(trPlan(c.a,a)))}</p>`;
- el.innerHTML=`<label class="fld" style="margin-bottom:6px">ينزل على</label><p class="rd" style="margin:0 0 6px;font-size:13px">${T}</p><div class="trl">${m.L.map(x=>`<button type="button" data-act="inwc" data-k="${esc(trKey(x))}" class="${M.iwc===trKey(x)?'on':''}" ${x.un>0?'':'disabled'}><b>${esc(trTn(x.b,x.a))}</b><small>${x.b.id!==bid?'<span class="cout">'+esc(x.b.n)+'</span> · ':''}عقد ${esc(x.a.tc||'بدون رقم')} · ${x.un>0?'باقي عليه '+fmt(x.un):'ما بقى عليه دفعات'}</small></button>`).join('')}<button type="button" data-act="inwc" data-k="day" class="${M.iwc==='day'?'on':''}"><b>اليومي</b></button></div>${pv}`}
+ el.innerHTML=`<label class="fld" style="margin-bottom:6px">ينزل على</label><p class="rd" style="margin:0 0 6px;font-size:13px">${T}</p><div class="trl">${m.L.map(x=>`<button type="button" data-act="inwc" data-k="${esc(trKey(x))}" class="${M.iwc===trKey(x)?'on':''}" ${x.un>0?'':'disabled'}><b>${esc(trTn(x.b,x.a))}</b><small>${any?esc(x.b.n)+' · ':x.b.id!==bid?'<span class="cout">'+esc(x.b.n)+'</span> · ':''}عقد ${esc(x.a.tc||'بدون رقم')} · ${x.un>0?'باقي عليه '+fmt(x.un):'ما بقى عليه دفعات'}</small></button>`).join('')}<button type="button" data-act="inwc" data-k="day" class="${M.iwc==='day'?'on':''}"><b>${any?'اليومي في عمارة أختارها':'اليومي'}</b></button></div>${any&&M.iwc==='day'?`<select id="iw_b" aria-label="العمارة" style="margin-top:6px"><option value="">— اختر العمارة —</option>${(S.ak?.b||[]).map(b=>lkOpt(b.id,b.n,M.iwb===b.id)).join('')}</select>`:''}${pv}`}
 /* تعديل سحب على عقد: المبلغ والتاريخ والملاحظة على نفس المستأجر */
 function inTenModal(x){const r=HD().irec.find(y=>y.id===x.inh);if(!r)return;M={iwr:r.id,iwx:x.id,iwten:1};
  modal(`<h3>تعديل سحب — ${esc(x.inName)}</h3><p class="rd" style="margin-top:-6px">${esc(inLoc(x))} · المتاح للسحب <b class="num cin">${fmt(inRem(r,x.id))}</b></p>
@@ -2091,7 +2092,7 @@ function inWModal(rid,x){
  <p class="rd" style="margin-top:-6px">الحوالة <b class="num">${fmt(r.amount)}</b> · المتاح للسحب <b class="num cin">${fmt(rem)}</b></p>
  ${x?'':`<div class="seg t2" id="iwseg"><button data-act="inwt" data-t="in" class="on">دخل في مكانه</button><button data-act="inwt" data-t="ret">مرتجع من شخص</button></div>`}
  <div class="g2"><label class="fld">المبلغ<input id="iw_a" inputmode="decimal" value="${x?x.amount:rem}"></label><label class="fld">التاريخ<input type="date" id="iw_d" value="${x?x.date||'':r.date||today()}"></label></div>
- <div id="iw_in"><label class="fld">المكان<select id="iw_k"><option value="">— اختر المكان —</option>${locs.map(l=>`<option value="${esc(l.k)}" ${x&&x._k===l.k?'selected':''}>${esc(l.n)}</option>`).join('')}</select></label>
+ <div id="iw_in"><label class="fld">المكان<select id="iw_k"><option value="">— اختر المكان —</option>${!x&&(S.ak?.b||[]).length?lkOpt('b:*','عقارات (يبحث لحاله)'):''}${locs.map(l=>`<option value="${esc(l.k)}" ${x&&x._k===l.k?'selected':''}>${esc(l.n)}</option>`).join('')}</select></label>
  <div id="iw_tn" hidden></div>
  <div id="iw_cv"><label class="fld" style="margin-bottom:6px">الضريبة</label><div class="seg" id="iw_vs"><button data-act="inwv" data-v="y" class="p">يوجد ضريبة (شامل الضريبة)</button><button data-act="inwv" data-v="n" class="p">لا يوجد ضريبة</button></div>
  <label class="fld">التصنيف${cbxHTML(x&&x._k||'',x&&x.cat||'')}</label></div></div>
@@ -2108,6 +2109,7 @@ document.addEventListener('change',e=>{
  if(e.target.id==='ix_a')$('#ix_nw').hidden=e.target.value!=='__new';
  if(e.target.id==='ia_s')$('#ia_nw').hidden=e.target.value!=='__new';
  if(e.target.id==='ha_s')$('#ha_nw').hidden=e.target.value!=='__new';
+ if(e.target.id==='iw_b')M.iwb=e.target.value;
  if(e.target.id==='iw_k'){CBX.e_c=e.target.value;const i=$('#e_c');if(i){i.value='';$('#e_c_l').hidden=true}inWUI()}
 });
 document.addEventListener('input',e=>{if((e.target.id==='iw_n'||e.target.id==='iw_a')&&$('#iw_tn'))inTenUI()});
@@ -2160,8 +2162,9 @@ const inAct={
    const rec={...base,hacc:h};
    if(x)return edAsk(`حفظ التعديل: مرتجع ${fmt(a)} ← رصيد ${ha.name}؟`,()=>{const it=HD().iret.find(y=>y.id===xid);if(it){Object.assign(it,rec,{editedBy:me.name});done('تم التعديل')}});
    return ask(`مرتجع ${fmt(a)} من "${nm}"؟ ينقص رصيد "${ha.name}" من ${fmt(hr)} إلى ${fmt(r2(hr-a))}، وما ينحسب دخل.`,'سحب',()=>{HD().iret.push({id:uid(),...rec,by:me.name,at:Date.now()});done('تم، ونقص رصيد '+ha.name)})}
-  const k=$('#iw_k').value;if(!k)return toast('اختر المكان');const L=getL(k),ib=k.startsWith('b:');if(!L||locked(k))return toast('المكان غير متاح');
-  if(ib&&!x){inTenUI();if(!M.iwc)return toast('اختر ينزل على مين');if(M.iwc!=='day'){const [tb,ta]=M.iwc.split('|');return inTenSave(r,null,tb,ta,base,edAsk)}}
+  let k=$('#iw_k').value;if(!k)return toast('اختر المكان');const ib=k.startsWith('b:');
+  if(ib&&!x){inTenUI();if(!M.iwc)return toast('اختر ينزل على مين');if(M.iwc!=='day'){const [tb,ta]=M.iwc.split('|');return inTenSave(r,null,tb,ta,base,edAsk)}if(k==='b:*'){if(!M.iwb)return toast('اختر العمارة');k='b:'+M.iwb}}
+  const L=getL(k);if(!L||locked(k))return toast('المكان غير متاح');
   if(!ib&&!M.iwv)return toast('اختر: يوجد ضريبة أو لا يوجد ضريبة');
   const c=ib?'':canonCat($('#e_c').value,L),rec={type:'in',...base,cat:c,pay:'',vat:!ib&&M.iwv==='y'?vatOf(a):0},tx=`${locName(k)}${c?' — '+c:''}${rec.vat?' — شامل ضريبة '+fmt(rec.vat):''}`;
   const put=o=>{if(c&&!L.cats.includes(c))L.cats.push(c);L.items.push(o)},dd=dupAll(rec,xid);
