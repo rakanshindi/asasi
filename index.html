@@ -89,6 +89,8 @@ form label input,.fld input,.fld select,.fld textarea{margin-top:4px;color:var(-
 .qa{display:flex;gap:6px;padding:8px 12px 12px;flex-wrap:wrap}
 .qa .btn{min-height:38px;padding:6px 10px;font-size:14px}
 .qa .btn{flex:1}
+.d2{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:0 12px 4px}.d2 button{border:0;border-radius:10px;padding:6px 4px;background:var(--card2);display:grid;gap:1px;text-align:center;font-weight:700;font-size:13px;line-height:1.25;color:var(--out)}.d2 .norc{color:var(--or)}.d2 .z{color:var(--mute)}.d2 b{font-size:24px;line-height:1.1}
+@media(max-width:700px){.home .d2{padding:2px 7px 3px;gap:5px}.home .d2 button{padding:3px 2px;font-size:11px}.home .d2 b{font-size:20px}.home .card.c-dues .qa .btn{white-space:normal;line-height:1.15;font-size:11.5px}}
 </style>
 
 <style>
@@ -432,7 +434,7 @@ function render(){
  else if(view.name==='holds')b=isAdmin()?holdsHTML():deny();
  else if(view.name==='ins')b=isAdmin()?insHTML():deny();
  else if(view.name==='dues')b=duesHTML();
- else if(view.name==='gh')b=isAdmin()?ghHTML():deny();
+ else if(view.name==='gh')b=isOwn()?ghHTML():deny();
  else if(view.name==='log')b=isOwn()?logHTML():deny();
  else if(view.name==='assets')b=can('assets')?assetsHTML():deny();
  else{b=homeHTML();hm=' class="home"'}
@@ -478,7 +480,7 @@ function homeHTML(){
  let kr='';
  if(isAdmin()){const all=sums([...S.ledgers.personal.items,...S.ledgers.office.items,...S.ledgers.contracting.items,...S.projects.flatMap(p=>p.items)]),sl=salesT(),av=aSum(S.assets.items).v,ak=akAll(),inc=all.i+sl+ak.i,exp=all.o+av+prExp()+ak.o;
   kr=`<div class="krow"><div>الدخل<b class="num cin">${fmt(inc)}</b></div><div>المصروف<b class="num cout">${S.prOk?fmt(exp):'…'}</b></div><div>مبيعات الأصول<b class="num">${fmt(sl)}</b></div><div>قيمة الأصول<b class="num">${fmt(av)}</b></div>${(()=>{const A=[...S.ledgers.personal.items,...S.ledgers.office.items,...S.ledgers.contracting.items,...S.projects.flatMap(p=>p.items)],vi=vatI(A);return `<div>ضريبة المصروف<b class="num">${fmt(r2(vatT(A)+ak.v+asVat()))}</b></div>${vi?`<div>ضريبة الدخل<b class="num">${fmt(vi)}</b></div>`:''}`})()}<div class="fin">المتبقي النهائي<b class="num">${S.prOk?fmt(inc-exp):'…'}</b></div></div>`}
- return `${rcBar()}${rcMisBar()}${pnBar()}${kr}<p class="hello">أهلاً ${esc(me.name)}</p><div class="phead"><h2>الرئيسية</h2>${isAdmin()?'<button class="btn ghost" data-act="payacc">حسابات الدفع ('+S.payAcc.length+')</button>'+inBtn()+'<button class="btn xl" data-act="xall">تصدير إكسل شامل</button>'+lgBtn():''}</div><div class="cards">${list.map(s=>s==='assets'?acard():card(s)).join('')}${akCard()}${isAdmin()?prCard()+hdCard():''}${dCard()}</div>`;
+ return `${rcBar()}${rcMisBar()}${pnBar()}${kr}<p class="hello">أهلاً ${esc(me.name)}</p><div class="phead"><h2>الرئيسية</h2>${isAdmin()?'<button class="btn ghost" data-act="payacc">حسابات الدفع ('+S.payAcc.length+')</button>'+inBtn()+'<button class="btn xl" data-act="xall">تصدير إكسل شامل</button>'+lgBtn():''}</div><div class="cards">${isAdmin()?hdCard():''}${dCard()}${list.map(s=>s==='assets'?acard():card(s)).join('')}${akCard()}${isAdmin()?prCard():''}</div>`;
 }
 
 function projectsHTML(v){
@@ -2471,7 +2473,9 @@ async function rcLoad(id,t){const x=S.dues.find(y=>y.id===id);if(!x||!x.rc)retur
  let u=null,er=0;try{let tm;u=await Promise.race([rcGet(x),new Promise((_,no)=>{tm=setTimeout(()=>no(new Error('timeout')),30000)})]).finally(()=>clearTimeout(tm))}catch(e){console.error('rc',e);er=1}
  if(t){t.disabled=false;t.textContent=o}if(!u){toast(er?'تعذر تحميل الإيصال، تحقق من الاتصال':'ما فيه صورة');return null}return {x,u}}
 const rcSaw=x=>{if(rcNew().includes(x)){rcMark(x);render()}};
-const dCard=()=>{const w=myWait().length,m=myDues(),nr=dueCnt(isAdmin()?S.dues:m,'norc');return `<div class="card c-dues"><button class="cmain" data-act="duego"><span class="ichd"><span class="ic">${ICON.dues}</span><span class="tap">اضغط للعرض</span></span><span class="cn">الاستحقاقات</span><span class="cnet num ${w?'cout':''}">${w}</span><span class="csub">بانتظار اعتمادك<br>استحقاقاتي: ${m.length}${m.filter(d=>d.status==='pending').length?' · تنتظر '+m.filter(d=>d.status==='pending').length:''}${nr?`<br><b style="color:var(--or)">بدون إيصال: ${nr}</b>`:''}</span></button><div class="qa"><button class="btn pri" data-act="duem">+ إضافة استحقاق</button>${ghBtn()}</div></div>`};
+/* المدير يشوف عدد كل الاستحقاقات، والموظف استحقاقاته هو. الضغط على الرقم يفتح قائمته */
+const dCard=()=>{const w=myWait().length,L=isAdmin()?S.dues:myDues(),p=dueCnt(L,'pending'),nr=dueCnt(L,'norc'),b=(t,n,x)=>`<button class="${t}${n?'':' z'}" data-act="duecnt" data-t="${t}"><b class="num">${n}</b><span>${x}</span></button>`;
+ return `<div class="card c-dues"><button class="cmain" data-act="duego"><span class="ichd"><span class="ic">${ICON.dues}</span><span class="tap">اضغط للعرض</span></span><span class="cn">الاستحقاقات</span>${w?`<span class="csub"><b class="cout">${isAdmin()?`منها <span class="num">${w}</span> عليك`:`عليك اعتماد <span class="num">${w}</span>`}</b></span>`:''}</button><div class="d2">${b('pending',p,'انتظار الاعتماد')}${b('norc',nr,'انتظار الإيصال')}</div><div class="qa"><button class="btn pri" data-act="duem">+ إضافة استحقاق</button>${ghBtn()}</div></div>`};
 function dueRow(d,mode){
  const out=d.status==='ok'&&isAdmin()?dueOut(d.id):0,rem=r2((+d.amount||0)-out);
  const st=dueSt(d),nw=st==='rc'&&d.by===me.id&&rcNew().includes(d),tag=`<span class="tag ${{rc:'ref',norc:'norc',rej:'pend'}[st]||''}">${DSN[st]||''}</span>${nw?'<span class="tag adm">جديد</span>':''}`;
@@ -2579,6 +2583,7 @@ const dueAct={
  duetab:d=>{DV.tab=d.t;DV.st='';render()},
  duest:d=>{if(!isAdmin())DV.tab='mine';else if(DV.tab==='wait'){DV.tab='all';DV.st=''}DV.st=DV.st===d.t?'':d.t;render()},
  duego:()=>{DV.tab='';DV.st='';go('dues')},
+ duecnt:d=>{const w=myWait().length;INQ.all='';if(d.t==='pending'&&isAdmin()&&w&&w===dueCnt(S.dues,'pending')){DV.tab='wait';DV.st=''}else{DV.tab=isAdmin()?'all':'mine';DV.st=d.t}go('dues')},
  duercn:()=>{const L=rcNew();if(!L.length)return render();DV.tab='mine';DV.st='okall';DV.nw=L.map(d=>d.id);INQ.all='';go('dues')},
  duem:()=>dueModal(),
  dueok:d=>{const x=S.dues.find(y=>y.id===d.id);if(!x||x.appr!==me.id)return;
@@ -2839,7 +2844,7 @@ const ghR=id=>GH.P?.rows.find(r=>r.i.id===id);
 const ghLocSel=(v,b)=>`<select id="gh_k"><option value="">${b||'— اختر المكان —'}</option>${ghJs().length>1?`<option value="jall" ${v==='jall'?'selected':''}>${esc(ghLN('jall'))}</option>`:''}${hdLocs().map(l=>`<option value="${esc(l.k)}" ${l.k===v?'selected':''}>${esc(l.n)}</option>`).join('')}</select>`;
 const ghCK=k=>k==='jall'||k.startsWith('b:')?'':k;
 const ghAct={
- ghgoto:()=>{go('gh');ghOpen()},
+ ghgoto:()=>{if(!isOwn())return;go('gh');ghOpen()},
  ghre:()=>ghOpen(),
  ghtab:d=>{GH.tab=d.t;render()},
  ghlogin:()=>modal(`<h3>دخول غسان 1</h3><form id="gh_f"><label class="fld">الإيميل<input id="gh_e" type="email" autocomplete="username" dir="ltr" value="${esc(auth?.currentUser?.email||'')}"></label><label class="fld">كلمة المرور<input id="gh_p" type="password" autocomplete="current-password" dir="ltr"></label><p id="gh_er" class="cout" style="font-weight:700;margin:0 0 8px"></p><div class="mact"><button class="btn pri">دخول</button><button type="button" class="btn" data-act="close">إلغاء</button></div></form>`),
@@ -2912,7 +2917,8 @@ async function ghRun(ids){
  }catch(e){console.error('gh run',e);bad=bad||'حصل خطأ';if(CLOUD){await svChain;rebuild()}}
  finally{GH.busy=0;svUI(svBusy?'wait':'')}
  render();modal(`<h3>${bad?'توقف السحب':'تم السحب'}</h3><p>انسحبت <b>${ok}</b> من ${ids.length} فاتورة.${bad?` <span class="cout">${esc(bad)}. الباقي ما انضاف، وتقدر تعيده.</span>`:' تلقاها في الاستحقاقات، وحساب المحل أو الشخص، ومكانها.'}</p><div class="mact"><button class="btn pri" data-act="close">تمام</button></div>`)}
-const ghBtn=()=>isAdmin()?'<button class="btn ghost" data-act="ghgoto">سحب فواتير غسان 1</button>':'';
+/* السحب من غسان 1 للمدير الأساسي بس */
+const ghBtn=()=>isOwn()?'<button class="btn ghost" data-act="ghgoto">سحب فواتير غسان 1</button>':'';
 
 /* ========== تعديل وحذف العمليات (للمدير) مع ملخص المربوط ========== */
 const entLine=x=>`${x.due?'سحب من استحقاق':x.hold?'سحب':'مصروف بحساب الدفع'} ${fmt(x.amount)} ← ${entLoc(x)}${x.cat?' · '+x.cat:''} · ${dshow(x.date)}`;
