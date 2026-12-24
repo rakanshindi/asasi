@@ -111,6 +111,9 @@ if (!snap.exists) {
 if (process.env.TEST_ALL === "true") {
   const o = (await db.collection("users").where("role", "==", "admin").get()).docs.map(u => u.id);
   for (const uid of o) await pushTo(uid, { title: "🔔 لا تنسى فواتيرك", body: "إشعار تجريبي من أساسي", tag: "due-test", n: "wait" }, { TTL: 3600 });
+  const all = await subs();
+  console.log("كل الأجهزة المسجّلة:", all.length, "— أشخاص:", new Set(all.map(x => x.get("pid"))).size,
+    "— عليهم اعتماد وما لهم جهاز:", Object.keys(per).filter(u => !all.some(x => x.get("pid") === u)).length);
   console.log("تجربة: أجهزة المدراء:", (await subs()).filter(s => o.includes(s.get("pid"))).length);
 }
 console.log(`تم الإرسال: ${sent} — أجهزة محذوفة: ${removed} — فشل: ${failed}`);
