@@ -1562,13 +1562,12 @@ function dListen(q,key,tag,onFirst){
    const u=d.u;if(u&&u.seconds!=null&&!c.doc.metadata.hasPendingWrites){const m=SC.q[tag];if(!m||u.seconds>m.s||(u.seconds===m.s&&u.nanoseconds>m.n))SC.q[tag]={s:u.seconds,n:u.nanoseconds}}});
   if(!sn.metadata.fromCache){if(first){first=false;if(!SC.q[tag])SC.q[tag]={s:0,n:0};onFirst&&onFirst()}scSave()}else{if(ch)scSave();if(key==='PY'&&sn.size)RAW.META.py=true}
   if(key==='P'&&(!sn.metadata.fromCache||sn.size))RAW.META.pOk=true;
-  if((key==='E'||key==='P')&&!sn.metadata.fromCache)RAW.META['s'+key]=true;
   schedule()},e=>{console.error(tag,e);
   // فهرس ناقص أو أي خطأ في الاستعلام المختصر: نرجع نحمّل الكامل لهذا الجزء
   if(g===LGEN&&mx&&/failed-precondition|invalid-argument/.test(e.code||'')){delete SC.q[tag];dListen(q,key,tag,onFirst)}else if(key==='PY'){RAW.META.py=false;RAW.META.pyErr='تعذر تحميل الرواتب. حدّث الصفحة'}
   schedule()}))}
 function legacyListen(){
- const on=(q,key,first)=>{UNSUB.push(q.onSnapshot(sn=>{sn.docChanges().forEach(c=>{if(c.type==='removed')delete RAW[key][c.doc.id];else{const d=c.doc.data();if(d.del)delete RAW[key][c.doc.id];else RAW[key][c.doc.id]={id:c.doc.id,...stripD(d)}}});if((key==='E'||key==='P')&&!sn.metadata.fromCache)RAW.META['s'+key]=true;schedule()},e=>{console.error(key,e);schedule()}))};
+ const on=(q,key,first)=>{UNSUB.push(q.onSnapshot(sn=>{sn.docChanges().forEach(c=>{if(c.type==='removed')delete RAW[key][c.doc.id];else{const d=c.doc.data();if(d.del)delete RAW[key][c.doc.id];else RAW[key][c.doc.id]={id:c.doc.id,...stripD(d)}}});schedule()},e=>{console.error(key,e);schedule()}))};
  const C=n=>db.collection(n);
  if(isAdmin())on(C('entries'),'E');else ['personal','office','contracting','projects'].filter(s=>can(s)).forEach(s=>on(C('entries').where('sec','==',s),'E'));
  if(can('projects')){on(C('projects'),'P');UNSUB.push(C('projects').onSnapshot(sn=>{if(!sn.metadata.fromCache||sn.size){RAW.META.pOk=true;schedule()}},()=>{}))}
@@ -1670,14 +1669,17 @@ let ctT=null,ctW=[];
 const CTK={personal:'personal',office:'office',contracting:'contracting',assets:'assets',projects:'split:p',services:'split:s'};
 function catsMiss(cl){const o={};Object.entries(CTK).forEach(([s,k])=>{const g=(cl.grp||{})[s]||{},h=new Set([...(cl[s]||[]),...Object.keys(g),...Object.values(g)].map(catN)),L=[];
  catNames(k).forEach(c=>{const n=catN(c);if(n&&!h.has(n)){h.add(n);L.push(c)}});if(L.length)o[s]=L});return Object.keys(o).length?o:null}
-const catsNeed=()=>CLOUD&&!!me&&isAdmin()&&S.catsOk&&RAW.META.pOk&&RAW.META.sE&&RAW.META.sP&&!!catsMiss(RAW.META.cats||{});
+const catsNeed=()=>CLOUD&&!!me&&isAdmin()&&S.catsOk&&RAW.META.pOk&&!!catsMiss(RAW.META.cats||{});
+/* لو بيانات الجهاز ما تغيّرت، Firestore ما يرسل إشارة إنها مطابقة للسحابة، فنسأل السحابة بنفسنا: فيه شي أحدث من اللي عندنا؟ */
+async function catsFresh(){for(const [col,t] of [['entries','E'],['projects','P']]){const m=SC&&SC.q[t];if(!m)continue;
+  if(!(await db.collection(col).where('u','>',new firebase.firestore.Timestamp(m.s,m.n)).limit(1).get({source:'server'})).empty)return false}return true}
 async function catsSync(){
  if(!catsNeed()||navigator.onLine===false)return;
  if(svBusy){ctT=setTimeout(catsSync,5000);return}
  ctW=ctW.filter(t=>Date.now()-t<6e5);if(ctW.length>=3)return;ctW.push(Date.now());
  const g=LGEN,ref=db.collection('meta').doc('cats');
- try{await db.runTransaction(async tx=>{const s=await tx.get(ref);if(g!==LGEN||!s.exists||!catsNeed())return;const c=s.data(),m=catsMiss(c);if(m)tx.update(ref,Object.fromEntries(Object.entries(m).map(([k,L])=>[k,[...(c[k]||[]),...L]])))},{maxAttempts:2})}
- catch(e){console.warn('cats',e)}
+ try{if(!await catsFresh()){ctT=setTimeout(catsSync,8000);return}await db.runTransaction(async tx=>{const s=await tx.get(ref);if(g!==LGEN||!s.exists||!catsNeed())return;const c=s.data(),m=catsMiss(c);if(m)tx.update(ref,Object.fromEntries(Object.entries(m).map(([k,L])=>[k,[...(c[k]||[]),...L]])))},{maxAttempts:2})}
+ catch(e){console.warn('cats',e);clearTimeout(ctT);ctT=setTimeout(catsSync,15000)}
 }
 const peopleDoc=()=>({list:people(),projects:S.projects.filter(p=>!p.closed).map(p=>({id:p.id,name:p.name,...(p.svc?{svc:1}:{})})),blds:S.akOk?(S.ak?.b||[]).map(b=>({id:b.id,name:b.n})):(RAW.META.people?.blds||[])});
 const normP=d=>{const f=(L,g)=>(L||[]).map(x=>JSON.stringify(g(x))).sort();return JSON.stringify(d?{l:f(d.list,u=>[u.id,u.name,u.role,u.owner?1:0]),p:f(d.projects,p=>[p.id,p.name,p.svc?1:0]),b:f(d.blds,x=>[x.id,x.name])}:null)};
