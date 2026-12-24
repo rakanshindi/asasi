@@ -110,7 +110,7 @@ if (!snap.exists) {
 
 if (process.env.TEST_ALL === "true") {
   const o = (await db.collection("users").where("role", "==", "admin").get()).docs.map(u => u.id);
-  for (const uid of o) await pushTo(uid, { title: "🧪 تجربة إشعارات أساسي", body: "الإشعارات شغّالة على هذا الجهاز", tag: "due-test", n: "wait" }, { TTL: 3600 });
+  for (const uid of o) await pushTo(uid, { title: "🔔 لا تنسى فواتيرك", body: "إشعار تجريبي من أساسي", tag: "due-test", n: "wait" }, { TTL: 3600 });
   console.log("تجربة: أجهزة المدراء:", (await subs()).filter(s => o.includes(s.get("pid"))).length);
 }
 console.log(`تم الإرسال: ${sent} — أجهزة محذوفة: ${removed} — فشل: ${failed}`);
