@@ -2085,14 +2085,14 @@ function inRecModal(id,pick){
 }
 /* نافذة السحب، وهي نفسها للتعديل (x) */
 function inWModal(rid,x){
- const r=HD().irec.find(y=>y.id===rid);if(!r)return;const rem=inRem(r,x?.id),locs=inLocs(),nm=inAcc(r.acc)?.name||'';
+ const r=HD().irec.find(y=>y.id===rid);if(!r)return;const rem=inRem(r,x?.id),locs=inLocs().filter(l=>x||!l.k.startsWith('b:')),nm=inAcc(r.acc)?.name||'';
  M={iwr:rid,iwx:x?.id||null,iwt:x&&x._ret?'ret':'in',iwv:x&&!x._ret?(enVat(x)>0?'y':'n'):''};
  const hs=HD().hacc.slice().sort((a,b)=>a.name.localeCompare(b.name,'ar')),same=x?x.hacc:inHl(inAcc(r.acc))?.id;
  modal(`<h3>${x?'تعديل سحب':'سحب حوالة'} — ${esc(nm)}</h3>
  <p class="rd" style="margin-top:-6px">الحوالة <b class="num">${fmt(r.amount)}</b> · المتاح للسحب <b class="num cin">${fmt(rem)}</b></p>
  ${x?'':`<div class="seg t2" id="iwseg"><button data-act="inwt" data-t="in" class="on">دخل في مكانه</button><button data-act="inwt" data-t="ret">مرتجع من شخص</button></div>`}
  <div class="g2"><label class="fld">المبلغ<input id="iw_a" inputmode="decimal" value="${x?x.amount:rem}"></label><label class="fld">التاريخ<input type="date" id="iw_d" value="${x?x.date||'':r.date||today()}"></label></div>
- <div id="iw_in"><label class="fld">المكان<select id="iw_k"><option value="">— اختر المكان —</option>${!x&&(S.ak?.b||[]).length?lkOpt('b:*','عقارات (يبحث لحاله)'):''}${locs.map(l=>`<option value="${esc(l.k)}" ${x&&x._k===l.k?'selected':''}>${esc(l.n)}</option>`).join('')}</select></label>
+ <div id="iw_in"><label class="fld">المكان<select id="iw_k"><option value="">— اختر المكان —</option>${!x&&(S.ak?.b||[]).length?lkOpt('b:*','عقارات'):''}${locs.map(l=>`<option value="${esc(l.k)}" ${x&&x._k===l.k?'selected':''}>${esc(l.n)}</option>`).join('')}</select></label>
  <div id="iw_tn" hidden></div>
  <div id="iw_cv"><label class="fld" style="margin-bottom:6px">الضريبة</label><div class="seg" id="iw_vs"><button data-act="inwv" data-v="y" class="p">يوجد ضريبة (شامل الضريبة)</button><button data-act="inwv" data-v="n" class="p">لا يوجد ضريبة</button></div>
  <label class="fld">التصنيف${cbxHTML(x&&x._k||'',x&&x.cat||'')}</label></div></div>
