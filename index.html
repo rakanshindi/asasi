@@ -81,7 +81,7 @@ form label input,.fld input,.fld select,.fld textarea{margin-top:4px;color:var(-
 .ic svg{width:22px;height:22px}
 .tap{font-size:12px;font-weight:700;color:var(--mute);background:var(--card2);border-radius:20px;padding:3px 10px}
 .c-personal .ic{background:#3c6e8f}.c-projects .ic{background:var(--gold)}.c-services .ic{background:#3f7f6b}.c-office .ic{background:var(--pri)}.c-contracting .ic{background:#8a5a3c}.c-assets .ic{background:#6b5b8a}.c-payroll .ic{background:#4d7a4a}.c-holds .ic{background:#9a6b2f}.c-ins .ic{background:#2f7d5b}.seg.t2 button.on{border-color:var(--pri);background:var(--card2);color:var(--pri)}.c-akar .ic{background:#2b7a78}a.cmain{text-decoration:none;color:inherit}.c-dues .ic{background:#a0522d}
-.trl{display:flex;flex-direction:column;gap:6px;margin:0 0 4px}.trl button{border:2px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font:inherit;padding:8px 12px;text-align:start;cursor:pointer}.trl button.on{border-color:var(--pri);background:var(--card2)}.trl button:disabled{opacity:.55;cursor:default}.trl b,.trl small{display:block;overflow-wrap:anywhere}#iw_tn{margin:0 0 12px}
+.trl{display:flex;flex-direction:column;gap:6px;margin:0 0 4px}.trl button{border:2px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font:inherit;padding:8px 12px;text-align:start;cursor:pointer}.trl button.on{border-color:var(--pri);background:var(--card2)}.trl button:disabled{opacity:.55;cursor:default}.trl b,.trl small{display:block;overflow-wrap:anywhere}#iw_tn,#iw_mn{margin:0 0 12px}.trs{max-height:230px;overflow:auto}.seg.t3w{grid-template-columns:repeat(3,1fr)}
 .lkb{display:inline-block;border:0;cursor:pointer;font:inherit;font-size:12px;font-weight:700;padding:3px 10px;border-radius:20px;background:var(--inBg);color:var(--in);margin:3px 4px;text-align:start}.lkb.big{font-size:13px;padding:7px 12px;margin:0 0 10px}.lgr{display:flex;gap:10px;flex-wrap:wrap;align-items:baseline;padding:8px 12px;margin:0;border-bottom:1px solid var(--line);font-size:14px}.lgr:last-child{border-bottom:0}.lgr time{color:var(--mute);font-size:12px;direction:ltr}.lgr b{color:var(--pri)}.lgr span{white-space:pre-line;overflow-wrap:anywhere;min-width:0}.lgb{flex:none;width:36px;height:36px;padding:0;border:1px solid var(--line);border-radius:10px;background:var(--card);font-size:16px;line-height:1;cursor:pointer}.inb{display:inline-flex;align-items:center;justify-content:center;gap:6px}.inb svg{width:18px;height:18px;flex:none}.inb .nw{white-space:nowrap}.inq{position:relative;margin-bottom:10px}.inq input{width:100%;padding-inline-end:48px}.inq input:focus{transform:none!important;z-index:1!important}.inq .icon-b{position:absolute;z-index:15;inset-inline-end:5px;top:50%;transform:translateY(-50%);width:34px;height:34px;min-height:0}.inq .icon-b[hidden]{display:none}.hdw{grid-column:1/-1;font-size:13px;color:var(--mute);background:var(--card2);border-radius:10px;padding:6px 10px;margin:4px 0;line-height:1.7}.hdw b{color:var(--ink)}.hdl{display:flex;gap:6px;align-items:center;justify-content:space-between;padding:2px 0;border-bottom:1px dashed var(--line)}.hdl:last-child{border:0}.hdb{display:flex;gap:4px;flex:none}.hdb .icon-b{width:32px;height:32px;min-height:0}.rc.lnk{background:none;border:0;padding:0;font:inherit;font-weight:800;cursor:pointer;color:inherit;text-decoration:underline}
 .cn{font-size:19px;font-weight:800}
 .cnet{font-size:23px;font-weight:800;line-height:1.1;justify-self:start}
@@ -1954,11 +1954,12 @@ function trMatch(bid,texts,sender){const any=bid==='*';
  const best=(L,f)=>{const g=L.filter(f);return g.length?g:L};
  let L=Object.values(G).flatMap(g=>best(best(best(g,x=>x.lv===2),x=>x.un>0),x=>!x.a.cl));
  if(L.length)return {how:'num',L,auto:L.length===1&&(any||L[0].b.id===bid)&&L[0].un>0};
- const me1=trNm(sender),k=me1.join(' '),B=all.filter(x=>(any||x.b.id===bid)&&x.a.tn);if(!k)return {how:'',L:[]};
- L=B.filter(x=>trNm(x.a.tn).join(' ')===k);
+ const me1=trNm(sender),k=me1.join(' '),B=all.filter(x=>(any||x.b.id===bid)&&x.a.tn);
+ L=k?B.filter(x=>trNm(x.a.tn).join(' ')===k):[];
  if(L.length){const o=best(best(L,x=>!x.a.cl),x=>x.un>0);return {how:'name',L:o,auto:o.length===1&&o[0].un>0&&!o[0].a.cl}}
  L=B.filter(x=>{if(x.a.cl&&!x.un)return false;const t=trNm(x.a.tn),[p,q]=t.length<me1.length?[t,me1]:[me1,t];return p.length>1&&p.every(w=>q.includes(w))});
- return {how:L.length?'like':'',L,auto:false}}
+ const W=new Set(catN(texts.join(' ')).replace(/[^\p{L}\p{N}]+/gu,' ').split(' ')),nt=all.filter(x=>{if((!any&&x.b.id!==bid)||!x.a.tn||L.includes(x)||(x.a.cl&&!x.un))return false;const t=trNm(x.a.tn);return t.length>1&&W.has(t[0])&&W.has(t[t.length-1])});
+ return {how:L.length?'like':nt.length?'note':'',L:[...L,...nt],auto:false}}
 /* الحفظ على بيانات العقارات: يقرأ آخر نسخة ويعدّل عليها بنفس العملية. لو فشل ما يتغير شي. fn ترجع سطر السجل */
 const trRun=(fn,done)=>{svChain=svChain.then(()=>trStep(fn,done)).catch(e=>{console.error(e);toast('حصل خطأ، راجع العملية')});return svChain};
 async function trStep(fn,done){
@@ -1981,15 +1982,45 @@ let trBkD='';async function trBk(cur){const day=today();if(!cur||trBkD===day)ret
 /* قبل حذف الحوالة أو الشخص: ترجع الدفعات غير مسددة أول، وبعدها ينحذف الباقي */
 const trFree=(W,then)=>{const T=W.filter(x=>x._ten);if(!T.length)return then();trRun(d=>{trEach(d,a=>T.forEach(x=>trUndo(a,x.id)));return 'رجّع دفعات إيجار غير مسددة لأن الحوالة انحذفت: '+T.map(x=>fmt(x.amount)+' '+x._tn).join('، ')},then)};
 const trName=(W,aid,n)=>{const T=new Set(W.filter(x=>x._ten).map(x=>x.id));if(T.size)trRun(d=>{trEach(d,a=>(a.p||[]).forEach(p=>{if(p.tr&&T.has(p.tr.w)){p.tr.inAcc=aid;p.tr.inName=n}}));return 'حدّث اسم صاحب الحوالة إلى «'+n+'»'})};
-/* خانة «ينزل على» في نافذة السحب */
+/* خانة «ينزل على» في نافذة السحب: اللي طابق، أو يختار العمارة بنفسه (iw_mn): يومي، مستأجر موجود، مستأجر جديد */
 const trKey=x=>x.b.id+'|'+x.a.id;
-function inTenUI(){const el=$('#iw_tn');if(!el)return;const k=$('#iw_k').value,ib=k.startsWith('b:')&&M.iwt==='in';el.hidden=!ib;if(!ib){M.iwm=null;return}
- if(M.iwx){M.iwm=null;el.innerHTML='<p class="rd" style="margin:0 0 10px;font-size:13px">هذا السحب ينزل في اليومي. لو تبغاه على عقد مستأجر، احذف السحب واسحبه من جديد.</p>';return}
- const r=HD().irec.find(x=>x.id===M.iwr),bid=k.slice(2),any=bid==='*',m=trMatch(bid,[r.note||'',$('#iw_n').value],inAcc(r.acc)?.name||''),keys=[...m.L.map(trKey),'day'];M.iwm=m;
- const sg=k+'>'+keys.join();if(M.iwsg!==sg){M.iwsg=sg;M.iwc=m.auto?keys[0]:m.L.length?'':'day'}
- const T={num:'حصلت رقم العقد في الملاحظة',name:'رقم العقد ما حصلته، والاسم مطابق',like:'رقم العقد ما حصلته، وفيه اسم يشبهه. اختر:','':any?'ما حصلت المستأجر، لا برقم العقد ولا بالاسم. اختر العمارة وينزل في اليومي حقها، أو اضغط إلغاء وتبقى الحوالة معلّقة':'ما حصلت رقم عقد ولا اسم مطابق، بينزل في اليومي'}[m.how]+(m.how!=='like'&&m.L.length&&!m.auto?(m.L.length>1?'، وفيه أكثر من عقد. اختر:':!any&&m.L[0].b.id!==bid?'، لكنه في عمارة ثانية. اختر:':'، لكن ما بقى عليه دفعات. اختر:'):'');
- const c=m.L.find(x=>trKey(x)===M.iwc),a=r2(toNum($('#iw_a').value));let pv='';if(c&&a>0)pv=a>c.un?`<p class="cout" style="margin:6px 0 0;font-size:13px;font-weight:700">المبلغ أكبر من الدفعات الباقية عليه (${fmt(c.un)})</p>`:`<p class="rd" style="margin:6px 0 0;font-size:13px">${esc(trPlanTx(trPlan(c.a,a)))}</p>`;
- el.innerHTML=`<label class="fld" style="margin-bottom:6px">ينزل على</label><p class="rd" style="margin:0 0 6px;font-size:13px">${T}</p><div class="trl">${m.L.map(x=>`<button type="button" data-act="inwc" data-k="${esc(trKey(x))}" class="${M.iwc===trKey(x)?'on':''}" ${x.un>0?'':'disabled'}><b>${esc(trTn(x.b,x.a))}</b><small>${any?esc(x.b.n)+' · ':x.b.id!==bid?'<span class="cout">'+esc(x.b.n)+'</span> · ':''}عقد ${esc(x.a.tc||'بدون رقم')} · ${x.un>0?'باقي عليه '+fmt(x.un):'ما بقى عليه دفعات'}</small></button>`).join('')}<button type="button" data-act="inwc" data-k="day" class="${M.iwc==='day'?'on':''}"><b>${any?'اليومي في عمارة أختارها':'اليومي'}</b></button></div>${any&&M.iwc==='day'?`<select id="iw_b" aria-label="العمارة" style="margin-top:6px"><option value="">— اختر العمارة —</option>${(S.ak?.b||[]).map(b=>lkOpt(b.id,b.n,M.iwb===b.id)).join('')}</select>`:''}${pv}`}
+const trBtn=(act,k,on,x,bn,dis)=>`<button type="button" data-act="${act}" data-k="${esc(k)}" class="${on?'on':''}" ${dis?'disabled':''}><b>${esc(trTn(x.b,x.a))}</b><small>${bn?esc(x.b.n)+' · ':''}عقد ${esc(x.a.tc||'بدون رقم')} · ${x.un>0?'باقي عليه '+fmt(x.un):'ما بقى عليه دفعات'}</small></button>`;
+const trPv=(a,un)=>{const m=r2(toNum($('#iw_a').value));return !(m>0)?'':m>un?`<p class="cout" style="margin:6px 0 0;font-size:13px;font-weight:700">المبلغ أكبر من الدفعات الباقية عليه (${fmt(un)})</p>`:`<p class="rd" style="margin:6px 0 0;font-size:13px">${esc(trPlanTx(trPlan(a,m)))}</p>`};
+function inTenUI(){const el=$('#iw_tn'),mn=$('#iw_mn');if(!el)return;const k=$('#iw_k').value,ib=k.startsWith('b:')&&M.iwt==='in';el.hidden=!ib;if(!ib||M.iwx)mn.hidden=true;if(!ib)return;
+ if(M.iwx){el.innerHTML='<p class="rd" style="margin:0 0 10px;font-size:13px">هذا السحب ينزل في اليومي. لو تبغاه على عقد مستأجر، احذف السحب واسحبه من جديد.</p>';return}
+ const r=HD().irec.find(x=>x.id===M.iwr),m=trMatch('*',[r.note||'',$('#iw_n').value],inAcc(r.acc)?.name||''),keys=m.L.map(trKey),sg='>'+keys.join();
+ if(M.iwsg!==sg){M.iwsg=sg;if(!(M.iwc==='man'&&M.iwman))M.iwc=m.auto?keys[0]:keys.length?'':'man'}
+ const T={num:'حصلت رقم العقد في الملاحظة',name:'رقم العقد ما حصلته، والاسم مطابق',like:'رقم العقد ما حصلته، وفيه اسم يشبهه. اختر:',note:'رقم العقد ما حصلته، وفيه اسم مستأجر مكتوب في الملاحظة. اختر:','':'ما حصلت المستأجر، لا برقم العقد ولا بالاسم. اختر العمارة، أو اضغط إلغاء وتبقى الحوالة معلّقة'}[m.how]+(['num','name'].includes(m.how)&&!m.auto?(m.L.length>1?'، وفيه أكثر من عقد. اختر:':', لكن ما بقى عليه دفعات. اختر:'.replace(',','،')):'');
+ const c=m.L.find(x=>trKey(x)===M.iwc);
+ el.innerHTML=`<label class="fld" style="margin-bottom:6px">ينزل على</label><p class="rd" style="margin:0 0 6px;font-size:13px">${T}</p>${m.L.length?`<div class="trl">${m.L.map(x=>trBtn('inwc',trKey(x),M.iwc===trKey(x),x,1,!(x.un>0))).join('')}<button type="button" data-act="inwc" data-k="man" class="${M.iwc==='man'?'on':''}"><b>أختار العمارة بنفسي</b></button></div>`:''}${c?trPv(c.a,c.un):''}`;
+ const on=M.iwc==='man';if(on&&(mn.hidden||!mn.innerHTML))inManUI();mn.hidden=!on;if(on)inManPv()}
+const trVac=(b,skip)=>{const U=new Set([...b.a.filter(a=>!a.cl&&a.id!==skip).map(a=>a.uid),...b.y.filter(y=>y.lk===false).map(y=>y.uid)].filter(Boolean));return (b.u||[]).filter(u=>!U.has(u.id))};
+const trUt=u=>[u.n||'بدون رقم',u.fl===''||u.fl==null?'':u.fl=='0'?'أرضي':'الطابق '+u.fl].filter(Boolean).join(' · ');
+/* تنرسم بس لما تتغير العمارة أو الاختيار، عشان اللي انكتب في المستأجر الجديد ما يضيع */
+function inManKeep(){if($('#nt_n'))M.nt={n:$('#nt_n').value,u:$('#nt_u')?.value||'',c:$('#nt_c').value,s:$('#nt_s').value,y:$('#nt_y').value,m:$('#nt_m').value,r:$('#nt_r').value}}
+function inManUI(){const mn=$('#iw_mn');inManKeep();const b=akB(M.iwb),w=M.iww2||'';let h='';
+ if(b&&w==='old'){const L=b.a.map(a=>({b,a,un:trRest(a)})).filter(x=>!x.a.cl||x.un>0).sort((x,y)=>(y.un>0)-(x.un>0)||String(x.a.tn||'').localeCompare(String(y.a.tn||''),'ar'));
+  h=L.length?`<div class="trl trs">${L.map(x=>trBtn('inwe',x.a.id,M.iwe===x.a.id,x,0,!(x.un>0))).join('')}</div>`:'<p class="rd" style="margin:0;font-size:13px">ما فيه مستأجرين في هذي العمارة</p>'}
+ if(b&&w==='new'){const V=trVac(b),t=M.nt||{n:inAcc(HD().irec.find(x=>x.id===M.iwr)?.acc)?.name||'',u:'',c:'',s:'',y:'',m:'',r:''};
+  h=`<label class="fld">اسم المستأجر<input id="nt_n" value="${esc(t.n)}"></label>
+  ${V.length?`<label class="fld">الشقة<select id="nt_u"><option value="">— اختر الشقة الفاضية —</option>${V.map(u=>lkOpt(u.id,trUt(u),t.u===u.id)).join('')}</select></label>`:'<p class="cout" style="font-weight:700;margin:0 0 10px;font-size:13px">ما فيه شقق فاضية في هذي العمارة. أضف الوحدة أو أقفل المستأجر القديم من صفحة العقارات أول</p>'}
+  <div class="g2"><label class="fld">رقم العقد (اختياري)<input id="nt_c" value="${esc(t.c)}"></label><label class="fld">قيمة الإيجار (اختياري)<input id="nt_r" inputmode="decimal" value="${esc(t.r)}"></label></div>
+  <label class="fld">بداية الإيجار (اختياري)<input type="date" id="nt_s" value="${esc(t.s)}"></label>
+  <div class="g2"><label class="fld">المدة: سنة (اختياري)<input id="nt_y" inputmode="numeric" value="${esc(t.y)}"></label><label class="fld">شهر<input id="nt_m" inputmode="numeric" value="${esc(t.m)}"></label></div>`}
+ mn.innerHTML=`<label class="fld" style="margin-bottom:8px">العمارة<select id="iw_b"><option value="">— اختر العمارة —</option>${(S.ak?.b||[]).map(x=>lkOpt(x.id,x.n,M.iwb===x.id)).join('')}</select></label>${b?`<div class="seg t2 t3w" style="margin-bottom:8px">${[['day','يومي'],['old','مستأجر موجود'],['new','مستأجر جديد']].map(([v,t])=>`<button type="button" data-act="inwm2" data-v="${v}" class="${w===v?'on':''}">${t}</button>`).join('')}</div>${h}<div id="iw_pv"></div>`:''}`;inManPv()}
+function inManPv(){const e=$('#iw_pv');if(!e)return;const a=M.iww2==='old'&&akB(M.iwb)?.a.find(y=>y.id===M.iwe);e.innerHTML=a?trPv(a,trRest(a)):M.iww2==='new'?'<p class="rd" style="margin:0;font-size:13px">المبلغ ينزل عنده دفعة مسددة. باقي الدفعات تضيفها من صفحة العقارات.</p>':''}
+/* مستأجر جديد ومعه الدفعة المسددة من الحوالة، بعملية وحدة */
+function inNewSave(r,base){const b=akB(M.iwb),n=$('#nt_n').value.replace(/\s+/g,' ').trim(),ui=$('#nt_u')?.value||'',c=$('#nt_c').value.trim(),st=$('#nt_s').value,num=id=>{const v=$(id).value.trim();return v?toNum(v):null},yr=num('#nt_y'),mo=num('#nt_m'),rent=num('#nt_r');
+ if(!n)return toast('اكتب اسم المستأجر');const u=trVac(b).find(x=>x.id===ui);if(!u)return toast(trVac(b).length?'اختر الشقة':'ما فيه شقق فاضية في هذي العمارة');
+ if([yr,mo].some(v=>v!=null&&(v<0||v%1)))return toast('المدة لازم رقم صحيح');if(rent!=null&&!(rent>0))return toast('قيمة الإيجار غير صحيحة');
+ const q=trRuns(c).join('-'),all=(S.ak?.b||[]).flatMap(z=>z.a.map(a=>({b:z,a}))),d1=q&&all.find(x=>trRuns(x.a.tc).join('-')===q);
+ if(d1)return toast(`رقم العقد مسجل عند ${trTn(d1.b,d1.a)} — ${d1.b.n}`);
+ const same=b.a.find(a=>!a.cl&&trNm(a.tn).join(' ')===trNm(n).join(' ')),aid=M.iwa||(M.iwa=uid()),w=M.iww||(M.iww=uid()),sp=akStamp();
+ const go=()=>trRun(d=>{const b1=d.b.find(y=>y.id===b.id);if(!b1)throw {stop:1,message:'العمارة انحذفت من جهاز ثاني'};b1.a=b1.a.filter(a=>a.id!==aid);
+   if(!trVac(b1).some(x=>x.id===ui))throw {stop:1,message:'الشقة انحجزت من جهاز ثاني، اختر غيرها'};
+   b1.a.unshift({id:aid,n:'',t:'',s:st,yr,mo,dy:null,r:rent,dp:null,ic:true,p:[{d:base.date,m:base.amount,ok:true,tr:{w,inh:r.id,inAcc:r.acc,inName:base.inName,d:base.date,n:base.note,by:me.name,at:Date.now()}}],e:[],cf:'',cl:false,ins:{m:null,st:'held',ded:null,dn:'',d:'',on:false},rn:false,tn:n,tc:c,uid:ui,un:u.n||'',cb:sp,ub:sp});
+   return `أضاف مستأجر من حوالة واردة: ${n} (شقة ${u.n||''}) — ${b.n}، ودفعة مسددة ${fmt(base.amount)} من «${base.inName}»`},()=>{closeM();render();toast('انضاف المستأجر والدفعة مسددة')});
+ ask(`${same?`تنبيه: فيه مستأجر بنفس الاسم في ${trTn(b,same)}. `:''}${rent&&base.amount>rent?'تنبيه: المبلغ أكبر من قيمة الإيجار. ':''}إضافة مستأجر جديد "${n}" في ${b.n}، شقة ${trUt(u)}${c?'، عقد '+c:''}، وتنزل عنده دفعة مسددة ${fmt(base.amount)} من حوالة "${base.inName}"؟`,'إضافة وسحب',go)}
 /* تعديل سحب على عقد: المبلغ والتاريخ والملاحظة على نفس المستأجر */
 function inTenModal(x){const r=HD().irec.find(y=>y.id===x.inh);if(!r)return;M={iwr:r.id,iwx:x.id,iwten:1};
  modal(`<h3>تعديل سحب — ${esc(x.inName)}</h3><p class="rd" style="margin-top:-6px">${esc(inLoc(x))} · المتاح للسحب <b class="num cin">${fmt(inRem(r,x.id))}</b></p>
@@ -2093,7 +2124,7 @@ function inWModal(rid,x){
  ${x?'':`<div class="seg t2" id="iwseg"><button data-act="inwt" data-t="in" class="on">دخل في مكانه</button><button data-act="inwt" data-t="ret">مرتجع من شخص</button></div>`}
  <div class="g2"><label class="fld">المبلغ<input id="iw_a" inputmode="decimal" value="${x?x.amount:rem}"></label><label class="fld">التاريخ<input type="date" id="iw_d" value="${x?x.date||'':r.date||today()}"></label></div>
  <div id="iw_in"><label class="fld">المكان<select id="iw_k"><option value="">— اختر المكان —</option>${!x&&(S.ak?.b||[]).length?lkOpt('b:*','عقارات'):''}${locs.map(l=>`<option value="${esc(l.k)}" ${x&&x._k===l.k?'selected':''}>${esc(l.n)}</option>`).join('')}</select></label>
- <div id="iw_tn" hidden></div>
+ <div id="iw_tn" hidden></div><div id="iw_mn" hidden></div>
  <div id="iw_cv"><label class="fld" style="margin-bottom:6px">الضريبة</label><div class="seg" id="iw_vs"><button data-act="inwv" data-v="y" class="p">يوجد ضريبة (شامل الضريبة)</button><button data-act="inwv" data-v="n" class="p">لا يوجد ضريبة</button></div>
  <label class="fld">التصنيف${cbxHTML(x&&x._k||'',x&&x.cat||'')}</label></div></div>
  <div id="iw_rt"><p class="rd" style="margin:0 0 8px;font-size:13px">لو رجّع من الفلوس اللي حوّلناها له: ينقص رصيده في حسابات الأشخاص والمحلات، وما تنحسب دخل.</p>
@@ -2109,7 +2140,7 @@ document.addEventListener('change',e=>{
  if(e.target.id==='ix_a')$('#ix_nw').hidden=e.target.value!=='__new';
  if(e.target.id==='ia_s')$('#ia_nw').hidden=e.target.value!=='__new';
  if(e.target.id==='ha_s')$('#ha_nw').hidden=e.target.value!=='__new';
- if(e.target.id==='iw_b')M.iwb=e.target.value;
+ if(e.target.id==='iw_b'){M.iwb=e.target.value;M.iwe='';inManKeep();if(M.nt)M.nt.u='';$('#iw_mn').innerHTML='';inManUI()}
  if(e.target.id==='iw_k'){CBX.e_c=e.target.value;const i=$('#e_c');if(i){i.value='';$('#e_c_l').hidden=true}inWUI()}
 });
 document.addEventListener('input',e=>{if((e.target.id==='iw_n'||e.target.id==='iw_a')&&$('#iw_tn'))inTenUI()});
@@ -2150,7 +2181,9 @@ const inAct={
  inwm:d=>inWModal(d.id),
  inwt:d=>{M.iwt=d.t;inWUI()},
  inwv:d=>{M.iwv=d.v;inWUI()},
- inwc:d=>{M.iwc=d.k;inTenUI()},
+ inwc:d=>{M.iwc=d.k;M.iwman=d.k==='man';inTenUI()},
+ inwm2:d=>{M.iww2=d.v;inManUI()},
+ inwe:d=>{M.iwe=d.k;const l=$('.trs'),t=l?.scrollTop||0;inManUI();if($('.trs'))$('.trs').scrollTop=t},
  inwedit:d=>{if(isAdmin())inEModal(d.id)},
  inwsave:()=>{if(!S.akOk)return toast('انتظر تحميل العقارات');const r=HD().irec.find(x=>x.id===M.iwr);if(!r)return;const xid=M.iwx,x=xid&&inAll().find(y=>y.id===xid);if(xid&&!x)return;
   const a=r2(toNum($('#iw_a').value)),rem=inRem(r,xid),nm=inAcc(r.acc)?.name||'',base={amount:a,date:$('#iw_d').value,note:$('#iw_n').value.trim(),inh:r.id,inAcc:r.acc,inName:nm};
@@ -2163,7 +2196,9 @@ const inAct={
    if(x)return edAsk(`حفظ التعديل: مرتجع ${fmt(a)} ← رصيد ${ha.name}؟`,()=>{const it=HD().iret.find(y=>y.id===xid);if(it){Object.assign(it,rec,{editedBy:me.name});done('تم التعديل')}});
    return ask(`مرتجع ${fmt(a)} من "${nm}"؟ ينقص رصيد "${ha.name}" من ${fmt(hr)} إلى ${fmt(r2(hr-a))}، وما ينحسب دخل.`,'سحب',()=>{HD().iret.push({id:uid(),...rec,by:me.name,at:Date.now()});done('تم، ونقص رصيد '+ha.name)})}
   let k=$('#iw_k').value;if(!k)return toast('اختر المكان');const ib=k.startsWith('b:');
-  if(ib&&!x){inTenUI();if(!M.iwc)return toast('اختر ينزل على مين');if(M.iwc!=='day'){const [tb,ta]=M.iwc.split('|');return inTenSave(r,null,tb,ta,base,edAsk)}if(k==='b:*'){if(!M.iwb)return toast('اختر العمارة');k='b:'+M.iwb}}
+  if(ib&&!x){inTenUI();if(!M.iwc)return toast('اختر ينزل على مين');if(M.iwc!=='man'){const [tb,ta]=M.iwc.split('|');return inTenSave(r,null,tb,ta,base,edAsk)}
+   if(!akB(M.iwb))return toast('اختر العمارة');if(!M.iww2)return toast('اختر: يومي أو مستأجر موجود أو مستأجر جديد');
+   if(M.iww2==='old')return M.iwe?inTenSave(r,null,M.iwb,M.iwe,base,edAsk):toast('اختر المستأجر');if(M.iww2==='new')return inNewSave(r,base);k='b:'+M.iwb}
   const L=getL(k);if(!L||locked(k))return toast('المكان غير متاح');
   if(!ib&&!M.iwv)return toast('اختر: يوجد ضريبة أو لا يوجد ضريبة');
   const c=ib?'':canonCat($('#e_c').value,L),rec={type:'in',...base,cat:c,pay:'',vat:!ib&&M.iwv==='y'?vatOf(a):0},tx=`${locName(k)}${c?' — '+c:''}${rec.vat?' — شامل ضريبة '+fmt(rec.vat):''}`;
