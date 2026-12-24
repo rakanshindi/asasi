@@ -1695,7 +1695,9 @@ const LGL={amount:'المبلغ',value:'القيمة',net:'الصافي',name:'�
 const LGM=new Set(['amount','value','net','basic','housing','transport','other','vatAmt']);
 function lgDesc(ops,now){
  const J=v=>{try{return JSON.parse(v)}catch(e){return {}}},find=p=>J(now.get(p)||LAST.get(p)||'{}'),nm=p=>find(p).name||'';
- const place=o=>Array.isArray(o.locs)&&o.locs.length>1?o.locs.map(k=>place(dueKO(k))).join(' + '):o.sec==='projects'?(o.pid?pLb(find('projects/'+o.pid))+' '+(nm('projects/'+o.pid)||'محذوف'):SEC.projects):o.sec==='akar'?'عقار '+(akB(o.bid)?.n||dueBlds().find(b=>b.id===o.bid)?.name||''):o.sec==='assets'?SEC.assets:SEC[o.sec]||'';
+ /* الموظف بدون صلاحية المشاريع ما تنزل عنده، فناخذ الاسم من قائمة الاستحقاق */
+ const proj=id=>{let p=find('projects/'+id);if(!p.name)p=dueProjs(1).find(x=>x.id===id)||p;return pLb(p)+' '+(p.name||(can('projects')?'محذوف':'(اسمه غير ظاهر للموظف)'))};
+ const place=o=>Array.isArray(o.locs)&&o.locs.length>1?o.locs.map(k=>place(dueKO(k))).join(' + '):o.sec==='projects'?(o.pid?proj(o.pid):SEC.projects):o.sec==='akar'?'عقار '+(akB(o.bid)?.n||dueBlds().find(b=>b.id===o.bid)?.name||''):o.sec==='assets'?SEC.assets:SEC[o.sec]||'';
  const person=o=>nm('hacc/'+o.acc)||nm('payroll/'+o.acc);
  const V=(k,v,col,o)=>{if(k==='loc')return place(o);if(v==null||v===''||v===false)return 'فاضي';if(LGM.has(k)||(k==='vat'&&typeof v==='number'))return fmt(v);
   if(k==='vat')return v==='y'?'شامل الضريبة':'بدون ضريبة';if(k==='type')return ({in:'دخل',out:'مصروف',person:'شخص',shop:'محل'})[v]||String(v);
