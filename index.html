@@ -1834,17 +1834,17 @@ function lgDesc(ops,now){
  return r+(k<L.length?'\nو '+(L.length-k)+' عملية ثانية بنفس الوقت':'')}
 /* الصفحة: نفس شكل سجل التعديلات اللي كان في العقارات */
 const LGR={owner:'المدير الأساسي',admin:'مدير',manager:'مدير',viewer:'موظف',emp:'موظف'};
-/* المساحة الباقية (للمدير الأساسي فقط): الرقم من قوقل ينحفظ في backups/storage من GitHub، والموقع يقرأه بس لما يضغط «تحديث». آخر رقم يبقى محفوظ في الجهاز */
+/* المساحة الباقية (للمدير الأساسي فقط): GitHub يحسب الرقم مرة في اليوم ويحفظه في backups/storage، والموقع يقرأه بس لما يضغط «تحديث». آخر رقم يبقى محفوظ في الجهاز */
 const STK='asasi_stg',STMAX=1024;let stBusy=false;
 const stGet=()=>{try{const x=JSON.parse(localStorage.getItem(STK)||'null');return x&&x.bytes>0?x:null}catch(e){return null}};
 function stBar(){if(!isOwn())return '';const x=stGet(),up=`<span class="stu">${stBusy?'⏳ لحظة':'🔄 تحديث'}</span>`,dis=stBusy?' disabled':'';
  if(!x)return `<button class="stg" data-act="stup"${dis}><span>💾 المساحة الباقية: اضغط تحديث</span>${up}</button>`;
  const u=Math.ceil(x.bytes/1048576),l=Math.max(0,STMAX-u),t=new Date(x.at),h=t.getHours();
- return `<button class="stg ${u>=950?'d':u>=800?'w':''}" data-act="stup"${dis}><span>💾 الباقي <b class="num">${l}</b> ميجا من <span class="num">${STMAX}</span> <i>· مستخدم <span class="num">${Math.round(u/STMAX*100)}%</span></i> <i>· <span class="num">${t.getDate()}/${t.getMonth()+1}</span> <span class="num">${h%12||12}:${String(t.getMinutes()).padStart(2,'0')}</span> ${h<12?'ص':'م'}</i></span>${up}</button>`}
+ return `<button class="stg ${u>=950?'d':u>=800?'w':''}" data-act="stup"${dis}><span>💾 الباقي تقريبًا <b class="num">${l}</b> ميجا من <span class="num">${STMAX}</span> <i>· مستخدم <span class="num">${Math.round(u/STMAX*100)}%</span></i> <i>· <span class="num">${t.getDate()}/${t.getMonth()+1}</span> <span class="num">${h%12||12}:${String(t.getMinutes()).padStart(2,'0')}</span> ${h<12?'ص':'م'}</i></span>${up}</button>`}
 async function stUp(){if(stBusy||!isOwn())return;if(navigator.onLine===false)return toast('ما فيه اتصال بالإنترنت');
  stBusy=true;const show=()=>{const e=$('.stg');if(e)e.outerHTML=stBar()};show();let m;
  try{const d=await Promise.race([db.collection('backups').doc('storage').get({source:'server'}),new Promise((_,no)=>setTimeout(()=>no({code:'timeout'}),15000))]);
-  if(d.exists&&d.data().bytes>0){const x=d.data();try{localStorage.setItem(STK,JSON.stringify({bytes:x.bytes,at:x.at}))}catch(e){}m='تم تحديث المساحة'}else m='رقم المساحة ما وصل من قوقل للحين'}
+  if(d.exists&&d.data().bytes>0){const x=d.data();try{localStorage.setItem(STK,JSON.stringify({bytes:x.bytes,at:x.at}))}catch(e){}m='تم تحديث المساحة'}else m='رقم المساحة ما انحسب للحين'}
  catch(e){console.error('storage',e);m=e.code==='resource-exhausted'?'خلص حد Firebase اليومي، جرب بكرة':'تعذر التحديث، تأكد من النت'}
  finally{stBusy=false;show()}
  toast(m)}
