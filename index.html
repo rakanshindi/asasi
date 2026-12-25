@@ -625,8 +625,8 @@ function ask(msg,ok,cb,danger,onNo){$('#ov2')?.remove();ACB=cb;ACN=onNo||null;co
 function ask2(msg,ok,cb,onNo){ask(msg,ok,()=>ask('تأكيد نهائي: '+msg,'تأكيد نهائي',cb,1,onNo),1,onNo)}
 const conf=(two,msg,ok,cb,onNo)=>two?ask2(msg,ok,cb,onNo):ask(msg,ok,cb,0,onNo);
 /* تنبيه التكرار: يعرض القيود المشابهة، موافق = يكمل، إلغاء = يرجع */
-function dupAsk(title,cards,cb){$('#ov2')?.remove();ACB=cb;ACN=null;const o=document.createElement('div');o.className='ov';o.id='ov2';o.style.zIndex=26;
- o.innerHTML=`<div class="md" role="alertdialog" style="max-width:440px"><h3 style="font-size:19px;line-height:1.4">⚠️ ${esc(title)}</h3><p class="rd" style="margin-top:-6px">${cards.length>1?'فيه '+cards.length+' قيود مسجلة بنفس البيانات:':'فيه قيد مسجل بنفس البيانات:'}</p><div class="dups">${cards.join('')}</div><p style="font-weight:700;margin:12px 0 0">تبي تحفظ على كل حال؟</p><div class="mact"><button class="btn pri" data-act="askok">موافق</button><button class="btn" data-act="askno">إلغاء</button></div></div>`;
+function dupAsk(title,cards,cb,soft){$('#ov2')?.remove();ACB=cb;ACN=null;const o=document.createElement('div');o.className='ov';o.id='ov2';o.style.zIndex=26;
+ o.innerHTML=`<div class="md" role="alertdialog" style="max-width:440px"><h3 style="font-size:19px;line-height:1.4">${soft?'ℹ️':'⚠️'} ${esc(title)}</h3><p class="rd" style="margin-top:-6px">${cards.length>1?'فيه '+cards.length+' قيود مسجلة بنفس البيانات:':'فيه قيد مسجل بنفس البيانات:'}</p><div class="dups">${cards.join('')}</div><p style="font-weight:700;margin:12px 0 0">تبي تحفظ على كل حال؟</p><div class="mact"><button class="btn pri" data-act="askok">موافق</button><button class="btn" data-act="askno">إلغاء</button></div></div>`;
  document.body.appendChild(o)}
 const dupI=(items,r,skip)=>items.filter(x=>x.id!==skip&&x.date===r.date&&x.type===r.type&&Math.round(+x.amount*100)===Math.round(+r.amount*100));
 const LEDK=['personal','office','contracting'];
@@ -638,6 +638,16 @@ const dupCard=x=>x._k&&!canK(x._k)?`<div class="dupc"><div><b>${dshow(x.date)}</
 const dupA=(r,skip)=>S.assets.items.filter(x=>x.id!==skip&&(x.name||'').trim()===r.name&&Math.round(+x.value*100)===Math.round(+r.value*100));
 const dupACard=x=>`<div class="dupc"><div><b>${esc(x.name)}</b> · القيمة <b class="num">${fmt(x.value)}</b> · العدد <b class="num">${fmt(x.count)}</b></div><div>التصنيف: ${esc(x.cat||'بدون تصنيف')}${x.pdate?' · تاريخ الشراء: '+dshow(x.pdate):''}</div>${x.note?`<div>الملاحظة: ${esc(x.note)}</div>`:''}<div class="rd">أضافه: ${esc(x.by||'—')}${x.editedBy?' · عدّله: '+esc(x.editedBy):''}</div></div>`;
 const withDup=(d,title,cards,go)=>d.length?dupAsk(title,cards,go):go();
+/* تكرار المبلغ في الحسابات: نفس الحساب تنبيه واضح، وحساب ثاني تنبيه أخف (تشابه المبالغ بين الناس عادي) */
+const hdDupCard=(x,same)=>`<div class="dupc"${same?'':' style="background:var(--card2)"'}><div${same?' class="cout"':''} style="font-weight:800">${same?'مسجل في نفس الحساب':'في حساب: '+esc(hdAcc(x.acc)?.name||'')}</div><div><b>${dshow(x.date)}</b> · <b class="num">${fmt(x.amount)}</b></div>${x.note?`<div>الملاحظة: ${esc(x.note)}</div>`:''}<div class="rd">أضافه: ${esc(x.by||'—')}${x.editedBy?' · عدّله: '+esc(x.editedBy):''}</div></div>`;
+function hdDup(rec,skip,go){const D=HD().hrec.filter(x=>x.id!==skip&&x.date===rec.date&&Math.round(+x.amount*100)===Math.round(+rec.amount*100)),A=D.filter(x=>x.acc===rec.acc),B=D.filter(x=>x.acc!==rec.acc);
+ if(!D.length)return go();
+ dupAsk(A.length?'المبلغ مسجل من قبل في نفس الحساب':'نفس المبلغ والتاريخ مسجل في حساب ثاني',[...A.map(x=>hdDupCard(x,1)),...B.map(x=>hdDupCard(x,0))],go,!A.length)}
+/* تكرار الحوالة: نفس الحوالة مسجلة في الوارد، أو دخل بنفس المبلغ والتاريخ في قسم (بدون السحوبات من نفس الحوالات) */
+function inDup(rec,skip,go){const d1=HD().irec.filter(x=>x.id!==skip&&x.date===rec.date&&Math.round(+x.amount*100)===Math.round(+rec.amount*100)),d2=dupAll({...rec,type:'in'}).filter(x=>!(skip&&x.inh===skip)&&!d1.some(r=>r.id===x.inh));
+ withDup([...d1,...d2],'يوجد قيد مشابه مسجّل مسبقاً',[...d1.map(x=>`<div class="dupc"><div class="cout" style="font-weight:800">مسجلة في: حوالات واردة</div><div>${esc(inRLine(x))}</div></div>`),...d2.map(dupCard)],go)}
+/* عند التعديل: ننبه بس لو تغيّر المبلغ أو التاريخ (أو الحساب في الحسابات) */
+const recMv=(o,n)=>o.date!==n.date||Math.round(+o.amount*100)!==Math.round(+n.amount*100);
 function askNo(){$('#ov2')?.remove();const f=ACN;ACN=ACB=null;f&&f()}
 
 /* زر تصوير الفاتورة وخانات الضريبة للقيد الموزّع والأصول */
@@ -2238,11 +2248,10 @@ const inAct={
   if(!(a>0))return toast('اكتب المبلغ');const W=id?inMap()[id]||[]:[];if(a<inSum(W))return toast('المبلغ ما يصير أقل من المسحوب منه ('+fmt(inSum(W))+')');
   const rec={acc:aid,date:$('#ir_d').value,amount:a,note:$('#ir_n').value.trim()},nm=nn||inAcc(aid)?.name||'';if(!rec.date)return toast('اختر التاريخ');
   if(id){const old=HD().irec.find(x=>x.id===id),mv=old.acc!==aid;if(mv&&inLk(W))return;
-   return linkAsk(`حفظ تعديل الحوالة: ${fmt(a)} من ${nm}؟`,[inRLine(old)+'  (قبل)',...W.map(inWLine)],mv&&W.length?'السحوبات بتنتقل معها للشخص الجديد.':'','حفظ التعديل',()=>{Object.assign(HD().irec.find(x=>x.id===id),rec,{editedBy:me.name});
-    if(mv)W.forEach(x=>{const it=x._ten?null:x._ret?HD().iret.find(y=>y.id===x.id):getL(x._k)?.items.find(y=>y.id===x.id);if(it){it.inAcc=aid;it.inName=nm}});save();if(mv)trName(W,aid,nm);closeM();render();toast('تم التعديل')})}
-  /* التكرار: نفس الحوالة مسجلة هنا، أو دخل بنفس المبلغ والتاريخ مسجل في قسم */
-  const d1=HD().irec.filter(x=>x.date===rec.date&&Math.round(x.amount*100)===Math.round(a*100)),d2=dupAll({...rec,type:'in'}).filter(x=>!d1.some(r=>r.id===x.inh));
-  withDup([...d1,...d2],'يوجد قيد مشابه مسجّل مسبقاً',[...d1.map(x=>`<div class="dupc"><div class="cout" style="font-weight:800">مسجلة في: حوالات واردة</div><div>${esc(inRLine(x))}</div></div>`),...d2.map(dupCard)],()=>ask(`إضافة حوالة ${fmt(a)} من "${nm}"${hl?' وربطه بحسابه في حسابات الأشخاص والمحلات':''}؟`,'إضافة',()=>{
+   const chk=go=>recMv(old,rec)?inDup(rec,id,go):go();
+   return chk(()=>linkAsk(`حفظ تعديل الحوالة: ${fmt(a)} من ${nm}؟`,[inRLine(old)+'  (قبل)',...W.map(inWLine)],mv&&W.length?'السحوبات بتنتقل معها للشخص الجديد.':'','حفظ التعديل',()=>{Object.assign(HD().irec.find(x=>x.id===id),rec,{editedBy:me.name});
+    if(mv)W.forEach(x=>{const it=x._ten?null:x._ret?HD().iret.find(y=>y.id===x.id):getL(x._k)?.items.find(y=>y.id===x.id);if(it){it.inAcc=aid;it.inName=nm}});save();if(mv)trName(W,aid,nm);closeM();render();toast('تم التعديل')}))}
+  inDup(rec,'',()=>ask(`إضافة حوالة ${fmt(a)} من "${nm}"${hl?' وربطه بحسابه في حسابات الأشخاص والمحلات':''}؟`,'إضافة',()=>{
    if(nn){aid=uid();HD().iacc.push({id:aid,name:nn,note:'',...(hl?{hl}:{}),by:me.name,at:Date.now()})}
    HD().irec.push({id:uid(),...rec,acc:aid,by:me.name,at:Date.now()});save();closeM();go('ins',aid);toast('تم الحفظ')}))},
  inrecdel:d=>{const r=HD().irec.find(x=>x.id===d.id);if(!r)return;const W=inMap()[r.id]||[];if(inLk(W))return;
@@ -2403,10 +2412,11 @@ const hdAct={
   if(id){const o=r2(hdEnt(x=>x.hold===id).reduce((t,x)=>t+(+x.amount||0),0));if(a<o)return toast('المبلغ ما يصير أقل من المسحوب منه مباشرة ('+fmt(o)+')')}
   const rec={acc:id&&$('#hx_a')?$('#hx_a').value:view.arg,date:$('#hr_d').value,amount:a,note:$('#hr_n').value.trim()};
   if(id){const old=HD().hrec.find(x=>x.id===id),L=hdEnt(x=>x.hold===id);
-   return linkAsk(`حفظ تعديل المبلغ: ${fmt(a)} · ${hdAcc(rec.acc)?.name||''}؟`,[recLine(old)+'  (قبل)',...L.map(entLine)],rec.acc!==old.acc&&L.length?'السحوبات بتنتقل معه للحساب الجديد.':'','حفظ التعديل',()=>{if(rec.acc!==old.acc)moveEnts(L,rec.acc);Object.assign(old,rec,{editedBy:me.name});save();closeM();render();toast('تم التعديل')})}
-  conf(!!id,`${id?'حفظ تعديل المبلغ إلى':'إضافة مبلغ'} ${fmt(a)} في حساب "${hdAcc(view.arg)?.name||''}"؟`,id?'حفظ التعديل':'إضافة',()=>{
+   const chk=go=>recMv(old,rec)||old.acc!==rec.acc?hdDup(rec,id,go):go();
+   return chk(()=>linkAsk(`حفظ تعديل المبلغ: ${fmt(a)} · ${hdAcc(rec.acc)?.name||''}؟`,[recLine(old)+'  (قبل)',...L.map(entLine)],rec.acc!==old.acc&&L.length?'السحوبات بتنتقل معه للحساب الجديد.':'','حفظ التعديل',()=>{if(rec.acc!==old.acc)moveEnts(L,rec.acc);Object.assign(old,rec,{editedBy:me.name});save();closeM();render();toast('تم التعديل')}))}
+  hdDup(rec,'',()=>conf(!!id,`${id?'حفظ تعديل المبلغ إلى':'إضافة مبلغ'} ${fmt(a)} في حساب "${hdAcc(view.arg)?.name||''}"؟`,id?'حفظ التعديل':'إضافة',()=>{
    if(id)Object.assign(HD().hrec.find(x=>x.id===id),rec,{editedBy:me.name});else HD().hrec.push({id:uid(),...rec,by:me.name,at:Date.now()});
-   save();closeM();render();toast('تم الحفظ')})},
+   save();closeM();render();toast('تم الحفظ')}))},
  hdrecdel:d=>{const r=HD().hrec.find(x=>x.id===d.id);if(!r)return;
   const L=hdEnt(x=>x.hold===r.id);
   linkAsk(`حذف ${recLine(r)}؟`,L.map(entLine),[L.length?asNote(L,'بينحذف المبلغ وكل السحوبات اللي منه.'):'',r.rd?'المبلغ مربوط بإيصال تحويل. الإيصال يبقى على الاستحقاق، والمبلغ بس اللي ينحذف.':''].filter(Boolean).join(' '),'حذف',()=>{dropEnts(L);HD().hrec=HD().hrec.filter(x=>x.id!==r.id);save();render();toast('تم الحذف')})},
