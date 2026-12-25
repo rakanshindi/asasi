@@ -754,9 +754,11 @@ function spSum(){
  return {sel,tc,sc};
 }
 
+/* دخل نازل من دفعة عقد: مبلغه يتعدل من «دفعات العقد» بس، عشان الرقمين يبقون متطابقين */
+const payOf=(L,x)=>x&&x.payId&&L.contract?.payments.find(y=>y.itemId===x.id)||null;
 function entryModal(k,type,id){
- const L=getL(k),x=id?L.items.find(i=>i.id===id):null;
- M={k,id,type:x?x.type:type,vat:x?(x.due?'':enVat(x)>0?'y':'n'):'',img:null,edue:!!(x&&x.due)};
+ const L=getL(k),x=id?L.items.find(i=>i.id===id):null,pl=payOf(L,x);
+ M={k,id,type:x?x.type:type,vat:x?(x.due?'':enVat(x)>0?'y':'n'):'',img:null,edue:!!(x&&x.due),epay:!!pl};
  modal(`<h3>${x?'تعديل حركة':'إضافة حركة'} — ${esc(titleOf(k))}</h3>
  <div class="seg" id="eseg"><button data-act="etype" data-type="in" class="i ${M.type==='in'?'on':''}">دخل</button><button data-act="etype" data-type="out" class="o ${M.type==='out'?'on':''}">مصروف</button></div>
  ${x&&x.due?'':`<div id="du_pk"><label class="btn pri" style="width:100%;cursor:pointer;margin:0 0 6px">📷 صوّر الفاتورة أو ارفعها<input type="file" id="du_f" accept="image/*,application/pdf,.pdf" style="position:absolute;width:1px;height:1px;opacity:0"></label>
@@ -764,7 +766,8 @@ function entryModal(k,type,id){
   <div class="qrs" id="du_qs" hidden></div>
   ${x&&x.img?`<p class="rd" style="margin:-4px 0 8px;font-size:13px">فيه صورة محفوظة <button type="button" class="lnk" data-act="entimg" data-id="${x.imgId||x.id}">عرض</button> — ارفع صورة جديدة لو تبي تغيّرها</p>`:''}
   <img id="du_pv" hidden alt="" style="max-width:100%;max-height:180px;border-radius:10px;border:1px solid var(--line);margin:0 0 10px"></div>`}
- <div class="g2"><label class="fld">التاريخ<input type="date" id="e_d" value="${x?x.date||'':''}"></label><label class="fld">المبلغ<input id="e_a" inputmode="decimal" value="${x?x.amount:''}" placeholder="0"></label></div>
+ <div class="g2"><label class="fld">التاريخ<input type="date" id="e_d" value="${x?x.date||'':''}"></label><label class="fld">المبلغ<input id="e_a" inputmode="decimal" value="${x?x.amount:''}" placeholder="0" ${pl?'disabled':''}></label></div>
+ ${pl?'<p class="rd" style="margin:-4px 0 10px;font-size:13px">هذا المبلغ من دفعة عقد، وتعديله من زر «دفعات العقد» في نفس الصفحة، والدخل يتعدل لحاله.</p>':''}
  ${x&&x.due?`<p class="rd" style="margin:-4px 0 10px;font-size:13px">الضريبة تتبع الاستحقاق${enVat(x)>0?': <b class="num">'+fmt(x.vat)+'</b>':' (بدون ضريبة)'}</p>`:`<label class="fld" style="margin-bottom:6px">الضريبة</label><div class="seg" id="du_vs"><button data-act="duvat" data-v="y" class="p">يوجد ضريبة (شامل الضريبة)</button><button data-act="duvat" data-v="n" class="p">لا يوجد ضريبة</button></div>
  <p class="rd" id="du_vi" style="margin:-6px 0 10px;font-size:13px"></p>
  <div id="du_vb" hidden>
@@ -3596,7 +3599,7 @@ const A={
   if(it.inh)return A.inwdel({id:it.id});
   const hr=S.ledgers.personal.items.some(i=>i.ref===d.id);
   ask2(py?'هذي الحركة مربوطة بدفعة عقد. حذفها يرجع الدفعة "في انتظار الدفعة". متأكد؟':hr?'حذف هذي الحركة؟ وبتنحذف حركة المرجع من الشخصي.':'حذف هذي الحركة؟','حذف',()=>{L.items=L.items.filter(x=>x.id!==d.id);dropRef(d.id);if(py){py.status='pending';py.itemId=null}save();closeM();render();toast('تم الحذف')})},
- etype:d=>{M.type=d.type;if($('#e_pw'))$('#e_pw').hidden=d.type!=='out';document.querySelectorAll('#eseg button').forEach(b=>b.classList.toggle('on',b.dataset.type===d.type));duVatUI()},
+ etype:d=>{if(M.epay&&d.type!=='in')return toast('هذا دخل من دفعة عقد، ما يصير مصروف');M.type=d.type;if($('#e_pw'))$('#e_pw').hidden=d.type!=='out';document.querySelectorAll('#eseg button').forEach(b=>b.classList.toggle('on',b.dataset.type===d.type));duVatUI()},
  esave:()=>{
   const L=getL(M.k),a=toNum($('#e_a').value);
   if(!(a>0))return toast('اكتب المبلغ');
@@ -3606,6 +3609,7 @@ const A={
   const pay=M.type==='out'&&$('#e_p')?$('#e_p').value:'';
   const rec={type:M.type,amount:Math.round(a*100)/100,date:$('#e_d').value,cat:c,note:$('#e_n').value.trim(),pay};
   const isNewCat=c&&!L.cats.includes(c),id=M.id,old=id&&L.items.find(x=>x.id===id);if(!rec.date&&(!old||old.date))return toast('اختر التاريخ');
+  if(payOf(L,old)){rec.type=old.type;rec.amount=old.amount}
   /* الضريبة: شامل 15%؛ المصروف بضريبة يحتاج صورة الفاتورة والمورد، والدخل الصورة اختيارية */
   const vat=M.vat,nid=id||uid(),newImg=M.img;let vtx='',svT=null;
   if(!M.edue){
