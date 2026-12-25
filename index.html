@@ -232,6 +232,13 @@ form label input,.fld input,.fld select,.fld textarea{margin-top:4px;color:var(-
 .sli{display:flex;align-items:center;gap:10px;padding:8px 2px;border-bottom:1px solid var(--line)}.sli>span:first-child{flex:1}.sli.tot{border-bottom:0;background:var(--card2);border-radius:10px;padding:10px 12px;margin-top:8px;font-weight:800;font-size:18px}.insi{width:110px;min-height:38px;text-align:center;padding:4px 8px}
 #toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:12px;font-weight:700;z-index:30;opacity:0;pointer-events:none;transition:opacity .2s}
 #toast.show{opacity:1}
+.dus{border-top:1px solid var(--line);padding-top:6px;margin-top:6px}.md h3+.dus,.md h3+p+.dus{border-top:0;padding-top:0;margin-top:0}.dut{display:block;color:var(--pri);font-size:13px;font-weight:800;line-height:1.3;margin-bottom:3px}
+.dpay:not(:has(#du_fr:not([hidden]))):not(:has(#du_bk:not([hidden]))){display:none}
+.dus .atg{width:100%;margin-top:2px;min-height:38px;padding:5px 8px;font-size:13px}.atb[hidden]{display:none}#du_ls{margin:0 0 4px!important}#du_ls>.btn.sm{min-height:34px;padding:4px 12px;font-size:12.5px}
+#e_c{text-overflow:ellipsis}@media(min-width:701px){.md:has(>.dmact){padding-bottom:0}.md>.dmact{position:sticky;bottom:0;z-index:4;background:var(--card);margin:6px -20px 0;padding:8px 20px 14px}.dus .fm{display:flex;gap:10px}.dus .fm>*{flex:1 1 0;min-width:0}.dus .fm:has(.cbl:not([hidden])){flex-wrap:wrap;gap:0}.dus .fm:has(.cbl:not([hidden]))>*{flex-basis:100%}.dus .fld{margin-bottom:8px!important}.dus textarea{height:48px}}
+.dmact{flex-wrap:wrap}.dmact #du_ap{flex:1 1 100%;margin:0;font-size:13px;font-weight:700;color:var(--mute);line-height:1.3}
+#du_bw .bkm{padding:6px 10px;margin:0 0 6px;font-size:12.5px;line-height:1.45;border-radius:10px}#du_bw .bkm>b{font-size:14px;line-height:1.35}#du_bw .bkm .l4{font-size:17px}#du_bw .bkm .btn{margin:5px 2px 0;min-height:36px;padding:4px 12px;font-size:13px}#du_bw .bkm img{max-height:70px;margin-top:5px}
+#du_fr .frc{padding:7px 10px;margin-bottom:6px;line-height:1.4;font-size:13px}#du_fr .fra{min-height:36px;padding:4px 8px}#df_t{padding:7px 10px;margin-bottom:6px!important;font-size:13px}
 </style>
 
 <style>
@@ -2692,32 +2699,36 @@ function dueModal(id,adm){
  if(ml.length>1)xs=Object.keys(DUP).find(s=>ml.every(k=>duIn(k,s)))||'';
  M={lk:ml,cm:xs?[]:ml.slice(),sm:sm?1:0,sh,dnew:0,dt:'shop',did:x?x.id:null,adm:!!adm,vat:x&&x.vat?x.vat:'',img:null,att:(x&&x.att||[]).map(id=>({id,up:1})),attB:0,bk:null,bkB:0,bkd:0};if(x&&x.bk){M.bkO=M.bk={id:x.bk,up:1,at:x.bkAt};M.bkA=x.acc}
  modal(`<h3>${adm?'تعديل الاستحقاق':x?'تعديل وإعادة رفع الاستحقاق':'إضافة استحقاق'}</h3>${x&&x.rejNote?`<p class="cout" style="font-weight:700;margin-top:-6px">سبب الرفض: ${esc(x.rejNote)}</p>`:''}
- <div id="du_pk"><label class="btn pri" style="width:100%;cursor:pointer;margin:0 0 6px">📷 صوّر الفاتورة أو ارفعها<input type="file" id="du_f" accept="image/*,application/pdf,.pdf" style="position:absolute;width:1px;height:1px;opacity:0"></label>
+ <div class="dus"><b class="dut">الفاتورة</b><div id="du_pk"><label class="btn pri" style="width:100%;cursor:pointer;margin:0 0 6px">📷 صوّر الفاتورة أو ارفعها<input type="file" id="du_f" accept="image/*,application/pdf,.pdf" style="position:absolute;width:1px;height:1px;opacity:0"></label>
   <p class="rd" style="margin:0 0 10px;font-size:12px;text-align:center">صورة أو PDF <span id="e_il">(اختياري)</span> — تتعبّى البيانات من الباركود أو من الصورة</p>
   <div class="qrs" id="du_qs" hidden></div>
   ${x&&x.img?`<p class="rd" style="margin:-4px 0 8px;font-size:13px">فيه صورة محفوظة <button type="button" class="lnk" data-act="dueimg" data-id="${x.id}">عرض</button> — ارفع صورة جديدة لو تبي تغيّرها</p>`:''}
   <img id="du_pv" hidden alt="" style="max-width:100%;max-height:180px;border-radius:10px;border:1px solid var(--line);margin:0 0 10px"></div>
  <label class="fld">الشخص أو المحل<select id="du_a"><option value="">— اختر —</option>${accs.map(a=>`<option value="${a.id}" ${x&&x.acc===a.id?'selected':''}>${esc(a.name)} (${HDT[a.type]||''})</option>`).join('')}<option value="__new">+ إضافة شخص أو محل جديد</option></select></label>
  <div id="du_nw" hidden><div class="seg" id="hdseg"><button data-act="hdtype" data-t="shop" class="p on">محل</button><button data-act="hdtype" data-t="person" class="p">شخص</button></div><label class="fld">الاسم الجديد<input id="du_an"></label></div>
- <div id="du_bk" hidden></div>
  <div class="g2"><label class="fld">المبلغ<input id="du_m" inputmode="decimal" placeholder="0" value="${x?x.amount:''}"></label><label class="fld">التاريخ<input type="date" id="du_d" value="${x?x.date:today()}"></label></div>
  <label class="fld" style="margin-bottom:6px">الضريبة</label><div class="seg" id="du_vs"><button data-act="duvat" data-v="y" class="p">يوجد ضريبة (شامل الضريبة)</button><button data-act="duvat" data-v="n" class="p">لا يوجد ضريبة</button></div>
  <p class="rd" id="du_vi" style="margin:-6px 0 10px;font-size:13px"></p>
  <div id="du_vb" hidden>
   ${supHTML(x)}
  </div>
- <div class="fm"><label class="fld">القسم<select id="du_s"><option value="">— اختر القسم —</option>${['personal','office','contracting','projects','services','assets'].map(s=>`<option value="${s}" ${x&&xs===s?'selected':''}>${s==='services'?'الخدمات':SEC[s]}</option>`).join('')}${dueBlds().length||(x&&x.sec==='akar')?`<option value="akar" ${xs==='akar'?'selected':''}>عقارات</option>`:''}</select></label>
- <div class="fld" id="du_kw" hidden><span id="du_kl"></span><div class="cbx"><button type="button" class="dkb" id="du_kb" data-act="dukop" aria-expanded="false"></button><div class="cbl dkp" id="du_kp" hidden><input id="du_kq" autocomplete="off" placeholder="اكتب للبحث…"><div id="du_kr"></div><button type="button" class="btn sm pri" data-act="dukop">تم</button></div></div></div></div>
+ </div>
+ <div class="dus dpay"><b class="dut">الدفع</b>
+ <div id="du_fr" hidden></div>
+ <div id="du_bw"><div id="du_bk" hidden></div></div></div>
+ <div class="dus"><b class="dut">وين تروح</b><div class="fm"><label class="fld">القسم<select id="du_s"><option value="">— اختر القسم —</option>${['personal','office','contracting','projects','services','assets'].map(s=>`<option value="${s}" ${x&&xs===s?'selected':''}>${s==='services'?'الخدمات':SEC[s]}</option>`).join('')}${dueBlds().length||(x&&x.sec==='akar')?`<option value="akar" ${xs==='akar'?'selected':''}>عقارات</option>`:''}</select></label>
+
+<label class="fld" id="du_cw">التصنيف${cbxHTML('',x?x.cat:'')}</label></div>
+ <div class="fld" id="du_kw" hidden><span id="du_kl"></span><div class="cbx"><button type="button" class="dkb" id="du_kb" data-act="dukop" aria-expanded="false"></button><div class="cbl dkp" id="du_kp" hidden><input id="du_kq" autocomplete="off" placeholder="اكتب للبحث…"><div id="du_kr"></div><button type="button" class="btn sm pri" data-act="dukop">تم</button></div></div></div>
   <div id="du_ls" style="margin:-4px 0 10px"></div>
   <div class="g2" id="du_xw" ${xs==='assets'?'':'hidden'}><label class="fld">اسم الأصل<input id="du_xn" value="${esc(x&&x.an||'')}"></label><label class="fld">العدد<input id="du_xc" inputmode="numeric" value="${x&&x.ac||1}"></label></div>
- <div class="fm"><label class="fld" id="du_cw">التصنيف${cbxHTML('',x?x.cat:'')}</label>
- <label class="fld">ملاحظة<textarea id="du_n" rows="2">${esc(x?x.note||'':'')}</textarea></label><label class="fld" style="flex:0 0 30%">رقم الفاتورة<input id="x_in" maxlength="60" autocomplete="off" placeholder="اختياري" value="${esc(x&&x.invNo||'')}"></label></div>
- <div class="fld" style="margin-bottom:4px!important">📎 مرفقات <span class="rd" id="at_n"></span></div>
- <div class="atb"><label class="btn sm">الكاميرا<input type="file" id="at_c" accept="image/*" capture="environment"></label><label class="btn sm">اختيار صور<input type="file" id="at_f" accept="image/*" multiple></label></div>
- <div class="atw" id="at_w"></div>
- <div id="du_fr" hidden></div>
- <p class="rd" id="du_ap" style="margin:2px 0 8px;font-weight:700">يعتمده: <b style="color:var(--ink)">${esc(adm?x.apprName||'':apFor(x?x.by:me.id)?.name||'ما فيه مدير')}</b></p>
- <div class="mact"><button class="btn pri" data-act="duesave">${adm?'حفظ التعديل':x?'إعادة رفع':'حفظ'}</button><button class="btn" data-act="close">إلغاء</button></div>`);
+ </div>
+ <div class="dus"><b class="dut">تفاصيل إضافية</b><label class="fld">ملاحظة<textarea id="du_n" rows="2">${esc(x?x.note||'':'')}</textarea></label>
+ <div class="fm"><label class="fld">رقم الفاتورة<input id="x_in" maxlength="60" autocomplete="off" placeholder="اختياري" value="${esc(x&&x.invNo||'')}"></label>
+ <div class="fld">مرفقات<button type="button" class="btn atg" data-act="attog" aria-expanded="false" aria-controls="at_b">📎 <span id="at_n"></span></button></div></div>
+ <div class="atb" id="at_b" hidden><label class="btn sm">الكاميرا<input type="file" id="at_c" accept="image/*" capture="environment"></label><label class="btn sm">اختيار صور<input type="file" id="at_f" accept="image/*" multiple></label></div>
+ <div class="atw" id="at_w"></div></div>
+ <div class="mact dmact"><p id="du_ap"><span id="du_a1">يعتمده: <b style="color:var(--ink)">${esc(adm?x.apprName||'':apFor(x?x.by:me.id)?.name||'ما فيه مدير')}</b></span><b class="cin" id="du_a2" hidden>✅ معتمدة ومسددة من الرصيد</b></p><button class="btn pri" data-act="duesave">${adm?'حفظ التعديل':x?'إعادة رفع':'حفظ'}</button><button class="btn" data-act="close">إلغاء</button></div>`);
  CBX.e_c=duCkA(xs);duKUI();duVatUI();attUI();duLsUI();bkUI();dfUI();
 }
 /* خصم من الرصيد على طول من نافذة الإضافة (للمدير). M.fo = مفعّل، M.fp = الحوالات المختارة ومبالغها بالترتيب، M.fm = كتب المبالغ بيده */
@@ -2729,7 +2740,7 @@ function dfUI(){const w=$('#du_fr');if(!w)return;const v=$('#du_a').value;if(M.f
  M.frL=o.L;M.frC=o.cap;w.hidden=false;dfCut();
  w.innerHTML=`<label class="dupc frc" style="border:2px solid var(--in);background:var(--inBg);color:var(--in)"><input type="checkbox" id="df_on" ${M.fo?'checked':''}><span><b>خصم من الرصيد على طول</b><br>المتاح في الحوالات <b class="num">${fmt(Math.min(o.cap,r2(o.L.reduce((t,z)=>t+z.f,0))))}</b></span></label>`
  +(M.fo?`${o.w?`<p style="font-size:13px;color:var(--or);font-weight:700;margin:0 0 8px">تنبيه: عنده ${o.w===1?'استحقاق':o.w===2?'استحقاقين':o.w+(o.w<11?' استحقاقات':' استحقاق')} بانتظار التحويل بمبلغ <span class="num">${fmt(o.wt)}</span>.</p>`:''}<div style="max-height:38vh;overflow:auto">${o.L.map(({r,f},i)=>{const c=M.fp.find(z=>z.r===r.id);return `<label class="dupc frc"><input type="checkbox" class="frk" data-df="${esc(r.id)}" data-i="${i}" ${c?'checked':''}><span><b>حوالة ${dshow(r.date)}</b> · <b class="num">${fmt(r.amount)}</b><br>الباقي فيها <b class="num cin">${fmt(f)}</b>${r.note?`<br><span class="rd">${esc(r.note)}</span>`:''}</span><input class="fra" data-dfa="${esc(r.id)}" data-i="${i}" inputmode="decimal" aria-label="المبلغ المخصوم" placeholder="0" value="${c&&c.a?c.a:''}" ${c?'':'hidden'}></label>`}).join('')}</div><div class="dupc" id="df_t" style="background:var(--card2);margin:0 0 8px"></div>`:'');dfT()}
-function dfT(){const ap=$('#du_ap'),a=dfAmt(),s=M.fo?r2(M.fp.reduce((t,z)=>t+(+z.a||0),0)):0,l=r2(a-s),full=M.fo&&a>0&&s>0&&l===0;if(ap)ap.hidden=!!full;const e=$('#df_t');if(!e)return;
+function dfT(){const ap=$('#du_ap'),a=dfAmt(),s=M.fo?r2(M.fp.reduce((t,z)=>t+(+z.a||0),0)):0,l=r2(a-s),full=M.fo&&a>0&&s>0&&l===0;if(ap){$('#du_a1').hidden=!!full;$('#du_a2').hidden=!full;$('#du_bw').hidden=!!full&&!M.bk}const e=$('#df_t');if(!e)return;
  e.innerHTML=!(a>0)?'<span class="rd">اكتب مبلغ الفاتورة فوق</span>':!M.fp.length?'<span class="rd">اختر الحوالة اللي تنخصم منها</span>':l===0?'<b class="cin">✅ مغطاة كاملة، تنضاف معتمدة ومسددة من الرصيد</b>':l>0?`<b style="color:var(--or)">الناقص <span class="num">${fmt(l)}</span>. كمّله من حوالة ثانية، أو يروح للاعتماد والناقص ينتظر تحويل</b>`:`<b class="cout">زايد عن الفاتورة <span class="num">${fmt(-l)}</span></b>`}
 /* المبلغ تغيّر (كتابة أو قراءة الصورة) */
 function dfM(){if(!$('#du_fr')||!M.fo)return dfT();dfCut();M.fp.forEach(z=>{const i=[...document.querySelectorAll('[data-dfa]')].find(x=>x.dataset.dfa===z.r);if(i&&!M.fm)i.value=z.a||''});dfT()}
@@ -2760,7 +2771,7 @@ function duLsUI(){
  if(!mu){M.sm=0;M.sh={}}const sh=mu&&!M.sm&&a>0?dueCut(a,ks.length):null;
  $('#du_cw').hidden=duNoCat($('#du_s').value);
  w.innerHTML=(mu||M.cm.length?`<div class="fld" style="margin-bottom:4px!important">الأماكن (${ks.length})${mu?' <span class="rd">ومبلغ كل مكان</span>':''}</div><div class="spl dks">${ks.map(k=>`<div class="spr"><span class="dkn">${esc(dueLoc(dueKO(k))||'مكان محذوف')}</span>${mu?`<input class="sa num" data-dk="${esc(k)}" inputmode="decimal" placeholder="0" aria-label="مبلغ ${esc(dueLoc(dueKO(k)))}" value="${esc(M.sm?M.sh[k]||'':sh?String(sh[ks.indexOf(k)]):'')}">`:''}<button type="button" class="icon-b" data-act="dulrm" data-k="${esc(k)}" aria-label="شيل المكان">${ICON.del}</button></div>`).join('')}</div>${mu?'<div id="du_st" class="dkt"></div>':''}`:'')
- +($('#du_s').value==='assets'?'':`<button type="button" class="btn sm" data-act="duladd" style="width:100%">+ إضافة مكان ثاني <span class="rd">(لو من قسم ثاني)</span></button>`);duStat()}
+ +($('#du_s').value==='assets'?'':`<button type="button" class="btn sm" data-act="duladd">+ مكان ثاني <span class="rd">(لو من قسم ثاني)</span></button>`);duStat()}
 const duCk=s=>s==='projects'?'split:p':s==='services'?'split:s':s==='akar'?'':s;
 /* سحب استحقاق على أكثر من مكان: كل مكان ينزل نصيبه مرة وحدة */
 function dueWMulti(d){
@@ -2922,6 +2933,7 @@ const dueAct={
    if(old){Object.assign(old,rec,{decAt:null,decName:null,rejNote:null,trBy:null,resub:(old.resub||0)+1,lastRej:old.rejNote||'',editedAt:Date.now(),...okF})}
    else S.dues.push({id:nid,...rec,...okF,at:Date.now()});
    supSave(svT,sel.vatNo);DV.tab='mine';DV.st='';INQ.all='';save();attClean(nid,atD);bkClean(bkX);closeM();if(view.name==='dues')render();else go('dues');toast(full?'تم · معتمد ومسدد من الرصيد':M.did?'تم إعادة رفع الاستحقاق':'تم إرسال الاستحقاق للاعتماد')})},
+ attog:(d,t)=>{const b=$('#at_b');b.hidden=!b.hidden;t.setAttribute('aria-expanded',String(!b.hidden));if(!b.hidden)b.scrollIntoView({block:'nearest'})},
  dukop:()=>{const o=$('#du_kp').hidden;duKUI(o?1:0)},
  duk:(d,t)=>{const on=!M.lk.includes(d.k);if(on)M.lk.push(d.k);else duRm(d.k);t.classList.toggle('on',on);t.setAttribute('aria-checked',String(on));CBX.e_c=duCkA($('#du_s').value);duKUI();duLsUI()},
  dueq:()=>{M.sm=0;M.sh={};duLsUI()},
@@ -3307,7 +3319,7 @@ const ATMAX=10,ATC={};
 const attGet=async a=>a.url||ATC[a.id]||(ATC[a.id]=await dimg.get(a.id));
 function attUI(){
  const w=$('#at_w');if(!w||!M.att)return;
- $('#at_n').textContent=M.attB?'(جاري التجهيز…)':M.att.length?`(${M.att.length} من ${ATMAX})`:`(اختياري، لين ${ATMAX} صور)`;
+ $('#at_n').textContent=M.attB?'(جاري التجهيز…)':M.att.length?`(${M.att.length} من ${ATMAX})`:'إضافة صور';
  w.innerHTML=M.att.map((a,i)=>`<div class="att"><button type="button" data-act="attf" data-i="${i}" aria-label="عرض المرفق ${i+1}">${a.url||ATC[a.id]?`<img src="${a.url||ATC[a.id]}" alt="">`:a.er?'عرض':'…'}</button><button type="button" class="atx" data-act="attrm" data-i="${i}" aria-label="حذف المرفق ${i+1}">×</button></div>`).join('');
  M.att.forEach(a=>{if(a.url||ATC[a.id]||a.ld)return;a.ld=1;const m=M;attGet(a).catch(e=>{console.error(e);return null}).then(u=>{if(!u)a.er=1;if(M===m)attUI()})});
 }
