@@ -1839,8 +1839,8 @@ const STK='asasi_stg',STMAX=1024;let stBusy=false;
 const stGet=()=>{try{const x=JSON.parse(localStorage.getItem(STK)||'null');return x&&x.bytes>0?x:null}catch(e){return null}};
 function stBar(){if(!isOwn())return '';const x=stGet(),up=`<span class="stu">${stBusy?'⏳ لحظة':'🔄 تحديث'}</span>`,dis=stBusy?' disabled':'';
  if(!x)return `<button class="stg" data-act="stup"${dis}><span>💾 المساحة الباقية: اضغط تحديث</span>${up}</button>`;
- const u=Math.ceil(x.bytes/1048576),l=Math.max(0,STMAX-u),t=new Date(x.at),h=t.getHours();
- return `<button class="stg ${u>=950?'d':u>=800?'w':''}" data-act="stup"${dis}><span>💾 الباقي تقريبًا <b class="num">${l}</b> ميجا من <span class="num">${STMAX}</span> <i>· مستخدم <span class="num">${Math.round(u/STMAX*100)}%</span></i> <i>· <span class="num">${t.getDate()}/${t.getMonth()+1}</span> <span class="num">${h%12||12}:${String(t.getMinutes()).padStart(2,'0')}</span> ${h<12?'ص':'م'}</i></span>${up}</button>`}
+ const u=Math.ceil(x.bytes/1048576),l=Math.max(0,STMAX-u),t=new Date(x.at);
+ return `<button class="stg ${u>=950?'d':u>=800?'w':''}" data-act="stup"${dis}><span>💾 الباقي تقريبًا <b class="num">${l}</b> ميجا من <span class="num">${STMAX}</span> <i>· مستخدم <span class="num">${Math.round(u/STMAX*100)}%</span></i> <i>· <span class="num">${t.getDate()}/${t.getMonth()+1}</span></i></span>${up}</button>`}
 async function stUp(){if(stBusy||!isOwn())return;if(navigator.onLine===false)return toast('ما فيه اتصال بالإنترنت');
  stBusy=true;const show=()=>{const e=$('.stg');if(e)e.outerHTML=stBar()};show();let m;
  try{const d=await Promise.race([db.collection('backups').doc('storage').get({source:'server'}),new Promise((_,no)=>setTimeout(()=>no({code:'timeout'}),15000))]);
