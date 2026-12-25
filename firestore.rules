@@ -20,7 +20,9 @@ service cloud.firestore {
     function noDel() { return admin() || request.resource.data.get('del', false) == false; }
     match /entries/{id} {
       allow read: if can(resource.data.sec);
-      allow create, update: if can(request.resource.data.sec) && noDel();
+      allow create: if can(request.resource.data.sec) && noDel();
+      // التعديل: لازم صلاحية على القسم اللي فيه الحركة أصلاً، وعلى القسم الجديد
+      allow update: if can(resource.data.sec) && can(request.resource.data.sec) && noDel();
       allow delete: if admin();
     }
     match /projects/{id} {

@@ -205,9 +205,9 @@ nav button{white-space:nowrap}
 const ORIG={"b":[],"cx":[],"cy":[]};
 const KEY='aqarat_v2';
 const N=v=>+v||0,sum=a=>a.reduce((s,v)=>s+N(v),0),uniq=a=>[...new Set(a.filter(Boolean))];
-const f=v=>N(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const f=v=>(Math.abs(N(v))<.005?0:N(v)).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const cl=v=>v<0?'neg':'pos';
+const cl=v=>v<=-.005?'neg':'pos';
 const M=a=>a.map(x=>x.m);
 const RNB=a=>a.rn?'<span class="rnb">عقد مجدد</span>':'';
 const PP=a=>(a.p||[]).filter(p=>p.ok);
