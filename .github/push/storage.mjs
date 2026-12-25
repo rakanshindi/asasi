@@ -20,7 +20,7 @@ const q = new URLSearchParams({
 const { access_token } = await cred.getAccessToken();
 const r = await fetch(`https://monitoring.googleapis.com/v3/projects/${sa.project_id}/timeSeries?${q}`, { headers: { Authorization: "Bearer " + access_token } });
 const j = await r.json().catch(() => ({}));
-if (r.status === 403) { console.log("::warning::المفتاح ما عنده صلاحية قراءة المساحة (Monitoring Viewer)"); process.exit(0); }
+if (r.status === 403) { console.log("::warning::المفتاح ما عنده صلاحية قراءة المساحة (Monitoring Viewer):", j.error && j.error.message); process.exit(0); }
 if (!r.ok) { console.log("قوقل رفضت قراءة المساحة:", r.status, j.error && j.error.status, j.error && j.error.message); process.exit(1); }
 
 // أحدث قراءة لكل قاعدة، ونجمعها
