@@ -719,7 +719,7 @@ function splitModal(){
  modal(`<h3>قيد موزّع على مشاريع</h3>
  <div class="seg" id="eseg"><button data-act="etype" data-type="in" class="i">دخل</button><button data-act="etype" data-type="out" class="o on">مصروف</button></div>
  ${pkHTML()}
- <div class="g2"><label class="fld">التاريخ<input type="date" id="e_d" value="${today()}"></label><label class="fld">المبلغ الإجمالي<input id="sp_t" inputmode="decimal" placeholder="0"></label></div>
+ <div class="g2"><label class="fld">التاريخ<input type="date" id="e_d" value=""></label><label class="fld">المبلغ الإجمالي<input id="sp_t" inputmode="decimal" placeholder="0"></label></div>
  ${vtHTML()}
  <div class="fm"><label class="fld">التصنيف${cbxHTML('split','')}</label>
  <label class="fld" id="e_pw">حساب الدفع<select id="e_p">${payOpts('projects','','بدون حساب')}</select></label>
@@ -760,7 +760,7 @@ function entryModal(k,type,id){
   <div class="qrs" id="du_qs" hidden></div>
   ${x&&x.img?`<p class="rd" style="margin:-4px 0 8px;font-size:13px">فيه صورة محفوظة <button type="button" class="lnk" data-act="entimg" data-id="${x.imgId||x.id}">عرض</button> — ارفع صورة جديدة لو تبي تغيّرها</p>`:''}
   <img id="du_pv" hidden alt="" style="max-width:100%;max-height:180px;border-radius:10px;border:1px solid var(--line);margin:0 0 10px"></div>`}
- <div class="g2"><label class="fld">التاريخ<input type="date" id="e_d" value="${x?x.date:today()}"></label><label class="fld">المبلغ<input id="e_a" inputmode="decimal" value="${x?x.amount:''}" placeholder="0"></label></div>
+ <div class="g2"><label class="fld">التاريخ<input type="date" id="e_d" value="${x?x.date||'':''}"></label><label class="fld">المبلغ<input id="e_a" inputmode="decimal" value="${x?x.amount:''}" placeholder="0"></label></div>
  ${x&&x.due?`<p class="rd" style="margin:-4px 0 10px;font-size:13px">الضريبة تتبع الاستحقاق${enVat(x)>0?': <b class="num">'+fmt(x.vat)+'</b>':' (بدون ضريبة)'}</p>`:`<label class="fld" style="margin-bottom:6px">الضريبة</label><div class="seg" id="du_vs"><button data-act="duvat" data-v="y" class="p">يوجد ضريبة (شامل الضريبة)</button><button data-act="duvat" data-v="n" class="p">لا يوجد ضريبة</button></div>
  <p class="rd" id="du_vi" style="margin:-6px 0 10px;font-size:13px"></p>
  <div id="du_vb" hidden>
@@ -1183,7 +1183,7 @@ function prRepModal(id){
  const x=id?PRL().reps.find(y=>y.id===id):null;M={rid:id};
  if(!x&&!PRL().emps.some(e=>empBal(e.id)>0))return toast('ما فيه سلف باقية');
  modal(`<h3>${x?'تعديل تسديد':'تسجيل تسديد سلفة'}</h3><p class="rd" style="margin-top:-6px;font-size:13px">للتسديد خارج المسيّر. أما الخصم من راتب الشهر فسجله من مسيّر الشهر.</p><label class="fld">الموظف<select id="rr_e">${empOpts(x?.emp||'',e=>empBal(e.id)>0)}</select></label>
- <div class="g2"><label class="fld">التاريخ<input type="date" id="rr_d" value="${x?.date||today()}"></label><label class="fld">المبلغ<input id="rr_a" inputmode="decimal" value="${x?x.amount:''}" placeholder="0"></label></div>
+ <div class="g2"><label class="fld">التاريخ<input type="date" id="rr_d" value="${x?.date||''}"></label><label class="fld">المبلغ<input id="rr_a" inputmode="decimal" value="${x?x.amount:''}" placeholder="0"></label></div>
  <label class="fld">طريقة التسديد<select id="rr_h">${Object.keys(REPH).map(k=>`<option value="${k}" ${k===(x?.how||'cash')?'selected':''}>${REPH[k]}</option>`).join('')}</select></label>
  <label class="fld">ملاحظة<textarea id="rr_n" rows="2">${esc(x?.note||'')}</textarea></label>
  <div class="mact"><button class="btn pri" data-act="prrepsave">حفظ</button><button class="btn" data-act="close">إلغاء</button></div>`);
@@ -1201,7 +1201,7 @@ function prAdvModal(id){
  const es=PRL().emps.filter(e=>!e.stop||e.id===a?.emp).sort((x,y)=>x.name.localeCompare(y.name,'ar'));
  if(!es.length)return toast('أضف الموظف أول من تبويب "الموظفون"');
  modal(`<h3>${a?'تعديل سلفة':'إضافة سلفة'}</h3><label class="fld">الموظف<select id="rv_e"><option value="">اختر الموظف</option>${es.map(e=>`<option value="${e.id}" ${e.id===a?.emp?'selected':''}>${esc(e.name)}</option>`).join('')}</select></label>
- <div class="g2"><label class="fld">التاريخ<input type="date" id="rv_d" value="${a?.date||today()}"></label><label class="fld">المبلغ<input id="rv_a" inputmode="decimal" value="${a?a.amount:''}" placeholder="0"></label></div>
+ <div class="g2"><label class="fld">التاريخ<input type="date" id="rv_d" value="${a?.date||''}"></label><label class="fld">المبلغ<input id="rv_a" inputmode="decimal" value="${a?a.amount:''}" placeholder="0"></label></div>
  <label class="fld">حساب الدفع<select id="rv_p">${prPayOpts(a?.pay||'')}</select></label>
  <label class="fld">ملاحظة<textarea id="rv_n" rows="2">${esc(a?.note||'')}</textarea></label>
  <label class="chk"><input type="checkbox" id="rv_v" ${a?.prev?'checked':''}><span>سلفة سابقة <span class="rd">(مسجلة من قبل، ما تُحسب مصروفًا مرة ثانية. اكتب المتبقي منها)</span></span></label>
@@ -1220,7 +1220,7 @@ function prSlipModal(eid,kind){
  if(!c.paid)prKindF();
 }
 function prKindF(){const T=M.kind==='add'?ADDT:DEDT;
- $('#rkf').innerHTML=`<label class="fld">النوع<select id="rk_t">${T.map(t=>`<option>${t}</option>`).join('')}</select></label><div id="rkv"></div><div class="g2"><label class="fld">التاريخ<input type="date" id="rk_dt" value="${today().slice(0,7)===M.month?today():M.month+'-01'}"></label><label class="fld">ملاحظة<input id="rk_n"></label></div>`;prKindV()}
+ $('#rkf').innerHTML=`<label class="fld">النوع<select id="rk_t">${T.map(t=>`<option>${t}</option>`).join('')}</select></label><div id="rkv"></div><div class="g2"><label class="fld">التاريخ<input type="date" id="rk_dt" value=""></label><label class="fld">ملاحظة<input id="rk_n"></label></div>`;prKindV()}
 function prKindV(){const d=M.kind==='ded'&&DAYT.includes($('#rk_t').value);
  $('#rkv').innerHTML=d?`<div class="g2"><label class="fld">عدد الأيام<input id="rk_d" inputmode="decimal" placeholder="0"></label><label class="fld">حساب اليوم من<select id="rk_b"><option value="basic">الأساسي ÷ 30</option><option value="all">الراتب مع البدلات ÷ 30</option></select></label></div><p class="rd" id="rk_q" style="margin:-4px 0 10px"></p>`:`<label class="fld">المبلغ<input id="rk_a" inputmode="decimal" placeholder="0"></label>`;prKindQ()}
 function prKindQ(){const q=$('#rk_q');if(q)q.textContent='الخصم: '+fmt(dayAmt({days:toNum($('#rk_d').value),base:$('#rk_b').value},empOf(M.slip)))}
@@ -1266,18 +1266,18 @@ const prAct={
  prrepdel:d=>{const x=PRL().reps.find(y=>y.id===d.id);ask2(`حذف تسديد ${empOf(x.emp)?.name||''} بمبلغ ${fmt(x.amount)}؟ بيرجع المبلغ على رصيد السلفة.`,'حذف',()=>{PRL().reps=PRL().reps.filter(y=>y.id!==d.id);save();render();toast('تم الحذف')})},
  prslip:d=>{M={};prSlipModal(d.id)},
  prkind:d=>{M.kind=d.k;document.querySelectorAll('#rkseg button').forEach(b=>b.classList.toggle('on',b.dataset.k===d.k));prKindF()},
- pritadd:()=>{const eid=M.slip,m=M.month,add=M.kind==='add',t=$('#rk_t').value,day=!!$('#rk_d'),x={t,date:$('#rk_dt').value,note:$('#rk_n').value.trim()};
+ pritadd:()=>{const eid=M.slip,m=M.month,add=M.kind==='add',t=$('#rk_t').value,day=!!$('#rk_d'),x={t,date:$('#rk_dt').value,note:$('#rk_n').value.trim()};if(!x.date)return toast('اختر التاريخ');
   if(day){x.days=r2(toNum($('#rk_d').value));x.base=$('#rk_b').value;if(!(x.days>0))return toast('اكتب عدد الأيام');if(x.days>31)return toast('عدد الأيام أكبر من الشهر')}
   else{x.amount=r2(toNum($('#rk_a').value));if(!(x.amount>0))return toast('اكتب المبلغ')}
   ask(`${add?'إضافة':'خصم'} ${t}${day?' '+fmt(x.days)+' يوم':''} بمبلغ ${fmt(day?dayAmt(x,empOf(eid)):x.amount)} ${add?'لراتب':'من راتب'} ${empOf(eid).name}؟`,add?'إضافة':'خصم',()=>{if(isPaid(slipOf(eid,m)))return toast('راتب هذا الشهر مصروف');ensSlip(eid,m)[add?'adds':'deds'].push(x);save();render();prSlipModal(eid,add?'add':'ded');toast('تم الحفظ')})},
  pritdel:d=>{const eid=M.slip,m=M.month;ask2('حذف هذا البند؟','حذف',()=>{const s=slipOf(eid,m);if(!s||isPaid(s))return;s[d.g].splice(+d.i,1);save();render();prSlipModal(eid);toast('تم الحذف')})},
  prpay:d=>{const e=empOf(d.id),m=RV.month,c=calcSlip(e,m);if(c.net<0)return toast('الخصومات أكبر من الراتب، عدّلها أول');M={pay1:e.id,month:m};
-  modal(`<h3>صرف راتب ${esc(e.name)}</h3><div class="sli tot" style="margin-bottom:12px"><span>صافي ${mName(m)}</span><b class="num">${fmt(c.net)}</b></div><div class="g2"><label class="fld">تاريخ الصرف<input type="date" id="rp_d" value="${today()}"></label><label class="fld">حساب الدفع<select id="rp_p">${prPayOpts(e.pay||'')}</select></label></div>${oldChk}<div class="mact" style="margin-top:14px"><button class="btn in" data-act="prpayok">تم الصرف</button><button class="btn" data-act="close">إلغاء</button></div>`)},
+  modal(`<h3>صرف راتب ${esc(e.name)}</h3><div class="sli tot" style="margin-bottom:12px"><span>صافي ${mName(m)}</span><b class="num">${fmt(c.net)}</b></div><div class="g2"><label class="fld">تاريخ الصرف<input type="date" id="rp_d" value=""></label><label class="fld">حساب الدفع<select id="rp_p">${prPayOpts(e.pay||'')}</select></label></div>${oldChk}<div class="mact" style="margin-top:14px"><button class="btn in" data-act="prpayok">تم الصرف</button><button class="btn" data-act="close">إلغاء</button></div>`)},
  prpayok:()=>{const id=M.pay1,m=M.month,dt=$('#rp_d').value,pay=$('#rp_p').value,old=$('#rp_o').checked,c=calcSlip(empOf(id),m);if(!dt)return toast('اختر تاريخ الصرف');
   const dp=old||!(c.net>0)?[]:dupAll({type:'out',date:dt,amount:c.net});
   withDup(dp,'يوجد قيد مشابه مسجّل مسبقاً',dp.map(dupCard),()=>ask(`تأكيد صرف راتب ${empOf(id).name} لشهر ${mName(m)} بمبلغ ${fmt(c.net)}؟${old?' (ما يُحسب مصروفًا)':''}`,'تم الصرف',()=>{const ok=paySlip(id,m,dt,pay,old);if(ok)save();closeM();render();toast(ok?'تم الصرف':'راتب هذا الشهر مصروف من قبل')}))},
  prpayall:()=>{const m=RV.month,r=monthRows(m).filter(x=>!x.c.paid),bad=r.filter(x=>x.c.net<0);if(bad.length)return toast('الخصومات أكبر من الراتب عند: '+bad.map(x=>x.e.name).join('، '));M={month:m,ids:r.map(x=>x.e.id)};
-  modal(`<h3>صرف رواتب ${mName(m)}</h3><div class="spl">${r.map(x=>`<div class="sli"><span>${esc(x.e.name)}<br><span class="rn">${esc(x.e.pay||'بدون حساب دفع')}</span></span><b class="num">${fmt(x.c.net)}</b></div>`).join('')}</div><div class="sli tot" style="margin-bottom:12px"><span>المجموع</span><b class="num">${fmt(runSum(r).n)}</b></div><label class="fld">تاريخ الصرف<input type="date" id="rp_d" value="${today()}"></label>${oldChk}<div class="mact" style="margin-top:14px"><button class="btn in" data-act="prallok">صرف الجميع</button><button class="btn" data-act="close">إلغاء</button></div>`)},
+  modal(`<h3>صرف رواتب ${mName(m)}</h3><div class="spl">${r.map(x=>`<div class="sli"><span>${esc(x.e.name)}<br><span class="rn">${esc(x.e.pay||'بدون حساب دفع')}</span></span><b class="num">${fmt(x.c.net)}</b></div>`).join('')}</div><div class="sli tot" style="margin-bottom:12px"><span>المجموع</span><b class="num">${fmt(runSum(r).n)}</b></div><label class="fld">تاريخ الصرف<input type="date" id="rp_d" value=""></label>${oldChk}<div class="mact" style="margin-top:14px"><button class="btn in" data-act="prallok">صرف الجميع</button><button class="btn" data-act="close">إلغاء</button></div>`)},
  prallok:()=>{const m=M.month,ids=M.ids,dt=$('#rp_d').value,old=$('#rp_o').checked;if(!dt)return toast('اختر تاريخ الصرف');
   const dp=[];let t=0;ids.forEach(id=>{const c=calcSlip(empOf(id),m);t=r2(t+c.net);if(!old&&c.net>0)dupAll({type:'out',date:dt,amount:c.net}).forEach(x=>{if(!dp.some(y=>y.id===x.id))dp.push(x)})});
   withDup(dp,'يوجد قيد مشابه مسجّل مسبقاً',dp.map(dupCard),()=>ask(`تأكيد صرف رواتب ${ids.length} موظف لشهر ${mName(m)} بمجموع ${fmt(t)}؟${old?' (ما تُحسب مصروفًا)':''}`,'صرف الجميع',()=>{let n=0;ids.forEach(id=>{const e=empOf(id);if(e&&paySlip(id,m,dt,e.pay,old))n++});if(n)save();closeM();render();toast('تم صرف '+n+' راتب')}))},
@@ -2245,7 +2245,7 @@ function inRecModal(id,pick){
  const r=id?HD().irec.find(x=>x.id===id):null,p=!!(pick||r);M={irid:id||null,ipk:p};
  modal(`<h3>${r?'تعديل حوالة':'إضافة حوالة'}${p?'':' — '+esc(inAcc(view.arg)?.name||'')}</h3>
  ${p?`<label class="fld">من مين الحوالة<select id="ix_a"><option value="">— اختر الشخص —</option>${r?'':'<option value="__new">+ شخص جديد</option>'}${inAccs().map(a=>`<option value="${a.id}" ${r&&r.acc===a.id?'selected':''}>${esc(a.name)}</option>`).join('')}${r?'':hdAccs().filter(h=>!inOf(h.id)).map(h=>lkOpt('h:'+h.id,h.name+' — من الحسابات')).join('')}</select></label><label class="fld" id="ix_nw" hidden>اسم الشخص الجديد<input id="ix_n"></label>`:''}
- <div class="g2"><label class="fld">التاريخ<input type="date" id="ir_d" value="${r?r.date:today()}"></label><label class="fld">المبلغ<input id="ir_a" inputmode="decimal" value="${r?r.amount:''}" placeholder="0"></label></div>
+ <div class="g2"><label class="fld">التاريخ<input type="date" id="ir_d" value="${r?r.date||'':''}"></label><label class="fld">المبلغ<input id="ir_a" inputmode="decimal" value="${r?r.amount:''}" placeholder="0"></label></div>
  <label class="fld">ملاحظة<textarea id="ir_n" rows="2">${esc(r?r.note||'':'')}</textarea></label>
  <div class="mact"><button class="btn pri" data-act="inrecsave">حفظ</button><button class="btn" data-act="close">إلغاء</button></div>`);
 }
@@ -2257,7 +2257,7 @@ function inWModal(rid,x){
  modal(`<h3>${x?'تعديل سحب':'سحب حوالة'} — ${esc(nm)}</h3>
  <p class="rd" style="margin-top:-6px">الحوالة <b class="num">${fmt(r.amount)}</b> · المتاح للسحب <b class="num cin">${fmt(rem)}</b></p>
  ${x?'':`<div class="seg t2" id="iwseg"><button data-act="inwt" data-t="in" class="on">دخل في مكانه</button><button data-act="inwt" data-t="ret">مرتجع من شخص</button></div>`}
- <div class="g2"><label class="fld">المبلغ<input id="iw_a" inputmode="decimal" value="${x?x.amount:rem}"></label><label class="fld">التاريخ<input type="date" id="iw_d" value="${x?x.date||'':r.date||today()}"></label></div>
+ <div class="g2"><label class="fld">المبلغ<input id="iw_a" inputmode="decimal" value="${x?x.amount:rem}"></label><label class="fld">التاريخ<input type="date" id="iw_d" value="${x?x.date||'':r.date||''}"></label></div>
  <div id="iw_in"><label class="fld">المكان<select id="iw_k"><option value="">— اختر المكان —</option>${!x&&(S.ak?.b||[]).length?lkOpt('b:*','عقارات'):''}${locs.map(l=>`<option value="${esc(l.k)}" ${x&&x._k===l.k?'selected':''}>${esc(l.n)}</option>`).join('')}</select></label>
  <div id="iw_tn" hidden></div><div id="iw_mn" hidden></div>
  <div id="iw_cv"><label class="fld" style="margin-bottom:6px">الضريبة</label><div class="seg" id="iw_vs"><button data-act="inwv" data-v="y" class="p">يوجد ضريبة (شامل الضريبة)</button><button data-act="inwv" data-v="n" class="p">لا يوجد ضريبة</button></div>
@@ -2410,7 +2410,7 @@ function hdRecModal(id){
  const r=id?HD().hrec.find(x=>x.id===id):null;M={rid:id||null};
  modal(`<h3>${r?'تعديل مبلغ':'إضافة مبلغ'} — ${esc(hdAcc(view.arg)?.name||'')}</h3>
  ${r?accSel(r.acc):''}
- <div class="g2"><label class="fld">التاريخ<input type="date" id="hr_d" value="${r?r.date:today()}"></label><label class="fld">المبلغ<input id="hr_a" inputmode="decimal" value="${r?r.amount:''}" placeholder="0"></label></div>
+ <div class="g2"><label class="fld">التاريخ<input type="date" id="hr_d" value="${r?r.date||'':''}"></label><label class="fld">المبلغ<input id="hr_a" inputmode="decimal" value="${r?r.amount:''}" placeholder="0"></label></div>
  <label class="fld">ملاحظة<textarea id="hr_n" rows="2">${esc(r?r.note||'':'')}</textarea></label>
  <div class="mact"><button class="btn pri" data-act="hdrecsave">حفظ</button><button class="btn" data-act="close">إلغاء</button></div>`);
 }
@@ -2419,7 +2419,7 @@ function hdWModal(rid){
  M={wr:rid,wk:'',wv:''};CBX.e_c='';
  modal(`<h3>سحب مبلغ — ${esc(hdAcc(r.acc)?.name||'')}</h3>
  <p class="rd" style="margin-top:-6px">المبلغ الأصلي <b class="num">${fmt(r.amount)}</b> · الرصيد <b class="num cin">${fmt(rem)}</b></p>
- <div class="g2"><label class="fld">المبلغ<input id="hw_a" inputmode="decimal" value="${rem}"></label><label class="fld">التاريخ<input type="date" id="e_d" value="${today()}"></label></div>
+ <div class="g2"><label class="fld">المبلغ<input id="hw_a" inputmode="decimal" value="${rem}"></label><label class="fld">التاريخ<input type="date" id="e_d" value=""></label></div>
  <label class="fld">المكان<select id="hw_k"><option value="">— اختر المكان —</option>${locs.map(l=>`<option value="${esc(l.k)}">${esc(l.n)}</option>`).join('')}</select></label>
  ${asFields(false,'',1)}
  <div id="hw_vw" hidden><label class="fld" style="margin-bottom:6px">الضريبة</label><div class="seg" id="hw_vs"><button data-act="hwvat" data-v="y" class="p">يوجد ضريبة (شامل الضريبة)</button><button data-act="hwvat" data-v="n" class="p">لا يوجد ضريبة</button></div></div>
@@ -2468,7 +2468,7 @@ const hdAct={
  hdrecm:d=>hdRecModal(d.id),
  hdrecsave:()=>{const id=M.rid,a=r2(toNum($('#hr_a').value));if(!(a>0))return toast('اكتب المبلغ');
   if(id){const o=r2(hdEnt(x=>x.hold===id).reduce((t,x)=>t+(+x.amount||0),0));if(a<o)return toast('المبلغ ما يصير أقل من المسحوب منه مباشرة ('+fmt(o)+')');const u=frUsed(id);if(r2(o+u)>a)return toast('الحوالة مخصوم منها '+fmt(r2(o+u))+'، والمبلغ ما يصير أقل')}
-  const rec={acc:id&&$('#hx_a')?$('#hx_a').value:view.arg,date:$('#hr_d').value,amount:a,note:$('#hr_n').value.trim()};
+  const rec={acc:id&&$('#hx_a')?$('#hx_a').value:view.arg,date:$('#hr_d').value,amount:a,note:$('#hr_n').value.trim()};if(!rec.date&&!(id&&!HD().hrec.find(x=>x.id===id)?.date))return toast('اختر التاريخ');
   if(id){const old=HD().hrec.find(x=>x.id===id),L=hdEnt(x=>x.hold===id);
    const chk=go=>recMv(old,rec)||old.acc!==rec.acc?hdDup(rec,id,go):go();
    return chk(()=>linkAsk(`حفظ تعديل المبلغ: ${fmt(a)} · ${hdAcc(rec.acc)?.name||''}؟`,[recLine(old)+'  (قبل)',...L.map(entLine)],[rec.acc!==old.acc&&L.length?'السحوبات بتنتقل معه للحساب الجديد.':'',rec.acc!==old.acc&&frDues(id).length?'والاستحقاقات المسددة منه ترجع بانتظار التحويل.':''].filter(Boolean).join(' '),'حفظ التعديل',()=>{if(rec.acc!==old.acc){moveEnts(L,rec.acc);frClean(id)}Object.assign(old,rec,{editedBy:me.name});save();closeM();render();toast('تم التعديل')}))}
@@ -2482,7 +2482,7 @@ const hdAct={
  hwvat:d=>{M.wv=d.v;document.querySelectorAll('#hw_vs button').forEach(b=>b.classList.toggle('on',b.dataset.v===d.v))},
  hdwsave:()=>{const r=HD().hrec.find(x=>x.id===M.wr);if(!r)return;const hl=frHold(r.id),rem=Math.max(0,r2((+r.amount||0)-hdOut(r.id)-hl)),a=r2(toNum($('#hw_a').value)),k=$('#hw_k').value;
   if(!(a>0))return toast('اكتب المبلغ');if(Math.round(a*100)>Math.round(rem*100))return toast('المبلغ أكبر من الرصيد ('+fmt(rem)+')'+(hl?'، ومحجوز '+fmt(hl)+' لاستحقاق ينتظر الاعتماد':''));{const ar=hdAccRem(r.acc);if(Math.round(a*100)>Math.round(ar*100))return toast('المبلغ أكبر من رصيد الحساب ('+fmt(ar)+')')}
-  if(!k)return toast('اختر المكان');const L=getL(k);if(!L||locked(k))return toast('المكان غير متاح');
+  if(!$('#e_d').value)return toast('اختر التاريخ');if(!k)return toast('اختر المكان');const L=getL(k);if(!L||locked(k))return toast('المكان غير متاح');
   let c=canonCat($('#e_c').value,L);const acc=hdAcc(r.acc);
   const rec={type:'out',amount:a,date:$('#e_d').value,cat:c,note:$('#e_n').value.trim(),pay:'',hold:r.id,holdAcc:r.acc,holdName:acc?.name||''};
   if(k.startsWith('b:')){if(!M.wv)return toast('اختر: يوجد ضريبة أو لا يوجد ضريبة');rec.cat='';c='';rec.vat=M.wv==='y'?vatOf(a):0}
@@ -2706,7 +2706,7 @@ function dueModal(id,adm){
   <img id="du_pv" hidden alt="" style="max-width:100%;max-height:180px;border-radius:10px;border:1px solid var(--line);margin:0 0 10px"></div>
  <label class="fld">الشخص أو المحل<select id="du_a"><option value="">— اختر —</option>${accs.map(a=>`<option value="${a.id}" ${x&&x.acc===a.id?'selected':''}>${esc(a.name)} (${HDT[a.type]||''})</option>`).join('')}<option value="__new">+ إضافة شخص أو محل جديد</option></select></label>
  <div id="du_nw" hidden><div class="seg" id="hdseg"><button data-act="hdtype" data-t="shop" class="p on">محل</button><button data-act="hdtype" data-t="person" class="p">شخص</button></div><label class="fld">الاسم الجديد<input id="du_an"></label></div>
- <div class="g2"><label class="fld">المبلغ<input id="du_m" inputmode="decimal" placeholder="0" value="${x?x.amount:''}"></label><label class="fld">التاريخ<input type="date" id="du_d" value="${x?x.date:today()}"></label></div>
+ <div class="g2"><label class="fld">المبلغ<input id="du_m" inputmode="decimal" placeholder="0" value="${x?x.amount:''}"></label><label class="fld">التاريخ<input type="date" id="du_d" value="${x?x.date||'':''}"></label></div>
  <label class="fld" style="margin-bottom:6px">الضريبة</label><div class="seg" id="du_vs"><button data-act="duvat" data-v="y" class="p">يوجد ضريبة (شامل الضريبة)</button><button data-act="duvat" data-v="n" class="p">لا يوجد ضريبة</button></div>
  <p class="rd" id="du_vi" style="margin:-6px 0 10px;font-size:13px"></p>
  <div id="du_vb" hidden>
@@ -2778,7 +2778,7 @@ function dueWMulti(d){
  const rem=r2((+d.amount||0)-dueOut(d.id));M={wdue:d.id,wm:1,wk:''};
  modal(`<h3>سحب استحقاق — ${esc(dueAccName(d.acc))}</h3>
  <p class="rd" style="margin-top:-6px">الاستحقاق <b class="num">${fmt(d.amount)}</b>${d.vat==='y'?' (شامل ضريبة '+fmt(d.vatAmt)+')':''} · الرصيد <b class="num cin">${fmt(rem)}</b><br>السحب من الاستحقاق ما ينخصم من رصيد الحساب مرة ثانية.</p>
- <div class="g2"><label class="fld">المبلغ<input id="hw_a" inputmode="decimal" value="${rem}"></label><label class="fld">التاريخ<input type="date" id="e_d" value="${d.date||today()}"></label></div>
+ <div class="g2"><label class="fld">المبلغ<input id="hw_a" inputmode="decimal" value="${rem}"></label><label class="fld">التاريخ<input type="date" id="e_d" value="${d.date||''}"></label></div>
  <div class="fld" style="margin-bottom:4px!important">ينزل في</div><div id="hw_ls" style="margin-bottom:10px"></div>
  ${dueKs(d).every(k=>k.startsWith('b:'))?'':`<p class="rd" style="margin:0 0 10px">التصنيف: <b style="color:var(--ink)">${esc(d.cat||'بدون تصنيف')}</b></p>`}
  <label class="fld">ملاحظة<textarea id="e_n" rows="2">${esc(d.note||'')}</textarea></label>
@@ -2792,7 +2792,7 @@ function dueWModal(id,one){
  M={wdue:id,wk:has?k0:''};const sa=asSame({due:id},'');
  modal(`<h3>سحب استحقاق — ${esc(dueAccName(d.acc))}</h3>
  <p class="rd" style="margin-top:-6px">الاستحقاق <b class="num">${fmt(d.amount)}</b>${d.vat==='y'?' (شامل ضريبة '+fmt(d.vatAmt)+')':''} · الرصيد <b class="num cin">${fmt(rem)}</b><br>السحب من الاستحقاق ما ينخصم من رصيد الحساب مرة ثانية.</p>
- <div class="g2"><label class="fld">المبلغ<input id="hw_a" inputmode="decimal" value="${rem}"></label><label class="fld">التاريخ<input type="date" id="e_d" value="${d.date||today()}"></label></div>
+ <div class="g2"><label class="fld">المبلغ<input id="hw_a" inputmode="decimal" value="${rem}"></label><label class="fld">التاريخ<input type="date" id="e_d" value="${d.date||''}"></label></div>
  <label class="fld">المكان<select id="hw_k"><option value="">— اختر المكان —</option>${locs.map(l=>`<option value="${esc(l.k)}" ${l.k===M.wk?'selected':''}>${esc(l.n)}</option>`).join('')}</select></label>
  ${asFields(M.wk==='assets',sa?sa.name:d.an,sa?sa.count:d.ac,!!sa)}
  <label class="fld" id="hw_cw" ${M.wk.startsWith('b:')?'hidden':''}>التصنيف${cbxHTML(M.wk,d.cat||'')}</label>
@@ -2829,7 +2829,7 @@ const dueAct={
   modal(`<h3>${x.rc?'تبديل':'إرفاق'} إيصال التحويل</h3><p class="rd" style="margin-top:-6px">${esc(dueAccName(x.acc))} · <b class="num">${fmt(x.amount)}</b> · ${dshow(x.date)}</p>${bkLine(x.acc)}
   <label class="btn pri" style="width:100%;cursor:pointer;margin:0 0 6px">📷 صوّر الإيصال أو ارفعه<input type="file" id="rc_f" accept="image/*,application/pdf,.pdf" style="position:absolute;width:1px;height:1px;opacity:0"></label>
   <p class="rd" id="rc_s" style="margin:0 0 10px;font-size:13px;text-align:center">صورة أو PDF</p><img id="rc_p" hidden alt="إيصال التحويل" style="display:block;max-width:100%;max-height:45vh;margin:0 auto 10px;border-radius:10px;border:1px solid var(--line)">
-  ${ps?rcFld(x,today()):pr?`<p class="rd" style="font-size:14px">المبلغ مسجل في الحساب (<b class="num">${fmt(pr.amount)}</b>)، وتبديل الإيصال ما يضيفه مرة ثانية.</p>`:''}
+  ${ps?rcFld(x,''):pr?`<p class="rd" style="font-size:14px">المبلغ مسجل في الحساب (<b class="num">${fmt(pr.amount)}</b>)، وتبديل الإيصال ما يضيفه مرة ثانية.</p>`:''}
   <div class="mact"><button class="btn pri" data-act="duercok">حفظ الإيصال</button><button class="btn" data-act="close">إلغاء</button></div>`)},
  duefr:d=>{const x=S.dues.find(y=>y.id===d.id);if(!x||!isAdmin()||x.status!=='ok'||x.gh||x.rc)return;if(!S.prOk||(CLOUD&&!S.akOk))return toast(S.prErr||'الحسابات ما اكتمل تحميلها، جرب بعد شوي');
   const o=frOpts(x),fr=x.fr||[];if(!o.L.length&&!fr.length)return toast('ما فيه حوالات فيها باقي في هذا الحساب');M={frid:x.id,frL:o.L,frC:o.cap};
@@ -2874,8 +2874,8 @@ const dueAct={
  rcmis:()=>{const L=rcMis();if(!L.length){closeM();return render()}
   modal(`<h3>إيصالات ما انضاف مبلغها للحساب</h3><p class="rd" style="margin-top:-6px">ما ينضاف شي إلا اللي تختاره.</p><div class="dups" style="max-height:60vh">${L.map(x=>`<div class="dupc" style="background:var(--card2)"><b>${esc(dueAccName(x.acc))}</b><span><b class="num">${fmt(x.amount)}</b> · ${dshow(x.date)}${x.cat?' · '+esc(x.cat):''}</span>${x.note?`<span class="rd">${esc(x.note)}</span>`:''}<span style="display:flex;gap:8px;margin-top:4px"><button class="btn sm pri" data-act="rcam" data-id="${x.id}">إضافة للحساب</button><button class="btn sm ghost" data-act="rcskip" data-id="${x.id}">بدون إضافة</button></span></div>`).join('')}</div><div class="mact"><button class="btn" data-act="close">إغلاق</button></div>`)},
  rcskip:d=>{const x=S.dues.find(y=>y.id===d.id);if(!x||!isAdmin())return;ask(`ترك إيصال ${fmt(x.amount)} لـ "${dueAccName(x.acc)}" بدون إضافة مبلغه للحساب؟`,'بدون إضافة',async()=>{const y=S.dues.find(z=>z.id===d.id);if(!y)return;y.rcx=1;await save();closeM();render();if(rcMis().length)dueAct.rcmis()})},
- rcam:d=>{const x=S.dues.find(y=>y.id===d.id);if(!x||!x.rc||!isAdmin()||!S.prOk||rcRec(x))return;M={rcaid:x.id};const t=new Date(x.rc);
-  modal(`<h3>إضافة مبلغ التحويل للحساب</h3><p class="rd" style="margin-top:-6px">${esc(dueAccName(x.acc))} · استحقاق <b class="num">${fmt(x.amount)}</b> · ${dshow(x.date)}</p>${rcFld(x,t.getFullYear()+'-'+pad(t.getMonth()+1)+'-'+pad(t.getDate()))}<div class="mact"><button class="btn pri" data-act="rcamok">إضافة</button><button class="btn" data-act="close">إلغاء</button></div>`)},
+ rcam:d=>{const x=S.dues.find(y=>y.id===d.id);if(!x||!x.rc||!isAdmin()||!S.prOk||rcRec(x))return;M={rcaid:x.id};
+  modal(`<h3>إضافة مبلغ التحويل للحساب</h3><p class="rd" style="margin-top:-6px">${esc(dueAccName(x.acc))} · استحقاق <b class="num">${fmt(x.amount)}</b> · ${dshow(x.date)}</p>${rcFld(x,'')}<div class="mact"><button class="btn pri" data-act="rcamok">إضافة</button><button class="btn" data-act="close">إلغاء</button></div>`)},
  rcamok:()=>{const id=M.rcaid,x=S.dues.find(y=>y.id===id),f=rcRead();if(!x)return;if(f.err)return toast(f.err);
   rcDup(x,f.a,k=>ask('تأكيد التحويل '+rcTx(x,f.a,k),k?'ربط':'إضافة',async()=>{const y=S.dues.find(z=>z.id===id);if(!y||!y.rc||y.status!=='ok')return toast('تغيّرت حالة الاستحقاق');if(rcRec(y)){closeM();render();return toast('المبلغ مسجل من قبل')}rcPost(y,f.a,f.date,k);await save();const ok=!!rcRec(S.dues.find(z=>z.id===id)||{});if(!ok)return;closeM();render();toast(k?'تم الربط':'انضاف المبلغ للحساب');if(rcMis().length)dueAct.rcmis()}))},
  duerej:d=>{const x=S.dues.find(y=>y.id===d.id);if(!x||x.appr!==me.id)return;M={rid:x.id};
@@ -3213,7 +3213,7 @@ function hdEModal(id){
 }
 const lnkAct={
  hdedit:d=>{if(isAdmin())hdEModal(d.id)},
- hdesave:()=>{const x=entOf(M.eid);if(!x)return;const a=r2(toNum($('#hw_a').value)),k=$('#hw_k').value;if(!(a>0))return toast('اكتب المبلغ');
+ hdesave:()=>{const x=entOf(M.eid);if(!x)return;const a=r2(toNum($('#hw_a').value)),k=$('#hw_k').value;if(!(a>0))return toast('اكتب المبلغ');if(x.date&&!$('#e_d').value)return toast('اختر التاريخ');
   let max=Infinity,lbl='';
   if(x.due){const d=S.dues.find(y=>y.id===x.due);if(d){max=r2((+d.amount||0)-dueOut(d.id)+(+x.amount||0));lbl='رصيد الاستحقاق'}}
   else if(x.hold){const r=HD().hrec.find(y=>y.id===x.hold);if(r){max=r2((+r.amount||0)-r2(hdEnt(y=>y.hold===r.id&&y.id!==x.id).reduce((t,y)=>t+(+y.amount||0),0)));lbl='رصيد المبلغ'}}
@@ -3405,9 +3405,9 @@ function qrUndo(){const q=M.qf,F=qF();M.qf=null;M.qrv=null;supWarn(null);aiClr()
  if(q.a!=null&&F.a.value===q.a)F.a.value='';if(q.d!=null&&F.d.value===q.d)F.d.value=q.d0;if(q.v&&M.vat===q.v)M.vat='';
  if(q.s!=null&&F.s.value===q.s&&F.n.value===q.n){F.s.value='';F.n.value=''}duVatUI();spCalc();supAuto()}
 function qrFill(qr){
- const F=qF(),q=M.qf={},ok=[],w=[],isNew=!M.id&&!M.did&&!M.aid,inc=$('#e_sup')&&M.type==='in';
+ const F=qF(),q=M.qf={},ok=[],w=[],inc=$('#e_sup')&&M.type==='in';
  if(qr.total>0){const v=String(r2(qr.total));if(!F.a.value.trim()){F.a.value=q.a=v;ok.push('المبلغ')}else if(r2(toNum(F.a.value)+(M.vx||0))!==r2(qr.total))w.push('المبلغ في الفاتورة '+fmt(qr.total)+' والمكتوب مختلف')}
- if(qr.date){if(!F.d.value||(isNew&&F.d.value===today())){q.d0=F.d.value;F.d.value=q.d=qr.date;ok.push('التاريخ')}else if(F.d.value!==qr.date)w.push('تاريخ الفاتورة '+qr.date+' والمكتوب مختلف')}
+ if(qr.date){if(!F.d.value){q.d0=F.d.value;F.d.value=q.d=qr.date;ok.push('التاريخ')}else if(F.d.value!==qr.date)w.push('تاريخ الفاتورة '+qr.date+' والمكتوب مختلف')}
  const vt=qr.vatAmt===0?'n':'y';if(!M.vat){M.vat=q.v=vt;ok.push('الضريبة')}else if(M.vat!==vt)w.push(vt==='y'?'الفاتورة فيها ضريبة':'الفاتورة ما فيها ضريبة');
  if(vt==='y'&&qr.vatAmt!=null&&qr.total>0&&Math.abs(qr.vatAmt-vatOf(qr.total))>0.05)w.push('ضريبة الفاتورة '+fmt(qr.vatAmt)+' والموقع يحسبها 15% من كامل المبلغ '+fmt(vatOf(qr.total)));
  if(!inc&&!qr.own){M.qrv=qr.vatNo;const pa=supBy(F.s.value),keep=pa&&(pa.vatNo?pa.vatNo===qr.vatNo:!(M.sAuto&&M.sAuto.name===F.s.value));F.n.value=qr.vatNo;if(!keep)F.s.value=qr.seller||'';q.s=F.s.value;q.n=F.n.value;supWarn(pa);supChk();if(M.vat==='y')ok.push('المورد ورقمه الضريبي')}
@@ -3416,15 +3416,15 @@ function qrFill(qr){
 }
 /* تعبئة الخانات من قراءة الذكاء الاصطناعي: الفاضي بس. الأخضر مقروء بوضوح، والأصفر يحتاج تأكد */
 function aiFill(r){
- const F=qF(),q=M.qf={},w=[],isNew=!M.id&&!M.did&&!M.aid,inc=$('#e_sup')&&M.type==='in';let n=0,ck=0;
+ const F=qF(),q=M.qf={},w=[],inc=$('#e_sup')&&M.type==='in';let n=0,ck=0;
  const mk=(e,f)=>{e.classList.add(f.ok?'ai-ok':'ai-ck');n++;if(!f.ok)ck++};
  const put=(k,f)=>{const e=F[k];if(!f||!e||e.disabled||e.value.trim())return;e.value=q[k]=String(f.v);mk(e,f)};
  if(r.total&&F.a.value.trim()&&r2(toNum(F.a.value)+(M.vx||0))!==r2(r.total.v))w.push('المبلغ في الفاتورة '+fmt(r.total.v)+' والمكتوب مختلف');
  put('a',r.total);
- const df=!F.d.value||(isNew&&F.d.value===today());
+ const df=!F.d.value;
  if(r.date&&df){q.d0=F.d.value;F.d.value=q.d=r.date.v;mk(F.d,r.date);if(r.oldDate)w.push('التاريخ قديم، تأكد من السنة');else if(r.noYear)w.push('السنة مو واضحة في الورقة، تأكد من التاريخ')}
  else if(r.date&&F.d.value!==r.date.v)w.push('تاريخ الفاتورة '+dshow(r.date.v)+' والمكتوب مختلف');
- else if(!r.date&&df){if(F.d.value)F.d.classList.add('ai-ck');w.push(r.tooOld?'التاريخ طلع قبل سنة 2026'+(F.d.value?'، والمكتوب تاريخ اليوم. عدّله بيدك':'، اكتبه بيدك'):F.d.value?'التاريخ مو واضح، والمكتوب تاريخ اليوم. عدّله بيدك':'التاريخ مو واضح، اكتبه بيدك')}
+ else if(!r.date&&df){w.push(r.tooOld?'التاريخ طلع قبل سنة 2026، اكتبه بيدك':'التاريخ مو واضح، اكتبه بيدك')}
  if(r.vat){const v=r.vat.v==='yes'?'y':'n';if(!M.vat){M.vat=q.v=v;mk($('#du_vs'),r.vat)}else if(M.vat!==v)w.push(v==='y'?'الفاتورة فيها ضريبة':'الفاتورة ما فيها ضريبة')}
  if(!inc&&F.s&&!F.s.value.trim()&&!F.n.value.trim()){
   /* المورد المسجل بنفس الرقم أو الاسم نأخذ اسمه ورقمه المسجلين */
@@ -3521,7 +3521,7 @@ const A={
   c=canonCat(c,L);
   const pay=M.type==='out'&&$('#e_p')?$('#e_p').value:'';
   const rec={type:M.type,amount:Math.round(a*100)/100,date:$('#e_d').value,cat:c,note:$('#e_n').value.trim(),pay};
-  const isNewCat=c&&!L.cats.includes(c),id=M.id,old=id&&L.items.find(x=>x.id===id);
+  const isNewCat=c&&!L.cats.includes(c),id=M.id,old=id&&L.items.find(x=>x.id===id);if(!rec.date&&(!old||old.date))return toast('اختر التاريخ');
   /* الضريبة: شامل 15%؛ المصروف بضريبة يحتاج صورة الفاتورة والمورد، والدخل الصورة اختيارية */
   const vat=M.vat,nid=id||uid(),newImg=M.img;let vtx='',svT=null;
   if(!M.edue){
@@ -3552,7 +3552,7 @@ const A={
  speq:()=>{M.man={};spCalc()},
  spsave:()=>{
   const {sel,tc,sc}=spSum();
-  if(!(tc>0))return toast('اكتب المبلغ الإجمالي');
+  if(!(tc>0))return toast('اكتب المبلغ الإجمالي');if(!$('#e_d').value)return toast('اختر التاريخ');
   if(sel.length<2)return toast('اختر مشروعين أو أكثر');
   if(sc!==tc)return toast('مجموع التوزيع لازم يساوي المبلغ الإجمالي');
   if(sel.some(id=>!(toNum(spInp(id).value)>0)))return toast('كل مشروع مختار لازم يكون نصيبه أكبر من صفر');
@@ -3660,7 +3660,7 @@ const A={
   let c=$('#e_c').value;if(c==='__new'){c=$('#e_cn').value.trim();if(!c)return toast('اكتب اسم التصنيف')}
   c=canonCat(c,A);
   const rec={name:n,pdate:$('#a_d').value,value:Math.round(v*100)/100,count:cn,cat:c,note:$('#a_no').value.trim()};
-  const old=id&&A.items.find(x=>x.id===id),nid=id||uid(),newImg=M.img,vat=M.vat;let svT=null,vtx='',sel={vatNo:'',seller:''};
+  const old=id&&A.items.find(x=>x.id===id);if(!rec.pdate&&(!old||old.pdate))return toast('اختر تاريخ الشراء');const nid=id||uid(),newImg=M.img,vat=M.vat;let svT=null,vtx='',sel={vatNo:'',seller:''};
   if(!M.edue){if(!vat&&!old)return toast('اختر: يوجد ضريبة أو لا يوجد ضريبة');
    if(vat==='y'){if(!newImg&&!(old&&(old.img||enVat(old)>0)))return toast('ارفع صورة الفاتورة');sel=readSel();if(sel.err)return toast(sel.err);svT=supTgt(sel)}
    if(vat){Object.assign(rec,{vat:vat==='y'?(old&&enVat(old)>0&&old.value===rec.value?old.vat:vatOf(r2(rec.value+M.vx))):0,vatNo:sel.vatNo,seller:sel.seller});vtx=vat==='y'?' — شامل ضريبة '+fmt(rec.vat)+' — المورد: '+sel.seller+supMsg(svT):' — بدون ضريبة'}
