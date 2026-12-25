@@ -1787,8 +1787,9 @@ function lgDesc(ops,now){
   if(k==='appr')return o.apprName||'';if(k==='role')return v==='admin'?'مدير':'موظف';if(k==='status')return ({active:'مفعّل',pending:'بانتظار الاعتماد'})[v]||String(v);
   if(/date$/i.test(k)||k==='start')return dshow(v);return String(v)};
  const kind=(col,o)=>col==='entries'?(o.ref?'مرجع ':'')+(o.due||o.hold?'سحب ':o.inh?'دخل من حوالة ':'')+(o.type==='in'?(o.inh?'':'دخل'):'مصروف'):col==='projects'?pLb(o):col==='assets'?'أصل':col==='sales'?'بيع أصل':col==='dues'?'استحقاق':col==='hacc'?(o.vf?'رقم ضريبي لحساب':'حساب شخص أو محل'):col==='users'?'حساب مستخدم':({emp:'موظف في الرواتب',adv:'سلفة',slip:'راتب',rep:'تسديد سلفة',hrec:'مبلغ في حساب شخص أو محل',iacc:'شخص في حوالات واردة',irec:'حوالة واردة',iret:'مرتجع حوالة'})[o.k]||'سجل';
+ const frL=o=>(o.status==='pending'?'محجوز من الرصيد ':'خصم من الرصيد ')+o.fr.map(f=>{const r=find('payroll/'+f.r);return fmt(f.a)+(r.date?' من حوالة '+dshow(r.date):'')}).join(' + ');
  const info=(col,o)=>{const a=[];const m=o.amount??(col==='assets'||col==='sales'?o.value:o.k==='slip'?o.net:null);if(o.vf)a.push(nm('hacc/'+o.vf)+' '+(o.vatNo||''));if(o.name)a.push('«'+o.name+'»');if(m!=null)a.push(fmt(m)+' ر.س');
-  if(o.sec)a.push(place(o));if(o.acc)a.push(person(o));if(o.emp&&!o.name)a.push(nm('payroll/'+o.emp));if(o.month)a.push(mName(o.month));if(o.cat)a.push(o.cat);const d=o.date||o.pdate||o.payDate;if(d)a.push(dshow(d));if(o.att&&o.att.length)a.push('المرفقات '+o.att.length);if(o.pay)a.push('من حساب '+V('pay',o.pay));if(o.count!=null)a.push('العدد '+o.count);if(o.note)a.push(o.note);return a.filter(Boolean).join(' · ')};
+  if(o.sec)a.push(place(o));if(o.acc)a.push(person(o));if(o.emp&&!o.name)a.push(nm('payroll/'+o.emp));if(o.month)a.push(mName(o.month));if(o.cat)a.push(o.cat);const d=o.date||o.pdate||o.payDate;if(d)a.push(dshow(d));if(o.att&&o.att.length)a.push('المرفقات '+o.att.length);if(col==='dues'&&o.fr&&o.fr.length&&o.status!=='rej')a.push((o.status==='ok'&&frLeft(o)<=0&&o.appr===o.by?'معتمد على طول · ':'')+frL(o));if(o.pay)a.push('من حساب '+V('pay',o.pay));if(o.count!=null)a.push('العدد '+o.count);if(o.note)a.push(o.note);return a.filter(Boolean).join(' · ')};
  const diff=(col,a,b)=>{const L=[];if(a.sec!==b.sec||a.pid!==b.pid||a.bid!==b.bid||S_(a.locs||0)!==S_(b.locs||0))L.push('المكان: من '+(place(a)||'فاضي')+' إلى '+(place(b)||'فاضي'));
   if(col==='dues'&&S_(a.shr||0)!==S_(b.shr||0)&&dueKs(b).length>1)L.push('توزيع المبلغ: من '+(dueKs(a).length>1?dueShT(a):fmt(a.amount))+' إلى '+dueShT(b));
   Object.keys(LGL).forEach(k=>{if(k==='loc'||S_(a[k]??'')===S_(b[k]??'')||(!a[k]&&!b[k]))return;if(k==='img'){L.push(b.img?(a.img?'غيّر صورة الفاتورة':'أضاف صورة الفاتورة'):'شال صورة الفاتورة');return}if(k==='rc'){L.push(b.rc?(a.rc?'بدّل إيصال التحويل':'أرفق إيصال التحويل'):'حذف إيصال التحويل');return}if(k==='status'&&col!=='users')return;L.push(LGL[k]+': من '+V(k,a[k],col,a)+' إلى '+V(k,b[k],col,b))});return L};
@@ -1805,7 +1806,7 @@ function lgDesc(ops,now){
   if(!nw)return put('حذف '+kind(col,old)+': '+info(col,old));
   const D=diff(col,old,nw),hd=kind(col,nw)+': '+info(col,old);
   if(col==='dues'){const a=old.att||[],b=nw.att||[],n=b.filter(i=>!a.includes(i)).length,m=a.filter(i=>!b.includes(i)).length;if(n)D.push('أضاف مرفقات: '+n);if(m)D.push('شال مرفقات: '+m)}
-  if(col==='dues'&&S_(old.fr||[])!==S_(nw.fr||[]))D.push((nw.fr||[]).length?'خصم من الرصيد '+fmt(frSum(nw))+' من حوالات موجودة':'ألغى الخصم من الرصيد');
+  if(col==='dues'&&S_(old.fr||[])!==S_(nw.fr||[]))D.push((nw.fr||[]).length?frL(nw):'ألغى الخصم من الرصيد');
   if(col==='dues'&&(old.bk||'')!==(nw.bk||''))D.push(nw.bk?(old.bk?'بدّل صورة الحساب البنكي':'أرفق صورة الحساب البنكي'):'شال صورة الحساب البنكي');
   if(col==='hacc'&&!D.length&&S_(old.bkD||[])!==S_(nw.bkD||[]))D.push('راجع صورة الحساب البنكي بدون تغيير الرقم');
   if(col==='dues'&&old.status!==nw.status){put((nw.status==='ok'?'اعتمد ':nw.status==='rej'?'رفض ':'أعاد إرسال ')+hd+(nw.byName&&nw.status!=='pending'?' · أضافه '+nw.byName:'')+(nw.status==='rej'&&nw.rejNote?' · سبب الرفض: '+nw.rejNote:'')+(D.length?' — '+D.join('، '):''));return}
@@ -2407,7 +2408,7 @@ function hdRecModal(id){
  <div class="mact"><button class="btn pri" data-act="hdrecsave">حفظ</button><button class="btn" data-act="close">إلغاء</button></div>`);
 }
 function hdWModal(rid){
- const r=HD().hrec.find(x=>x.id===rid);if(!r)return;const rem=r2((+r.amount||0)-hdOut(rid)),locs=hdLocs();
+ const r=HD().hrec.find(x=>x.id===rid);if(!r)return;const rem=Math.max(0,r2((+r.amount||0)-hdOut(rid)-frHold(rid))),locs=hdLocs();
  M={wr:rid,wk:'',wv:''};CBX.e_c='';
  modal(`<h3>سحب مبلغ — ${esc(hdAcc(r.acc)?.name||'')}</h3>
  <p class="rd" style="margin-top:-6px">المبلغ الأصلي <b class="num">${fmt(r.amount)}</b> · الرصيد <b class="num cin">${fmt(rem)}</b></p>
@@ -2472,8 +2473,8 @@ const hdAct={
   linkAsk(`حذف ${recLine(r)}؟`,[...L.map(entLine),...frDues(r.id).map(dueLine)],[frDues(r.id).length?'الاستحقاقات المسددة من هذي الحوالة ترجع بانتظار التحويل.':'',L.length?asNote(L,'بينحذف المبلغ وكل السحوبات اللي منه.'):'',r.rd?'المبلغ مربوط بإيصال تحويل. الإيصال يبقى على الاستحقاق، والمبلغ بس اللي ينحذف.':''].filter(Boolean).join(' '),'حذف',()=>{dropEnts(L);frClean(r.id);HD().hrec=HD().hrec.filter(x=>x.id!==r.id);save();render();toast('تم الحذف')})},
  hdwm:d=>hdWModal(d.id),
  hwvat:d=>{M.wv=d.v;document.querySelectorAll('#hw_vs button').forEach(b=>b.classList.toggle('on',b.dataset.v===d.v))},
- hdwsave:()=>{const r=HD().hrec.find(x=>x.id===M.wr);if(!r)return;const rem=r2((+r.amount||0)-hdOut(r.id)),a=r2(toNum($('#hw_a').value)),k=$('#hw_k').value;
-  if(!(a>0))return toast('اكتب المبلغ');if(Math.round(a*100)>Math.round(rem*100))return toast('المبلغ أكبر من الرصيد ('+fmt(rem)+')');{const ar=hdAccRem(r.acc);if(Math.round(a*100)>Math.round(ar*100))return toast('المبلغ أكبر من رصيد الحساب ('+fmt(ar)+')')}
+ hdwsave:()=>{const r=HD().hrec.find(x=>x.id===M.wr);if(!r)return;const hl=frHold(r.id),rem=Math.max(0,r2((+r.amount||0)-hdOut(r.id)-hl)),a=r2(toNum($('#hw_a').value)),k=$('#hw_k').value;
+  if(!(a>0))return toast('اكتب المبلغ');if(Math.round(a*100)>Math.round(rem*100))return toast('المبلغ أكبر من الرصيد ('+fmt(rem)+')'+(hl?'، ومحجوز '+fmt(hl)+' لاستحقاق ينتظر الاعتماد':''));{const ar=hdAccRem(r.acc);if(Math.round(a*100)>Math.round(ar*100))return toast('المبلغ أكبر من رصيد الحساب ('+fmt(ar)+')')}
   if(!k)return toast('اختر المكان');const L=getL(k);if(!L||locked(k))return toast('المكان غير متاح');
   let c=canonCat($('#e_c').value,L);const acc=hdAcc(r.acc);
   const rec={type:'out',amount:a,date:$('#e_d').value,cat:c,note:$('#e_n').value.trim(),pay:'',hold:r.id,holdAcc:r.acc,holdName:acc?.name||''};
@@ -2599,7 +2600,9 @@ const DSN={pending:'بانتظار الاعتماد',norc:'معتمد · بدو�
 /* خصم الاستحقاق من حوالات محددة موجودة في الحساب: d.fr=[{r:رقم الحوالة,a:المبلغ}] */
 const frSum=d=>r2((d.fr||[]).reduce((t,f)=>t+(+f.a||0),0));
 const frLeft=d=>d.fr&&d.fr.length?r2((+d.amount||0)-frSum(d)):r2(+d.amount||0)||1;
-const frUsed=(rid,skip)=>r2(S.dues.reduce((t,d)=>t+(d.id===skip||d.status!=='ok'?0:(d.fr||[]).reduce((q,f)=>q+(f.r===rid?+f.a||0:0),0)),0));
+const frUsed=(rid,skip)=>r2(S.dues.reduce((t,d)=>t+(d.id===skip||d.status==='rej'?0:(d.fr||[]).reduce((q,f)=>q+(f.r===rid?+f.a||0:0),0)),0));
+/* محجوز لاستحقاق ينتظر الاعتماد */
+const frHold=rid=>r2(S.dues.reduce((t,d)=>t+(d.status!=='pending'?0:(d.fr||[]).reduce((q,f)=>q+(f.r===rid?+f.a||0:0),0)),0));
 const frDues=rid=>S.dues.filter(d=>(d.fr||[]).some(f=>f.r===rid));
 const frClean=rid=>frDues(rid).forEach(d=>{d.fr=d.fr.filter(f=>f.r!==rid)});
 /* الباقي في كل حوالة للاستحقاق x: ما ندخل فيه الخصم التلقائي للاستحقاقات اللي تنتظر تحويل، وcap ما يخلي المجموع يتعدى رصيد الحساب */
@@ -2607,7 +2610,7 @@ function frOpts(x){
  const L=hdRecs(x.acc).filter(r=>!r.gh).map(r=>{const o=r.rd&&r.rd!==x.id?S.dues.find(d=>d.id===r.rd&&d.status==='ok'):null,h=hdEnt(y=>y.hold===r.id).reduce((t,y)=>t+(+y.amount||0),0);
   return {r,f:r2((+r.amount||0)-h-frUsed(r.id,x.id)-(o?Math.max(0,(+o.amount||0)-frSum(o)):0))}}).filter(o=>o.f>0).sort((a,b)=>(a.r.date||'').localeCompare(b.r.date||'')||(a.r.at||0)-(b.r.at||0));
  const w=S.dues.filter(d=>d.acc===x.acc&&d.id!==x.id&&dueSt(d)==='norc'),wt=r2(w.reduce((t,d)=>t+(+d.amount||0)-frSum(d),0));
- return {L,w:w.length,wt,cap:Math.max(0,r2(hdAccRem(x.acc)+(+x.amount||0)+wt))}}
+ return {L,w:w.length,wt,cap:Math.max(0,r2(hdAccRem(x.acc)+(x.status==='ok'?+x.amount||0:0)+wt-S.dues.reduce((t,d)=>t+(d.acc===x.acc&&d.id!==x.id&&d.status==='pending'?frSum(d):0),0)))}}
 const frCan=x=>{if(!S.prOk||(CLOUD&&!S.akOk))return false;const o=frOpts(x);return o.L.length>0&&o.cap>0};
 const frTx=d=>(d.fr||[]).map(f=>{const r=S.prOk&&HD().hrec.find(y=>y.id===f.r);return fmt(f.a)+(r?' من حوالة '+dshow(r.date):'')}).join(' + ');
 const frRead=()=>[...document.querySelectorAll('.frk:checked')].map(k=>{const o=M.frL[k.dataset.i];return {r:o.r.id,f:o.f,a:r2(toNum($(`.fra[data-i="${k.dataset.i}"]`).value))}}).filter(z=>z.a>0);
@@ -2653,7 +2656,7 @@ const dCard=()=>{const w=myWait().length,L=isAdmin()?S.dues:myDues(),p=dueCnt(L,
 function dueRow(d,mode){
  const out=d.status==='ok'&&isAdmin()?dueOut(d.id):0,rem=r2((+d.amount||0)-out);
  const st=dueSt(d),nw=st==='rc'&&d.by===me.id&&rcNew().includes(d),tag=`<span class="tag ${{rc:'ref',bal:'ref',norc:'norc',rej:'pend'}[st]||''}">${DSN[st]||''}</span>${nw?'<span class="tag adm">جديد</span>':''}`;
- return `<div class="prr d-${st}"><div class="prn">${st==='rc'?`<button class="lnk rc" data-act="duercv" data-id="${d.id}" title="عرض الإيصال">${esc(dueAccName(d.acc))}</button>`:`<span class="rc">${esc(dueAccName(d.acc))}</span>`} ${tag}${cusTag(d)}<br><span class="rn">${dshow(d.date)} · ${esc(dueKs(d).length>1?dueShT(d):dueLoc(d))}${d.cat?' · '+esc(d.cat):''}</span>${d.vat==='y'?`<br><span class="rn"><span class="tag vat" style="margin:0">بضريبة</span> الضريبة <b class="num">${fmt(d.vatAmt)}</b> · المورد: <b>${esc(d.seller||'')}</b> · الرقم الضريبي: <span class="num">${esc(d.vatNo||'')}</span>${d.img?` · <button class="lnk" data-act="dueimg" data-id="${d.id}">صورة الفاتورة</button>`:''}</span>`:d.vat==='n'?`<br><span class="rn rd">بدون ضريبة${d.img?` · <button class="lnk" data-act="dueimg" data-id="${d.id}">صورة الفاتورة</button>`:''}</span>`:''}${d.invNo?`<br><span class="rn rd">رقم الفاتورة: <b class="num">${esc(d.invNo)}</b></span>`:''}${cusNote(d)?`<br><span class="rn">${esc(cusNote(d))}</span>`:''}${(d.att||[]).length?`<br><button class="lnk" data-act="dueatt" data-id="${d.id}" style="padding:4px 0">📎 المرفقات (${d.att.length})</button>`:''}${d.bk?`<br><button class="lnk" data-act="duebk" data-id="${d.id}" style="padding:4px 0">🏦 صورة الحساب البنكي</button>`:''}${!d.gh&&(st==='norc'||st==='pending')&&mode!=='acc'?bkLine(d.acc):''}<br><span class="rn rd">أضافه: ${esc(d.byName||'')} · يعتمده: ${esc(d.apprName||'')}${d.decName&&d.status!=='pending'?' · '+(d.status==='ok'?'اعتمده':'رفضه')+': '+esc(d.decName):''}</span>${isAdmin()&&d.fr&&d.fr.length?`<br><span class="rn"><b>مخصوم من الرصيد:</b> ${esc(frTx(d))}${st==='norc'?` · <b style="color:var(--or)">الناقص للتحويل <span class="num">${fmt(frLeft(d))}</span></b>`:''}</span>`:''}${d.status==='rej'&&d.rejNote?`<br><span class="rn cout" style="font-weight:700">سبب الرفض: ${esc(d.rejNote)}</span>`:''}${d.resub&&d.status==='pending'?' <span class="tag">أعيد رفعه</span>':''}${d.trBy&&d.status==='pending'?`<br><span class="rn rd">حوّل اعتماده: ${esc(d.trBy)}</span>`:''}</div>
+ return `<div class="prr d-${st}"><div class="prn">${st==='rc'?`<button class="lnk rc" data-act="duercv" data-id="${d.id}" title="عرض الإيصال">${esc(dueAccName(d.acc))}</button>`:`<span class="rc">${esc(dueAccName(d.acc))}</span>`} ${tag}${cusTag(d)}<br><span class="rn">${dshow(d.date)} · ${esc(dueKs(d).length>1?dueShT(d):dueLoc(d))}${d.cat?' · '+esc(d.cat):''}</span>${d.vat==='y'?`<br><span class="rn"><span class="tag vat" style="margin:0">بضريبة</span> الضريبة <b class="num">${fmt(d.vatAmt)}</b> · المورد: <b>${esc(d.seller||'')}</b> · الرقم الضريبي: <span class="num">${esc(d.vatNo||'')}</span>${d.img?` · <button class="lnk" data-act="dueimg" data-id="${d.id}">صورة الفاتورة</button>`:''}</span>`:d.vat==='n'?`<br><span class="rn rd">بدون ضريبة${d.img?` · <button class="lnk" data-act="dueimg" data-id="${d.id}">صورة الفاتورة</button>`:''}</span>`:''}${d.invNo?`<br><span class="rn rd">رقم الفاتورة: <b class="num">${esc(d.invNo)}</b></span>`:''}${cusNote(d)?`<br><span class="rn">${esc(cusNote(d))}</span>`:''}${(d.att||[]).length?`<br><button class="lnk" data-act="dueatt" data-id="${d.id}" style="padding:4px 0">📎 المرفقات (${d.att.length})</button>`:''}${d.bk?`<br><button class="lnk" data-act="duebk" data-id="${d.id}" style="padding:4px 0">🏦 صورة الحساب البنكي</button>`:''}${!d.gh&&(st==='norc'||st==='pending')&&mode!=='acc'?bkLine(d.acc):''}<br><span class="rn rd">أضافه: ${esc(d.byName||'')} · يعتمده: ${esc(d.apprName||'')}${d.decName&&d.status!=='pending'?' · '+(d.status==='ok'?'اعتمده':'رفضه')+': '+esc(d.decName):''}</span>${isAdmin()&&d.fr&&d.fr.length&&d.status!=='rej'?`<br><span class="rn"><b>${d.status==='pending'?'محجوز':'مخصوم'} من الرصيد:</b> ${esc(frTx(d))}${st==='norc'?` · <b style="color:var(--or)">الناقص للتحويل <span class="num">${fmt(frLeft(d))}</span></b>`:''}</span>`:''}${d.status==='rej'&&d.rejNote?`<br><span class="rn cout" style="font-weight:700">سبب الرفض: ${esc(d.rejNote)}</span>`:''}${d.resub&&d.status==='pending'?' <span class="tag">أعيد رفعه</span>':''}${d.trBy&&d.status==='pending'?`<br><span class="rn rd">حوّل اعتماده: ${esc(d.trBy)}</span>`:''}</div>
  <div class="prv t3"><div>المبلغ<b class="num">${fmt(d.amount)}</b></div>${d.status==='ok'&&isAdmin()?`<div>انسحب للتصنيف<b class="num cout">${fmt(out)}</b></div><div>الرصيد<b class="num ${rem?'cin':''}">${fmt(rem)}</b></div>`:''}</div>
  <div class="pra">${st==='rc'?`<button class="btn in rcd" data-act="duercdl" data-id="${d.id}">⬇️ تحميل الإيصال</button><button class="btn pri rcs" data-act="duercsh" data-id="${d.id}">إرسال</button>${isAdmin()?`<button class="btn sm ghost rcv" data-act="duercv" data-id="${d.id}">عرض</button>`:''}`:d.status==='ok'&&d.rc?`<button class="btn sm in" data-act="duercv" data-id="${d.id}">🧾 عرض الإيصال</button>`:st==='bal'?(isAdmin()?`<button class="btn sm ghost" data-act="duefr" data-id="${d.id}">تعديل الخصم من الرصيد</button>`:''):st==='norc'&&!isAdmin()?'<b style="color:var(--or);font-size:14px">بانتظار الإيصال</b>':d.status==='ok'&&isAdmin()?`<button class="btn sm ${d.gh?'ghost':'pri'}" data-act="duerc" data-id="${d.id}">🧾 ${d.gh?'':'إرفاق '}إيصال التحويل</button>${!d.gh&&(d.fr&&d.fr.length||frCan(d))?`<button class="btn sm in" data-act="duefr" data-id="${d.id}">${d.fr&&d.fr.length?'تعديل الخصم':'خصم'} من الرصيد</button>`:''}`:''}${apTo(d)?`<button class="btn sm ghost" data-act="duetr" data-id="${d.id}">تحويل إلى ${esc(apTo(d).name)}</button>`:''}${mode==='wait'?`<button class="btn sm in" data-act="dueok" data-id="${d.id}">اعتماد</button><button class="btn sm out" data-act="duerej" data-id="${d.id}">رفض</button>`:''}${mode==='acc'&&isAdmin()&&d.status==='ok'&&rem>0?`<button class="btn sm out rcw" data-act="duewm" data-id="${d.id}">سحب إلى التصنيف<small>${esc([dueKs(d).length>1?dueShP(dueFill(d,rem).filter(s=>s.a>0)):dueLoc(d),d.cat].filter(Boolean).join(' · '))}</small></button>`:''}${mode==='mine'&&d.status==='rej'&&d.by===me.id?`<button class="btn sm pri" data-act="duefix" data-id="${d.id}">تعديل وإعادة رفع</button>`:''}${isAdmin()&&(mode==='acc'||mode==='all')?`<button class="icon-b" data-act="duedit" data-id="${d.id}" aria-label="تعديل">${ICON.edit}</button><button class="icon-b" data-act="duedel" data-id="${d.id}" aria-label="حذف">${ICON.del}</button>`:''}</div></div>`;
 }
@@ -2712,10 +2715,27 @@ function dueModal(id,adm){
  <div class="fld" style="margin-bottom:4px!important">📎 مرفقات <span class="rd" id="at_n"></span></div>
  <div class="atb"><label class="btn sm">الكاميرا<input type="file" id="at_c" accept="image/*" capture="environment"></label><label class="btn sm">اختيار صور<input type="file" id="at_f" accept="image/*" multiple></label></div>
  <div class="atw" id="at_w"></div>
- <p class="rd" style="margin:2px 0 8px;font-weight:700">يعتمده: <b style="color:var(--ink)">${esc(adm?x.apprName||'':apFor(x?x.by:me.id)?.name||'ما فيه مدير')}</b></p>
+ <div id="du_fr" hidden></div>
+ <p class="rd" id="du_ap" style="margin:2px 0 8px;font-weight:700">يعتمده: <b style="color:var(--ink)">${esc(adm?x.apprName||'':apFor(x?x.by:me.id)?.name||'ما فيه مدير')}</b></p>
  <div class="mact"><button class="btn pri" data-act="duesave">${adm?'حفظ التعديل':x?'إعادة رفع':'حفظ'}</button><button class="btn" data-act="close">إلغاء</button></div>`);
- CBX.e_c=duCkA(xs);duKUI();duVatUI();attUI();duLsUI();bkUI();
+ CBX.e_c=duCkA(xs);duKUI();duVatUI();attUI();duLsUI();bkUI();dfUI();
 }
+/* خصم من الرصيد على طول من نافذة الإضافة (للمدير). M.fo = مفعّل، M.fp = الحوالات المختارة ومبالغها بالترتيب، M.fm = كتب المبالغ بيده */
+const dfAmt=()=>r2(toNum($('#du_m')?.value||''));
+function dfCut(){if(M.fm)return;let l=Math.min(dfAmt(),M.frC);M.fp.forEach(z=>{const o=M.frL.find(y=>y.r.id===z.r);z.a=o?Math.max(0,r2(Math.min(o.f,l))):0;l=r2(l-z.a)})}
+function dfUI(){const w=$('#du_fr');if(!w)return;const v=$('#du_a').value;if(M.fa!==v){M.fa=v;M.fo=0;M.fp=[];M.fm=0}
+ const ok=isAdmin()&&!M.adm&&v&&v!=='__new'&&S.prOk&&(!CLOUD||S.akOk),o=ok?frOpts({acc:v,amount:0,id:M.did||'',status:'pending'}):null;
+ if(!o||!o.L.length||!(o.cap>0)){w.hidden=true;w.innerHTML='';M.fo=0;M.fp=[];return dfT()}
+ M.frL=o.L;M.frC=o.cap;w.hidden=false;dfCut();
+ w.innerHTML=`<label class="dupc frc" style="border:2px solid var(--in);background:var(--inBg);color:var(--in)"><input type="checkbox" id="df_on" ${M.fo?'checked':''}><span><b>خصم من الرصيد على طول</b><br>المتاح في الحوالات <b class="num">${fmt(Math.min(o.cap,r2(o.L.reduce((t,z)=>t+z.f,0))))}</b></span></label>`
+ +(M.fo?`${o.w?`<p style="font-size:13px;color:var(--or);font-weight:700;margin:0 0 8px">تنبيه: عنده ${o.w===1?'استحقاق':o.w===2?'استحقاقين':o.w+(o.w<11?' استحقاقات':' استحقاق')} بانتظار التحويل بمبلغ <span class="num">${fmt(o.wt)}</span>.</p>`:''}<div style="max-height:38vh;overflow:auto">${o.L.map(({r,f},i)=>{const c=M.fp.find(z=>z.r===r.id);return `<label class="dupc frc"><input type="checkbox" class="frk" data-df="${esc(r.id)}" data-i="${i}" ${c?'checked':''}><span><b>حوالة ${dshow(r.date)}</b> · <b class="num">${fmt(r.amount)}</b><br>الباقي فيها <b class="num cin">${fmt(f)}</b>${r.note?`<br><span class="rd">${esc(r.note)}</span>`:''}</span><input class="fra" data-dfa="${esc(r.id)}" data-i="${i}" inputmode="decimal" aria-label="المبلغ المخصوم" placeholder="0" value="${c&&c.a?c.a:''}" ${c?'':'hidden'}></label>`}).join('')}</div><div class="dupc" id="df_t" style="background:var(--card2);margin:0 0 8px"></div>`:'');dfT()}
+function dfT(){const ap=$('#du_ap'),a=dfAmt(),s=M.fo?r2(M.fp.reduce((t,z)=>t+(+z.a||0),0)):0,l=r2(a-s),full=M.fo&&a>0&&s>0&&l===0;if(ap)ap.hidden=!!full;const e=$('#df_t');if(!e)return;
+ e.innerHTML=!(a>0)?'<span class="rd">اكتب مبلغ الفاتورة فوق</span>':!M.fp.length?'<span class="rd">اختر الحوالة اللي تنخصم منها</span>':l===0?'<b class="cin">✅ مغطاة كاملة، تنضاف معتمدة ومسددة من الرصيد</b>':l>0?`<b style="color:var(--or)">الناقص <span class="num">${fmt(l)}</span>. كمّله من حوالة ثانية، أو يروح للاعتماد والناقص ينتظر تحويل</b>`:`<b class="cout">زايد عن الفاتورة <span class="num">${fmt(-l)}</span></b>`}
+/* المبلغ تغيّر (كتابة أو قراءة الصورة) */
+function dfM(){if(!$('#du_fr')||!M.fo)return dfT();dfCut();M.fp.forEach(z=>{const i=[...document.querySelectorAll('[data-dfa]')].find(x=>x.dataset.dfa===z.r);if(i&&!M.fm)i.value=z.a||''});dfT()}
+document.addEventListener('change',e=>{const t=e.target;if(t.id==='du_a')setTimeout(dfUI,0);else if(t.id==='df_on'){M.fo=t.checked?1:0;M.fp=[];M.fm=0;if(M.fo&&M.frL.length===1)M.fp=[{r:M.frL[0].r.id,a:0}];dfUI()}
+ else if(t.dataset?.df){if(t.checked){const u=r2(M.fp.reduce((q,z)=>q+(+z.a||0),0)),o=M.frL.find(y=>y.r.id===t.dataset.df);M.fp.push({r:t.dataset.df,a:Math.max(0,r2(Math.min(o.f,dfAmt()-u,M.frC-u)))})}else M.fp=M.fp.filter(z=>z.r!==t.dataset.df);if(!M.fp.length)M.fm=0;dfUI()}});
+document.addEventListener('input',e=>{const k=e.target.dataset?.dfa;if(k){M.fm=1;const z=M.fp.find(y=>y.r===k);if(z)z.a=r2(toNum(e.target.value));dfT()}});
 /* الأماكن المختارة في نافذة الاستحقاق: M.lk كل المؤشر عليها، و M.cm اللي ثبتت بزر "إضافة مكان ثاني" (ما تنشال لو تغيّر القسم).
    M.sm=1 يعني الأنصبة مكتوبة باليد في M.sh وما نغيّرها، وإلا تتقسم بالتساوي */
 const duCur=()=>{const s=$('#du_s').value;return !s?{}:DUP[s]?(M.lk.some(k=>duIn(k,s))?{}:{err:DUP[s][1]}):{k:s}};
@@ -2736,7 +2756,7 @@ function duStat(){const w=$('#du_st');if(!w)return;const a=Math.round(toNum($('#
 const duNoCat=s=>(s==='akar'||(!s&&M.lk.length>0))&&M.lk.every(k=>k.startsWith('b:'));
 const duCkA=s=>{const k=(M.lk||[]).find(k=>!k.startsWith('b:'));return !k?duCk(s):k.startsWith('p:')?(dueProjs(1).find(p=>p.id===k.slice(2))?.svc?'split:s':'split:p'):k};
 function duLsUI(){
- const w=$('#du_ls');if(!w)return;const ks=duKs(),a=r2(toNum($('#du_m').value)),mu=ks.length>1;
+ const w=$('#du_ls');if(!w)return;dfM();const ks=duKs(),a=r2(toNum($('#du_m').value)),mu=ks.length>1;
  if(!mu){M.sm=0;M.sh={}}const sh=mu&&!M.sm&&a>0?dueCut(a,ks.length):null;
  $('#du_cw').hidden=duNoCat($('#du_s').value);
  w.innerHTML=(mu||M.cm.length?`<div class="fld" style="margin-bottom:4px!important">الأماكن (${ks.length})${mu?' <span class="rd">ومبلغ كل مكان</span>':''}</div><div class="spl dks">${ks.map(k=>`<div class="spr"><span class="dkn">${esc(dueLoc(dueKO(k))||'مكان محذوف')}</span>${mu?`<input class="sa num" data-dk="${esc(k)}" inputmode="decimal" placeholder="0" aria-label="مبلغ ${esc(dueLoc(dueKO(k)))}" value="${esc(M.sm?M.sh[k]||'':sh?String(sh[ks.indexOf(k)]):'')}">`:''}<button type="button" class="icon-b" data-act="dulrm" data-k="${esc(k)}" aria-label="شيل المكان">${ICON.del}</button></div>`).join('')}</div>${mu?'<div id="du_st" class="dkt"></div>':''}`:'')
@@ -2887,15 +2907,21 @@ const dueAct={
     Object.assign(old,{acc:aid,amount:amt,date:$('#du_d').value,sec,pid,bid,locs,shr,an,ac,cat,note:$('#du_n').value.trim(),appr,apprName:u?u.name:'',...VF,editedBy:me.name,editedAt:Date.now()});
     if(old.gh){const p=HD().hrec.find(y=>y.id==='ghr_'+old.gh);if(p)Object.assign(p,{acc:old.acc,amount:old.amount,date:old.date})}
     supSave(svT,sel.vatNo);dueVatSync(old);save();attClean(old.id,atD);bkClean(bkX);closeM();render();toast('تم التعديل')})}
-  ask(`إضافة استحقاق ${fmt(amt)} لـ "${nm}"${aid==='__new'?' (جديد)':''}${vtx} — ${lcT||dueLoc({sec,pid,bid,an,ac})}${cat?' — '+cat:''}، يعتمده: ${u?u.name:''}${atT}${supMsg(svT)}؟`,'إضافة',async()=>{
+  let F=null,full=false;
+  if(M.fo){const c=v=>Math.round(v*100),o=frOpts({acc:aid,amount:0,id:M.did||'',status:'pending'});if(!M.fp.length)return toast('اختر الحوالة، أو شيل علامة «خصم من الرصيد»');
+   if(M.fp.some(z=>!(z.a>0)))return toast('اكتب المبلغ المخصوم من كل حوالة اخترتها');
+   for(const z of M.fp){const y=o.L.find(q=>q.r.id===z.r);if(!y||c(z.a)>c(y.f))return toast('المبلغ أكبر من الباقي في الحوالة ('+fmt(y?y.f:0)+')')}
+   F=M.fp.map(z=>({r:z.r,a:z.a}));const s=frSum({fr:F});if(c(s)>c(amt))return toast('المختار أكبر من مبلغ الفاتورة');if(c(s)>c(o.cap))return toast('المختار أكبر من رصيد الحساب ('+fmt(o.cap)+')');full=c(s)===c(amt)}
+  const apT=full?`، معتمد ومسدد من الرصيد: ${frTx({fr:F})}`:`، يعتمده: ${u?u.name:''}`+(F?` — محجوز له من الرصيد ${frTx({fr:F})}، والناقص ${fmt(r2(amt-frSum({fr:F})))} ينتظر تحويل`:'');
+  ask(`إضافة استحقاق ${fmt(amt)} لـ "${nm}"${aid==='__new'?' (جديد)':''}${vtx} — ${lcT||dueLoc({sec,pid,bid,an,ac})}${cat?' — '+cat:''}${apT}${atT}${supMsg(svT)}؟`,'إضافة',async()=>{
    const nid=od?od.id:uid();try{await putImg(nid)}catch(e){return imgErr(e)}
    if(!await attUp(bkN?[...atL,bkN]:atL))return;
    if(aid==='__new'){aid=uid();S.payroll.hacc.push({id:aid,name:nn,type:M.dt,note:'',...svN,by:me.name,byUid:me.id,at:Date.now()})}
-   const rec={acc:aid,amount:amt,date:$('#du_d').value,sec,pid,bid,locs,shr,an,ac,cat,note:$('#du_n').value.trim(),by:me.id,byName:me.name,appr,apprName:u?u.name:'',status:'pending',...VF};
+   const rec={acc:aid,amount:amt,date:$('#du_d').value,sec,pid,bid,locs,shr,an,ac,cat,note:$('#du_n').value.trim(),by:me.id,byName:me.name,appr,apprName:u?u.name:'',status:'pending',...VF,...(F||(od&&od.fr)?{fr:F||[],frBy:F?me.name:'',frAt:Date.now()}:{})},okF=full?{status:'ok',appr:me.id,apprName:me.name,decAt:Date.now(),decName:me.name}:{};
    const old=od;
-   if(old){Object.assign(old,rec,{decAt:null,decName:null,rejNote:null,trBy:null,resub:(old.resub||0)+1,lastRej:old.rejNote||'',editedAt:Date.now()})}
-   else S.dues.push({id:nid,...rec,at:Date.now()});
-   supSave(svT,sel.vatNo);DV.tab='mine';DV.st='';INQ.all='';save();attClean(nid,atD);bkClean(bkX);closeM();if(view.name==='dues')render();else go('dues');toast(M.did?'تم إعادة رفع الاستحقاق':'تم إرسال الاستحقاق للاعتماد')})},
+   if(old){Object.assign(old,rec,{decAt:null,decName:null,rejNote:null,trBy:null,resub:(old.resub||0)+1,lastRej:old.rejNote||'',editedAt:Date.now(),...okF})}
+   else S.dues.push({id:nid,...rec,...okF,at:Date.now()});
+   supSave(svT,sel.vatNo);DV.tab='mine';DV.st='';INQ.all='';save();attClean(nid,atD);bkClean(bkX);closeM();if(view.name==='dues')render();else go('dues');toast(full?'تم · معتمد ومسدد من الرصيد':M.did?'تم إعادة رفع الاستحقاق':'تم إرسال الاستحقاق للاعتماد')})},
  dukop:()=>{const o=$('#du_kp').hidden;duKUI(o?1:0)},
  duk:(d,t)=>{const on=!M.lk.includes(d.k);if(on)M.lk.push(d.k);else duRm(d.k);t.classList.toggle('on',on);t.setAttribute('aria-checked',String(on));CBX.e_c=duCkA($('#du_s').value);duKUI();duLsUI()},
  dueq:()=>{M.sm=0;M.sh={};duLsUI()},
@@ -3319,6 +3345,7 @@ async function attShow(){
 }
 document.addEventListener('change',e=>{if(e.target.id==='at_f'||e.target.id==='at_c'){const f=[...e.target.files];e.target.value='';attAdd(f)}});
 function duVatUI(){
+ if($('#du_fr'))dfM();
  if($('#du_ls'))duLsUI();
  const v=M.vat,a=r2(toNum(qF().a?.value)+(M.vx||0)),i=$('#du_vi'),b=$('#du_vb');if(!b)return;
  if($('#e_sup')){$('#e_sup').hidden=M.type==='in'}
