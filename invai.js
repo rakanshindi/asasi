@@ -181,6 +181,7 @@ function checkAI(o) {
   const no = toLatinDigits(text(o.seller_vat)).replace(/\D/g, "").slice(0, 15);
   if (no && no !== OWN_VAT) out.vatNo = { v: no, ok: !un.has("seller_vat") && /^3\d{13}3$/.test(no) && !nearOwnVat(no) };
   if (text(o.seller_name) && !voucher) out.seller = { v: text(o.seller_name), ok: !un.has("seller_name") };
+  if (voucher && text(o.paid_to)) out.paidTo = { v: text(o.paid_to), ok: false }; // مستلم السند
   if (text(o.invoice_no)) out.invNo = { v: text(o.invoice_no).slice(0, 60), ok: !un.has("invoice_no") };
   // الملاحظة: السند = المستلم - مقابل إيش، والفاتورة = الأصناف - البائع
   const items = (Array.isArray(o.items) ? o.items : []).map(text).filter(Boolean).slice(0, 3);
@@ -189,7 +190,7 @@ function checkAI(o) {
   if (note) out.note = { v: note, ok: !voucher && !un.has("seller_name") };
   // خط يد والقراءة من النموذج الخفيف: ممكن يخترع، فما نكتب المبلغ والتاريخ والملاحظة
   if (items.length && !voucher) out.item = { v: items[0].replace(/^[^:]{2,30}:\s*/, ""), ok: true };
-  if (o.handwritten && o.weak) { delete out.item; delete out.total; delete out.date; delete out.note; delete out.clash; delete out.noYear; delete out.oldDate; delete out.tooOld; out.weakHand = true; }
+  if (o.handwritten && o.weak) { delete out.item; delete out.paidTo; delete out.total; delete out.date; delete out.note; delete out.clash; delete out.noYear; delete out.oldDate; delete out.tooOld; out.weakHand = true; }
   if (o.handwritten) Object.values(out).forEach(f => { if (f && f.v !== undefined) f.ok = false; });
   return out;
 }
