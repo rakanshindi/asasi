@@ -1922,6 +1922,7 @@ async function saveStep(){
   // السحابة رفضت: نجرب بدون السجل، ولو انحفظت يكون السجل هو المرفوض وينتظر في الجهاز
   if(err&&err.code==='permission-denied'&&lgIn){lgIn=false;continue}
   if(!err){
+   if(wr.some(w=>w[1].startsWith('dues/')))ntfy();
    if(lgo&&!lgIn){LGNO=true;lgHold(lgo)}
    // انحفظت: نثبّتها محلياً
    wr.forEach(([t,p,v])=>{const [col,id]=p.split('/'),k=DCOL[col];
@@ -2533,9 +2534,12 @@ document.addEventListener('change',e=>{if(e.target.id!=='hw_k')return;const k=e.
 
 /* ========== إشعارات الجوال للاستحقاقات ==========
  الإرسال من GitHub (.github/push/remind.mjs)، وهنا تسجيل الجهاز باسم صاحبه بس. ما يطلع شي لين يتجهّز vapid-public.txt */
-let PNK='',PNQ='',pnBusy=false,pnTry=0;const PNSET=new Set(['wait','rej','rc']);
+let PNK='',PNQ='',pnBusy=false,pnTry=0;const PNSET=new Set(['wait','rej','rc','norc']);
+/* ينبه برنامج قوقل عشان يرسل الإشعار فورا. ما ينرسل معه أي بيانات، ولو تعطل يشتغل المؤقت كل 5 دقايق */
+const NTF='https://script.google.com/macros/s/AKfycbzAJq_jahlU23m4onUB4B4lCXxQfr1sk3271QA01jwV-4seT-B4KC2DAqUhYwgEQeGVkg/exec?s=a';let ntfT;
+const ntfy=()=>{clearTimeout(ntfT);ntfT=setTimeout(()=>fetch(NTF,{method:'POST',mode:'no-cors',keepalive:true,credentials:'omit'}).catch(()=>{}),800)};
 {const q=new URLSearchParams(location.search).get('n');if(PNSET.has(q)){PNQ=q;try{const u=new URL(location.href);u.searchParams.delete('n');history.replaceState(null,'',u)}catch(e){}}}
-function pnNav(){const n=PNQ;PNQ='';view={name:'dues'};INQ.all='';INQ.one='';DV.nw=[];DV.tab=n==='wait'?'wait':'mine';DV.st=n==='wait'?'':n}
+function pnNav(){const n=PNQ;PNQ='';view={name:'dues'};INQ.all='';INQ.one='';DV.nw=[];DV.tab=n==='wait'?'wait':n==='norc'&&isAdmin()?'all':'mine';DV.st=n==='wait'?'':n}
 const pnCan=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
 const pnIOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const pnApp=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;

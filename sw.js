@@ -1,7 +1,7 @@
 // إشعارات أساسي — شركة غسان القابضة (استقبال الإشعارات فقط، بدون حفظ نسخ قديمة من الموقع)
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", e => e.waitUntil(self.clients.claim()));
-const KIND = { wait: 1, rej: 1, rc: 1 };
+const KIND = { wait: 1, rej: 1, rc: 1, norc: 1 };
 
 self.addEventListener("push", e => {
   let d = {};

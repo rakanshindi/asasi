@@ -1,5 +1,7 @@
 // إشعارات الاستحقاقات:
-// 1) تذكير لمن عليه الاعتماد لين يعتمد أو يرفض  2) مرة وحدة للموظف لما ينرفض استحقاقه  3) مرة وحدة للموظف لما يجهز إيصال التحويل
+// يشتغل فور أي حركة (من الموقع عن طريق برنامج قوقل) وكل 5 دقايق احتياط. كل إشعار مرة وحدة:
+// 1) استحقاق جديد أو محول لمن عليه الاعتماد  2) معتمد ويحتاج إيصال تحويل للمدير الرئيسي  3) الرفض أو الإيصال الجاهز للموظف
+// + تذكير واحد في اليوم الساعة 10 الصبح باللي ينتظر الاعتماد واللي يحتاج إيصال
 // السجل عام، فنكتب أعداد فقط بدون أسماء ولا مبالغ
 import admin from "firebase-admin";
 import webpush from "web-push";
@@ -55,27 +57,26 @@ async function pushTo(uid, msg, opts) {
 }
 
 const money = a => (Number(a) || 0).toLocaleString("en-US", { maximumFractionDigits: 2 });
-const countText = n => n === 1 ? "عندك استحقاق واحد ينتظر اعتمادك" : n === 2 ? "عندك استحقاقين تنتظر اعتمادك" :
-  n <= 10 ? `عندك ${n} استحقاقات تنتظر اعتمادك` : `عندك ${n} استحقاق تنتظر اعتمادك`;
+const word = n => n === 1 ? "استحقاق واحد" : n === 2 ? "استحقاقين" : n <= 10 ? `${n} استحقاقات` : `${n} استحقاق`;
+const OWNER = "rakanms.office@gmail.com";
+let ownP = null;
+const owner = () => ownP || (ownP = db.collection("users").where("email", "==", OWNER).limit(1).get().then(q => q.docs[0]));
 
 const dues = db.collection("dues");
 
-// 1) بانتظار الاعتماد
-const pend = (await dues.where("status", "==", "pending").get()).docs.filter(d => !d.get("del"));
-const per = {};
-for (const d of pend) { const a = d.get("appr"); if (a) per[a] = (per[a] || 0) + 1; }
-console.log("استحقاقات بانتظار الاعتماد:", pend.length);
-for (const [uid, n] of Object.entries(per))
-  await pushTo(uid, { title: "استحقاقات بانتظار اعتمادك", body: countText(n) + "، اضغط للمراجعة", tag: "due-wait", n: "wait" }, { TTL: 1800, topic: "due-wait" });
-
-// 2 و 3) المرفوض والإيصال الجاهز: نقرأ بس اللي تغيّر بعد آخر مرة. done = اللي انرسل (رقم الاستحقاق ← وقت الرفض أو الإيصال)
+// نقرأ بس اللي تغيّر بعد آخر مرة. done = اللي انرسل (رقم الاستحقاق ← الحالة ووقتها)
 const ref = db.collection("push_state").doc("dues"), snap = await ref.get();
-const mark = d => d.get("del") || d.get("gh") ? "" : d.get("status") === "rej" ? "j" + (d.get("decAt") || 0) :
-  d.get("status") === "ok" && d.get("rc") ? "c" + d.get("rc") : "";
+// المسدد كامل من الرصيد ما يحتاج إيصال، والمسحوب من غسان 1 (gh) مدفوع من قبل
+const left = d => { const f = d.get("fr") || []; return f.length ? Math.round(((+d.get("amount") || 0) - f.reduce((t, x) => t + (+x.a || 0), 0)) * 100) : 1; };
+const noRc = d => d.get("status") === "ok" && !d.get("del") && !d.get("gh") && !d.get("rc") && left(d) > 0;
+const mark = d => d.get("del") || d.get("gh") ? "" :
+  d.get("status") === "pending" ? (d.get("appr") ? "p" + d.get("appr") + "|" + (d.get("resub") || 0) : "") :
+  d.get("status") === "rej" ? "j" + (d.get("decAt") || 0) :
+  d.get("status") === "ok" && d.get("rc") ? "c" + d.get("rc") : noRc(d) ? "n" + (d.get("decAt") || 0) : "";
 if (!snap.exists) {
   // أول تشغيل: القديم ينتسجل بدون إشعار
   const cur = admin.firestore.Timestamp.now(), done = {};
-  for (const q of [dues.where("status", "==", "rej"), dues.where("rc", ">", 0)])
+  for (const q of [dues.where("status", "==", "rej"), dues.where("status", "==", "pending"), dues.where("status", "==", "ok")])
     (await q.get()).forEach(d => { const m = mark(d); if (m) done[d.id] = m; });
   await ref.set({ cur, done });
   console.log("أول تشغيل: القديم بدون إشعار");
@@ -89,31 +90,47 @@ if (!snap.exists) {
     if (u.toMillis() > max.toMillis()) max = u;
     const m = mark(d);
     if (!m || done[d.id] === m) continue;
-    const rej = m[0] === "j", amt = `المبلغ: ${money(d.get("amount"))} ريال`;
-    // اللي رفض أو أرفق الإيصال لاستحقاقه هو ما يحتاج إشعار
-    const self = d.get("byName") && d.get("byName") === d.get(rej ? "decName" : "rcBy");
+    const k = m[0], amt = `المبلغ: ${money(d.get("amount"))} ريال`, o = k === "n" ? await owner() : null;
+    // اللي سوى الحركة بنفسه ما يحتاج إشعار عنها
+    const self = k === "p" ? d.get("appr") === d.get("by") && !d.get("trBy") : k === "n" ? !o || d.get("decName") === o.get("name") :
+      d.get("byName") && d.get("byName") === d.get(k === "j" ? "decName" : "rcBy");
     let bad = false;
     if (!self) {
       news++;
-      const why = String(d.get("rejNote") || "").trim().slice(0, 200);
-      bad = await pushTo(d.get("by"), rej
-        ? { title: "❌ استحقاقك انرفض", body: amt + (why ? `\nالسبب: ${why}` : "") + "\nاضغط للتعديل وإعادة الرفع", tag: "due-rej-" + d.id, n: "rej" }
-        : { title: "🧾 إيصال التحويل جاهز", body: amt + "\nاضغط لتحميل الإيصال وإرساله", tag: "due-rc-" + d.id, n: "rc" }, { TTL: DAY / 1000 });
+      const why = String(d.get("rejNote") || "").trim().slice(0, 200), who = String(d.get("byName") || "").trim();
+      bad = k === "p" ? await pushTo(d.get("appr"), { title: "📥 استحقاق جديد ينتظر اعتمادك", body: amt + (who ? `\nمن: ${who}` : "") + "\nاضغط للمراجعة", tag: "due-new-" + d.id, n: "wait" }, { TTL: DAY / 1000 })
+        : k === "n" ? await pushTo(o.id, { title: "💳 استحقاق معتمد يحتاج إيصال التحويل", body: amt + (d.get("decName") ? `\nاعتمده: ${d.get("decName")}` : "") + "\nاضغط لإرفاق الإيصال", tag: "due-norc-" + d.id, n: "norc" }, { TTL: DAY / 1000 })
+        : await pushTo(d.get("by"), k === "j"
+          ? { title: "❌ استحقاقك انرفض", body: amt + (why ? `\nالسبب: ${why}` : "") + "\nاضغط للتعديل وإعادة الرفع", tag: "due-rej-" + d.id, n: "rej" }
+          : { title: "🧾 إيصال التحويل جاهز", body: amt + "\nاضغط لتحميل الإيصال وإرساله", tag: "due-rc-" + d.id, n: "rc" }, { TTL: DAY / 1000 });
     }
     if (bad && Date.now() - u.toMillis() < DAY) { retry = true; continue; }
     done[d.id] = m; dirty = true;
   }
   if (retry) max = cur;
   if (dirty || max.toMillis() !== cur.toMillis()) await ref.set({ cur: max, done });
-  console.log("رفض أو إيصال جديد:", news);
+  console.log("إشعارات جديدة:", news);
+}
+
+// التذكير اليومي: مرة وحدة بعد الساعة 10 الصبح بتوقيت السعودية، وما يرسل بعد 10 الليل
+const ksa = new Date(Date.now() + 3 * 3600000), today = ksa.toISOString().slice(0, 10), hour = ksa.getUTCHours();
+const dayRef = db.collection("push_state").doc("daily");
+if (hour >= 10 && hour < 22 && (await dayRef.get()).get("day") !== today) {
+  await dayRef.set({ day: today });
+  const per = {};
+  for (const d of (await dues.where("status", "==", "pending").get()).docs) if (!d.get("del") && d.get("appr")) per[d.get("appr")] = (per[d.get("appr")] || 0) + 1;
+  for (const [uid, n] of Object.entries(per))
+    await pushTo(uid, { title: "استحقاقات بانتظار اعتمادك", body: `عندك ${word(n)} بانتظار الاعتماد، اضغط للمراجعة`, tag: "due-wait", n: "wait" }, { TTL: 36000, topic: "due-wait" });
+  const need = (await dues.where("status", "==", "ok").get()).docs.filter(noRc).length, o = need && await owner();
+  if (o) await pushTo(o.id, { title: "💳 استحقاقات تحتاج إيصال التحويل", body: `عندك ${word(need)} بدون إيصال، اضغط لإرفاق الإيصال`, tag: "due-norc", n: "norc" }, { TTL: 36000, topic: "due-norc" });
+  console.log("التذكير اليومي انرسل — تحتاج إيصال:", need);
 }
 
 if (process.env.TEST_ALL === "true") {
   const o = (await db.collection("users").where("role", "==", "admin").get()).docs.map(u => u.id);
   for (const uid of o) await pushTo(uid, { title: "🔔 لا تنسى فواتيرك", body: "إشعار تجريبي من أساسي", tag: "due-test", n: "wait" }, { TTL: 3600 });
   const all = await subs();
-  console.log("كل الأجهزة المسجّلة:", all.length, "— أشخاص:", new Set(all.map(x => x.get("pid"))).size,
-    "— عليهم اعتماد وما لهم جهاز:", Object.keys(per).filter(u => !all.some(x => x.get("pid") === u)).length);
+  console.log("كل الأجهزة المسجّلة:", all.length, "— أشخاص:", new Set(all.map(x => x.get("pid"))).size);
   console.log("تجربة: أجهزة المدراء:", (await subs()).filter(s => o.includes(s.get("pid"))).length);
 }
 console.log(`تم الإرسال: ${sent} — أجهزة محذوفة: ${removed} — فشل: ${failed}`);
