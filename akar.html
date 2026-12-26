@@ -278,6 +278,21 @@ window.openUnit=(bi,i)=>{if(isV())return;let b=D.b[bi];const nw=i<0;let u=nw?{id
   const fresh=()=>{const b2=D.b.find(x=>x.id==b.id),u2=nw?u:b2&&(b2.u||[]).find(x=>x.id==u.id);if(!b2||!u2){alert('هذي الوحدة انحذفت من جهاز ثاني');o.remove();return false}b=b2;u=u2;i=nw?-1:b.u.indexOf(u);return true};
   o.querySelector('[data-k=ok]').onclick=()=>{if(!fresh())return;const nn=g('n').trim();if(!nn){alert('اكتب رقم الوحدة');return}if((b.u||[]).some(x=>x!==u&&String(x.n).trim()==nn)){alert('رقم الوحدة مكرر');return}const ne=eaN(g('ea'));if(ne!=(u.ea||'')){if(eaBad(ne)){alert(eaBad(ne));return}const du=ne&&D.b.flatMap(q=>[...(q.u||[]).filter(x=>x!==u&&x.ea==ne).map(x=>q.n+' · وحدة '+(x.n||'')),...(q.sea==ne?[q.n+' · عداد الخدمة']:[])])[0];if(du){alert('رقم الحساب مسجل من قبل على: '+du);return}}{const lb={fl:FLO,rm:RMO,hl:HLO},tx=(k,v)=>{const z=(lb[k]||[]).find(q=>q[0]==String(v==null?'':v));return z?z[1]:(v||'—')},nm={n:'رقم الوحدة',fl:'الطابق',ea:'رقم حساب العداد',rm:'الغرف',hl:'الصالات'},nv={n:nn,fl:g('fl'),ea:ne,rm:g('rm'),hl:g('hl')};let msg;if(nw)msg='إضافة وحدة جديدة:\n'+Object.keys(nm).map(k=>nm[k]+': '+(k=='n'?nn:tx(k,nv[k]))).join('\n');else{const ch=Object.keys(nm).filter(k=>String(u[k]==null?'':u[k])!=String(nv[k]));if(!ch.length){o.remove();return}msg='تأكيد تعديل الوحدة:\n'+ch.map(k=>nm[k]+': من '+(k=='n'?(u.n||'—'):tx(k,u[k]))+' إلى '+(k=='n'?nn:tx(k,nv[k]))).join('\n')}if(!confirm(msg))return}u.n=nn;u.fl=g('fl');if(ne||u.ea)u.ea=ne;u.rm=g('rm');u.hl=g('hl');stamp(u,nw);logA((nw?'أضاف وحدة':'عدّل وحدة')+' — '+b.n+' · وحدة '+nn);if(nw)(b.u=b.u||[]).push(u);b.a.forEach(a=>{if(a.uid==u.id)a.un=u.n});save();o.remove();route(1)};
   if(!nw&&!isV())o.querySelector('[data-k=del]').onclick=()=>{if(!fresh())return;if(b.a.some(x=>!x.cl&&x.uid==u.id)||b.y.some(x=>!x.lk&&x.uid==u.id)){alert('هذي الوحدة عليها مستأجر أو إيجار يومي غير مقفل. اقفله أول ثم احذفها');return}if(!confirm('حذف الوحدة '+(u.n||'')+'؟'))return;b.a.forEach(x=>{if(x.uid==u.id)x.uid=''});b.y.forEach(x=>{if(x.uid==u.id)x.uid=''});logA('حذف وحدة — '+b.n+' · وحدة '+(u.n||''));b.u.splice(i,1);save();o.remove();route(1)}};
+/* الموظف: يعدّل رقم الوحدة والطابق وعدد الغرف فقط، للوحدة الفاضية أو اللي عليها مستأجر (بدون وحدات الإيجار اليومي) */
+const uDaily=(b,u)=>!b.a.some(a=>!a.cl&&a.uid==u.id)&&b.y.some(y=>!y.lk&&y.uid==u.id);
+const uEdV=(b,u)=>uDaily(b,u)?'':`<button data-act="edV" data-id="${esc(u.id)}">✏️ تعديل الوحدة</button>`;
+function openUnitV(bid,id){const get=()=>{const b=D.b.find(x=>x.id==bid),u=b&&(b.u||[]).find(x=>x.id==id);return u&&!uDaily(b,u)?{b,u}:null},g0=get();if(!g0||!window.mdg)return;
+  const F=[['n','رقم الوحدة'],['fl','الطابق',FLO],['rm','عدد الغرف',RMO]],sv=x=>String(x==null?'':x).trim(),tx=(L,v)=>{const z=L&&v!==''&&L.find(q=>q[0]==v);return z?z[1]:v||'—'};
+  const o=window.mdg(`<h4 style="color:var(--acc);margin:0 0 10px">✏️ تعديل الوحدة</h4>`+F.map(([k,t,L])=>`<label>${t}</label>`+(L?`<select data-f="${k}" style="width:100%;margin-bottom:8px">${L.map(x=>`<option value="${x[0]}"${sv(g0.u[k])==x[0]?' selected':''}>${x[1]}</option>`).join('')}</select>`:`<input data-f="${k}" style="width:100%;margin-bottom:8px" value="${esc(g0.u[k])}">`)).join(''));
+  o.querySelector('[data-k=ok]').onclick=()=>{const g=get();if(!g){alert('هذي الوحدة تغيّرت أو انحذفت من جهاز ثاني');o.remove();route(1);return}const {b,u}=g,nv={};
+    F.forEach(([k])=>nv[k]=sv(o.querySelector('[data-f='+k+']').value));
+    if(!nv.n){alert('اكتب رقم الوحدة');return}
+    const ch=F.filter(([k])=>nv[k]!=sv(u[k]));if(!ch.length){o.remove();return}
+    if(nv.n!=sv(u.n)&&b.u.some(x=>x!==u&&sv(x.n)==nv.n)){alert('رقم الوحدة مكرر');return}
+    const T=ch.map(([k,t,L])=>t+': من '+tx(L,sv(u[k]))+' إلى '+tx(L,nv[k]));
+    if(!confirm('تأكيد تعديل الوحدة:\n'+T.join('\n')))return;
+    const old=sv(u.n);ch.forEach(([k])=>u[k]=nv[k]);if(nv.n!=old)b.a.forEach(a=>{if(a.uid==u.id)a.un=u.n});
+    stamp(u);logA('عدّل وحدة — '+b.n+' · وحدة '+(old||'بدون رقم')+' ('+T.join('، ')+')');window.cloudSave&&window.cloudSave();o.remove();route(1)}}
 function ls(b){const O=b.a.filter(a=>!a.cl),L=O.map(a=>({a,l:lease(a)})),ex=L.filter(x=>x.l&&x.l.days<0).length,nx=L.filter(x=>x.l&&x.l.days>=0).sort((p,q)=>p.l.days-q.l.days)[0],U=b.u||[];
   if(!U.length){const act=O.length-ex,tt=Math.max(Math.trunc(N(b.units)),0)||b.a.length;return{act,exp:ex,cls:b.a.length-O.length,tot:Math.max(tt,act),vac:Math.max(tt-act,0),nxt:nx,vl:[]}}
   const ten=new Set(O.map(a=>a.uid).filter(Boolean)),dly=new Set(b.y.filter(y=>!y.lk&&y.uid).map(y=>y.uid)),vl=U.filter(u=>!ten.has(u.id)&&!dly.has(u.id)),extra=O.filter(a=>!a.uid||!U.some(u=>u.id==a.uid)).length,tt=U.length+extra;
@@ -314,7 +329,7 @@ function allX(bs,fl){const ok=d=>!fl||pIn('h',d);const L=lst(bs.flatMap(b=>b.x).
 function allY(bs,fl){const ok=d=>!fl||pIn('h',d);const L=lst(bs.flatMap(b=>b.y).filter(y=>ok(y.d)),'k','r',D.cy);L.push(['إيجارات الشقق',sum(bs.flatMap(b=>b.a.filter(a=>ok(a.s)).flatMap(a=>M(PP(a)))))],['خصومات التأمين',sum(bs.flatMap(b=>[...b.a.filter(a=>ok(a.s)),...b.y.filter(y=>ok(y.d))].map(a=>insOf(a).ded)))],['عربون الشقق',sum(bs.flatMap(b=>b.a.filter(a=>ok(a.s)).map(a=>N(a.dp))))]);return L}
 let D=norm({b:[],cx:[],cy:[]}),ROLE='',WHO='',PR=false;
 const isV=()=>ROLE=='viewer',canM=()=>ROLE=='admin'||ROLE=='manager';
-const save=()=>{window.cloudSave&&window.cloudSave()};
+const save=()=>{if(isV())return;/* الموظف: الحفظ من openUnitV فقط */window.cloudSave&&window.cloudSave()};
 /* ---------- سجل من أضاف ومن عدّل ---------- */
 const RLN={admin:'المدير الرئيسي',manager:'مدير',viewer:'موظف'};
 const nowS=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+' '+p(d.getHours())+':'+p(d.getMinutes())};
@@ -338,7 +353,7 @@ function onEdit(p,ch){const q=String(p).split('.');if(q[0]!='b')return;const b=D
   if(['a','u','y','x'].includes(q[2])&&q.length>4){k=q[2];o=b[q[2]][+q[3]];fk=q[4]}else if(q[2]=='inv'){k='inv';o=b.inv;fk=q[3]}
   if(!o)return;stamp(o);logA('عدّل '+((FLB[k]&&FLB[k][fk])||'بيانات')+' — '+recDesc(b,k,o)+(ch||''),ch?'':p)}
 /* الموظف: يشوف ويضيف ويعدل المستأجرين والوحدات بدون أي مبالغ */
-const VA=new Set(['tg','exA','tab','opT']);/* الموظف عرض فقط */
+const VA=new Set(['tg','exA','tab','opT','edV']);/* الموظف عرض فقط، ما عدا edV (رقم الوحدة والطابق والغرف) */
 const vOK=()=>false;
 
 
@@ -604,7 +619,7 @@ function bpage(bi){const b=D.b[bi],P=`b.${bi}`,T=curT(b),u=mapUrl(b.map),nk='N'+
   ${pane('X',`<div class="ib2 two2"><button class="p" data-act="addX">+ مصروف</button><button class="p" data-act="qrX">📷 مصروف من فاتورة</button></div><div class="cs x" id="cx"></div><div class="crl sx">${b.x.map((x,i)=>xRow(b,x,i,P)).join('')||'<p class="emp">لا توجد مصاريف.</p>'}</div>${moreB(b,'x',b.x.length)}`)}
   ${pane('Y',`<button class="p adb" data-act="addY">+ إيجار يومي</button><div class="ac" style="margin-bottom:10px">${pYbar(b)}</div><div class="lz e" id="ylk" style="display:none;margin-bottom:8px"></div><div class="crl sr">${b.y.map((y,i)=>yRow(b,y,i,P)).join('')||'<p class="emp">لا توجد إيجارات يومية.</p>'}</div>${moreB(b,'y',b.y.length)}<div class="cs r" id="cy"></div>`)}
   ${pane('I',invSec(b,bi))}`+foot()}
-/* ---------- صفحات الموظف: عرض فقط (العمارات والوحدات والمستأجرين)، بدون مبالغ ولا مصاريف ولا متأخرات ولا ملفات عقود ولا ملاحظات ولا أي تعديل ---------- */
+/* ---------- صفحات الموظف: عرض العمارات والوحدات والمستأجرين (والتعديل لرقم الوحدة والطابق والغرف فقط)، بدون مبالغ ولا مصاريف ولا متأخرات ولا ملفات عقود ولا ملاحظات ولا أي تعديل ---------- */
 function homeV(){
   const cards=D.b.map((b,i)=>{const s=ls(b);return `<div class="bc" data-href="#b${i}" role="link"><h3>${esc(b.n)}</h3><small>عقد رقم ${esc(b.c)||'—'}</small>${mapUrl(b.map)?`<div class="mp"><a class="pin sm" href="${esc(mapUrl(b.map))}" target="_blank" rel="noopener" title="فتح في خرائط جوجل">${PIN}</a><div class="mpt">اضغط لموقع العمارة</div></div>`:''}<dl><dt>عدد الشقق</dt><dd>${s.tot}</dd><dt>مؤجرة</dt><dd>${s.act}</dd><dt>فاضية</dt><dd>${s.vac}</dd>${s.nxt?`<dt>أقرب انتهاء</dt><dd>${s.nxt.l.days} يوم<small style="display:block">${esc(nxTxt(s.nxt.a))}</small></dd>`:''}</dl></div>`}).join('');
   return `<h1>عقارات شركة غسان القابضة</h1>${qBox()}<div class="grid">${cards||'<p>لا توجد بيانات بعد.</p>'}</div>`}
@@ -615,10 +630,10 @@ function aptV(bi,i){const a=D.b[bi].a[i],u=uOf(a),nm=esc(unm(a)||a.n||'شقة '+
   <h4 style="color:var(--acc)">بيانات المستأجر</h4>
   <div class="r">${v('اسم المستأجر',esc(a.tn),1)}${v('الجوال',ltr(a.tp))}${v('الهوية',ltr(a.tid))}${v('رقم العقد',ltr(a.tc),1)}${v('بداية الإيجار',ltr(a.s))}${v('نهاية الإيجار',l?ltr(l.end):'')}${v('المدة',d)}${v('الحالة',a.cl?'مقفل':l?(l.days<0?`منتهي من ${-l.days} يوم`:`متبقي ${l.days} يوم`):'')}</div>
   <h4 style="color:var(--acc)">بيانات الوحدة</h4>
-  <div class="r">${v('الوحدة',u?esc(uTxt(u)):nm,1)}</div>${u&&u.ea?`<div class="eal"><small>⚡ رقم حساب العداد</small>${eaTag(u.ea)}</div>`:''}</div>`}
+  <div class="r">${v('الوحدة',u?esc(uTxt(u)):nm,1)}</div>${u&&u.ea?`<div class="eal"><small>⚡ رقم حساب العداد</small>${eaTag(u.ea)}</div>`:''}${u&&!a.cl?`<div style="margin-top:8px">${uEdV(D.b[bi],u)}</div>`:''}</div>`}
 function unitsV(b){const L=[...(b.u||[])].sort((x,y)=>(x.fl===''||x.fl==null?99:+x.fl)-(y.fl===''||y.fl==null?99:+y.fl)||(parseFloat(x.n)||0)-(parseFloat(y.n)||0));
   return L.map(u=>{const a=b.a.find(x=>!x.cl&&x.uid==u.id),y=!a&&b.y.some(x=>!x.lk&&x.uid==u.id);
-    return `<div class="ac tr2"><div class="t1"><span class="rw" style="flex:1"><small>الوحدة</small><b>${esc(uTxt(u))}</b></span><span class="rw"><small>الحالة</small><b${a||y?'':' style="color:#4ade80"'}>${a?'مؤجرة':y?'إيجار يومي':'فاضية'}</b></span></div>${a?`<div class="t1"><span class="rw" style="flex:1"><small>المستأجر</small><b>${esc(a.tn)||'—'}</b></span></div>`:''}${u.ea?`<div class="eal"><small>⚡ حساب العداد</small>${eaTag(u.ea)}</div>`:''}</div>`}).join('')||'<p class="emp">لا توجد وحدات مسجلة.</p>'}
+    return `<div class="ac tr2"><div class="t1"><span class="rw" style="flex:1"><small>الوحدة</small><b>${esc(uTxt(u))}</b></span><span class="rw"><small>الحالة</small><b${a||y?'':' style="color:#4ade80"'}>${a?'مؤجرة':y?'إيجار يومي':'فاضية'}</b></span></div>${a?`<div class="t1"><span class="rw" style="flex:1"><small>المستأجر</small><b>${esc(a.tn)||'—'}</b></span></div>`:''}${u.ea?`<div class="eal"><small>⚡ حساب العداد</small>${eaTag(u.ea)}</div>`:''}${y?'':`<div style="margin-top:8px">${uEdV(b,u)}</div>`}</div>`}).join('')||'<p class="emp">لا توجد وحدات مسجلة.</p>'}
 function bpageV(bi){const b=D.b[bi],T=curT(b)=='U'?'U':'A',s=ls(b),u=mapUrl(b.map);
   return `<div class="hdl"><div class="hnm"><h1 style="margin:0">${esc(b.n)}</h1>${cNo(b)}</div>${u?`<a class="pin sm" href="${esc(u)}" target="_blank" rel="noopener" title="فتح في خرائط جوجل">${PIN}</a>`:''}</div>
   <div class="tot k2" style="margin-top:10px">${nbox('الشقق',s.tot,`مؤجرة ${s.act} · فاضية ${s.vac}`+(s.exp?` · ${s.exp} عقد منتهي`:''))}${nbox('أقرب انتهاء إيجار',s.nxt?s.nxt.l.days+' يوم':'—',s.nxt?nxTxt(s.nxt.a)+' · '+s.nxt.l.end:'')}</div>
@@ -626,7 +641,7 @@ function bpageV(bi){const b=D.b[bi],T=curT(b)=='U'?'U':'A',s=ls(b),u=mapUrl(b.ma
   <section${T=='A'?'':' hidden'}><div class="ap">${aSort(b).map(i=>aptV(bi,i)).join('')||'<p>لا يوجد مستأجرون.</p>'}</div></section>
   <section${T=='U'?'':' hidden'}><div class="ap">${unitsV(b)}</div></section>`}
 /* ---------- إدارة الموظفين ---------- */
-const ROL={manager:'مدير كامل الصلاحيات',viewer:'موظف (عرض فقط بدون المبالغ المالية)'};
+const ROL={manager:'مدير كامل الصلاحيات',viewer:'موظف (عرض بدون مبالغ، ويعدّل رقم الوحدة والطابق والغرف)'};
 
 function calc(){if(isV())return;const m=/^#b(\d+)$/.exec(location.hash);if(!m)return;const b=D.b[+m[1]];if(!b)return;const t=pStat(b,'b'),$=id=>document.getElementById(id);
   const s=ls(b);$('sum').innerHTML=box('إجمالي الدخل',t.inc)+(t.rP?nbox('إجمالي الصرف',f(t.exp),'منه إيجار الشركة المسدد '+f(t.rP)):box('إجمالي الصرف',t.exp))+box('صافي الربح',t.net,cl(t.net))+nbox('أقرب انتهاء إيجار',s.nxt?s.nxt.l.days+' يوم':'—',s.nxt?nxTxt(s.nxt.a)+' · '+s.nxt.l.end:'')+ibox(insT([b]));
@@ -757,6 +772,7 @@ document.addEventListener('click',e=>{if(!isV()&&e.target.closest&&e.target.clos
   else if(a=='addY'){const ny={d:'',k:'',r:null,e:null,dp:null,mo:null,dy:null,lk:false,uid:'',ins:newIns()};OPN.add(ny);b.y.unshift(ny)}
   else if(a=='lkY'){b.y[i].lk=!b.y[i].lk}
   else if(a=='addU'){window.openUnit(+m[1],-1);return}
+  else if(a=='edV'){openUnitV(b.id,t.dataset.id);return}
   else if(a=='edU'){window.openUnit(+m[1],i);return}
   else if(a=='delU'){const u=b.u[i];if(b.a.some(x=>!x.cl&&x.uid==u.id)||b.y.some(x=>!x.lk&&x.uid==u.id)){alert('هذي الوحدة عليها مستأجر أو إيجار يومي غير مقفل. اقفله أول ثم احذفها');return}if(!confirm('حذف الوحدة '+(u.n||'')+'؟'))return;b.a.forEach(x=>{if(x.uid==u.id)x.uid=''});b.y.forEach(x=>{if(x.uid==u.id)x.uid=''});b.u.splice(i,1)}
   else if(a=='delY'){if(!ok())return;b.y.splice(i,1)}
@@ -823,7 +839,7 @@ const showLogin=m=>{$('lg').hidden=false;$('lgl').hidden=true;$('lgf').hidden=fa
 function stop(){unsubs.forEach(u=>{try{u()}catch(e){}});unsubs=[]}
 
 function start(r,w,c){
-  if(started)return;started=true;role=r;who=w;code=c||'';mgr=(r=='admin'||r=='manager');canW=mgr;
+  if(started)return;started=true;role=r;who=w;code=c||'';mgr=(r=='admin'||r=='manager');canW=true;
   A.setUser(r,w);
   $('lg').hidden=true;
   const dref=doc(db,COL,DOC);
