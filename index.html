@@ -423,6 +423,8 @@ function setSession(u){me=u;if(CLOUD)return;try{u?localStorage.setItem(SK,u.id):
 /* ========== صلاحيات ========== */
 const isAdmin=()=>!!me&&me.role==='admin';
 const can=s=>isAdmin()||!!(me&&me.perms&&me.perms[s]);
+/* صفحة الروابط (rawabit) تعرف من هنا هل اللي داخل موظف، وهل عنده صلاحية العقارات. للعرض فقط، والحماية في قواعد Firebase */
+function whoSave(){try{me?localStorage.setItem('gh_asasi',JSON.stringify({emp:isAdmin()?0:1,akar:can('akar')?1:0})):localStorage.removeItem('gh_asasi')}catch(e){}}
 const secOf=k=>k.startsWith('p:')?'projects':k;
 const getL=k=>k.startsWith('b:')?akL(k.slice(2)):k==='assets'?S.assets:k.startsWith('p:')?S.projects.find(p=>p.id===k.slice(2)):S.ledgers[k];
 const titleOf=k=>k.startsWith('p:')?(getL(k)?.name||''):SEC[k];
@@ -1601,7 +1603,7 @@ async function cloudInit(){
 }
 async function onAuth(u){
  UNSUB.forEach(f=>f());UNSUB=[];RAW={U:{},E:{},P:{},A:{},SL:{},PY:{},H:{},D:{},META:{}};LAST=new Map();
- if(!u){me=null;booting=false;view={name:'login'};render();return}
+ if(!u){me=null;whoSave();booting=false;view={name:'login'};render();return}
  booting=true;render();
  try{
   const ref=db.collection('users').doc(u.uid);let snap=await ref.get();
@@ -1723,6 +1725,7 @@ function rebuild(){
  S.ak=null;if(RAW.AK){try{S.ak=akNorm(JSON.parse(RAW.AK))}catch(e){console.error('AK',e)}}S.akOk=!!RAW.META.ak;
  S.dues=Object.values(RAW.D).sort(by).map(x=>clean(x));S.people=RAW.META.people||null;S.prOk=!!RAW.META.py;S.prErr=RAW.META.pyErr||'';
  const mu=RAW.U[me?.id];if(me&&mu){if(mu.status!=='active'){auth.signOut();return}Object.assign(me,mu)}
+ whoSave();
  mgFix();
  LAST=toDocs();
  clearTimeout(migT);if(pplNeed())migT=setTimeout(pplSync,4000);
@@ -1990,7 +1993,7 @@ const akItems=b=>b.x.map((x,i)=>[x,i]).filter(([x])=>x.pay&&!x.hold&&!x.due&&!x.
 /* السحوبات من أساسي إلى العمارات: قيود مستقلة (sec=akar) مثل الشخصي، وتظهر في صفحة العقارات داخل مصروفات العمارة */
 const akL=id=>{if(!S.akL)S.akL={};let L=S.akL[id];const b=akB(id);if(!L&&b)L=S.akL[id]={cats:[],grp:{},items:[]};if(L)L.name=b?b.n:'عمارة محذوفة';return L};
 const dueBlds=()=>S.ak?S.ak.b.map(b=>({id:b.id,name:b.n})):(S.people?.blds||[]);
-const akCard=()=>{if(!(isAdmin()||can('akar')))return '';const B=S.ak?.b||[],t=akAll(),n=r2(t.i-t.o);
+const akCard=()=>{if(!isAdmin())return '';/* الموظف يدخلها من صفحة الروابط */const B=S.ak?.b||[],t=akAll(),n=r2(t.i-t.o);
  return `<div class="card c-akar"><a class="cmain" href="akar.html"><span class="ichd"><span class="ic">${ICON.akar}</span><span class="tap">اضغط للعرض</span></span><span class="cn">عقارات</span>${isAdmin()?`<span class="cnet num ${n<0?'cout':''}">${S.akOk?fmt(n):'…'}</span><span class="csub">${B.length} عمارة · دخل <span class="num">${fmt(t.i)}</span> · <span class="nw">مصروف <span class="num">${fmt(t.o)}</span></span>${t.v?` · <span class="nw">ضريبة مصروف <span class="num">${fmt(t.v)}</span></span>`:''}</span>`:`<span class="cnet num">${S.akOk?B.length:'…'}</span><span class="csub">عمارة</span>`}</a><div class="qa"><a class="btn pri" href="akar.html" style="text-decoration:none">فتح العقارات</a></div></div>`};
 /* الكتابة على بيانات العقارات: نقرأ آخر نسخة ونعدّل عليها داخل نفس العملية، عشان ما نمسح شغل أحد */
 const akStamp=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');return {n:me.name,r:isAdmin()?'manager':'viewer',t:d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+' '+p(d.getHours())+':'+p(d.getMinutes())}};
@@ -2538,8 +2541,9 @@ let PNK='',PNQ='',pnBusy=false,pnTry=0;const PNSET=new Set(['wait','rej','rc','n
 /* ينبه برنامج قوقل عشان يرسل الإشعار فورا. ما ينرسل معه أي بيانات، ولو تعطل يشتغل المؤقت كل 5 دقايق */
 const NTF='https://script.google.com/macros/s/AKfycbzAJq_jahlU23m4onUB4B4lCXxQfr1sk3271QA01jwV-4seT-B4KC2DAqUhYwgEQeGVkg/exec?s=a';let ntfT;
 const ntfy=()=>{clearTimeout(ntfT);ntfT=setTimeout(()=>fetch(NTF,{method:'POST',mode:'no-cors',keepalive:true,credentials:'omit'}).catch(()=>{}),800)};
-{const q=new URLSearchParams(location.search).get('n');if(PNSET.has(q)){PNQ=q;try{const u=new URL(location.href);u.searchParams.delete('n');history.replaceState(null,'',u)}catch(e){}}}
-function pnNav(){const n=PNQ;PNQ='';view={name:'dues'};INQ.all='';INQ.one='';DV.nw=[];DV.tab=n==='wait'?'wait':n==='norc'&&isAdmin()?'all':'mine';DV.st=n==='wait'?'':n}
+{const q=new URLSearchParams(location.search).get('n');if(PNSET.has(q)||q==='dues'){PNQ=q;try{const u=new URL(location.href);u.searchParams.delete('n');history.replaceState(null,'',u)}catch(e){}}}
+/* dues: الموظف جاي من مربع «الاستحقاقات» في صفحة الروابط */
+function pnNav(){const n=PNQ;PNQ='';if(n==='dues'){if(!isAdmin()){view={name:'dues'};DV.tab=DV.st=''}return}view={name:'dues'};INQ.all='';INQ.one='';DV.nw=[];DV.tab=n==='wait'?'wait':n==='norc'&&isAdmin()?'all':'mine';DV.st=n==='wait'?'':n}
 const pnCan=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
 const pnIOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const pnApp=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
