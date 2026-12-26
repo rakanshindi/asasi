@@ -251,7 +251,7 @@ const flT=u=>!u||u.fl===''||u.fl==null?'':u.fl=='0'?'الدور الأرضي':'�
 const nxTxt=a=>{const u=uOf(a);return ['شقة '+((u&&u.n)||unm(a)||'—'),flT(u)].filter(Boolean).join(' · ')};
 const aSort=b=>{const fk=a=>{const u=uOf(a);return [a.cl?1:0,u?1:0,u&&u.fl!==''&&u.fl!=null?+u.fl:99,u?(parseFloat(u.n)||0):0]};return [...b.a.keys()].sort((x,y)=>{const p=fk(b.a[x]),q=fk(b.a[y]);for(let k=0;k<4;k++)if(p[k]!=q[k])return p[k]-q[k];return x-y})};
 function aRow(bi,i,fi){const a=D.b[bi].a[i],u=uOf(a),l=lease(a),ex=l&&l.days<0;
-  const pdf=a.cf?`<button class="ib" data-act="vw" data-t="a" data-i="${i}" title="عرض العقد: ${esc(a.cf)}">📄</button>`:`<button class="ib" data-act="upl" data-t="a" data-i="${i}" title="إرفاق عقد PDF">📎</button>`;
+  const pdf=isV()?'':a.cf?`<button class="ib" data-act="vw" data-t="a" data-i="${i}" title="عرض العقد: ${esc(a.cf)}">📄</button>`:`<button class="ib" data-act="upl" data-t="a" data-i="${i}" title="إرفاق عقد PDF">📎</button>`;
   return `<div class="ac tr2" id="t_${esc(a.id)}"><div class="t1"><span class="rw"><small>الشقة</small><b>${esc((u&&u.n)||unm(a)||a.n||'—')}</b></span><span class="rw"><small>الطابق</small><b>${esc(flT(u).replace('الدور ','')||'—')}</b></span><span class="rw" style="flex:1"><small>المستأجر</small><b>${esc(a.tn)||'—'}${RNB(a)}</b></span></div><div class="t1"><span class="rw${ex?' ex':''}" style="flex:1"><small>العقد ${esc(a.tc)||''}${ex?' <span style="color:var(--neg)">· منتهي</span>':''}</small><b style="font-size:12.5px">${a.s?esc(a.s)+(l?' ← '+esc(l.end):''):'—'}</b></span>${pdf}<button class="p" data-act="exA" data-i="${i}">عرض المستأجر</button></div>${u&&u.ea?`<div class="eal"><small>⚡ حساب العداد</small>${eaTag(u.ea)}</div>`:''}</div>`}
 const unm=a=>{if(a.uid)for(const b of D.b){const u=(b.u||[]).find(x=>x.id==a.uid);if(u)return u.n}return a.un||''};
 function remList(b){const r=[];b.a.forEach((a,i)=>{if(a.cl)return;a.p.forEach(p=>{if(p.d&&!p.ok){const d=dleft(p.d);if(d<=1)r.push({a,i,p,d})}})});return r.sort((x,y)=>x.d-y.d)}
@@ -271,7 +271,7 @@ const eaTag=v=>v?`<b dir="ltr">${esc(v)}</b><button type="button" class="ib cpb"
 document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-cp]');if(!t)return;const v=t.dataset.cp,done=()=>toast('✓ تم نسخ رقم الحساب'),old=()=>{const i=document.createElement('input');i.value=v;document.body.appendChild(i);i.select();let ok=false;try{ok=document.execCommand('copy')}catch(x){}i.remove();ok?done():prompt('انسخ الرقم:',v)};
   if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(v).then(done,old);else old()});
 const uShort=u=>[u.n||'بدون رقم',u.fl===''?'':u.fl=='0'?'أرضي':'ط'+u.fl].filter(Boolean).join(' · ');
-window.openUnit=(bi,i)=>{let b=D.b[bi];const nw=i<0;let u=nw?{id:uid(),n:'',fl:'',rm:'',hl:''}:b&&b.u[i];if(!u||!window.mdg)return;
+window.openUnit=(bi,i)=>{if(isV())return;let b=D.b[bi];const nw=i<0;let u=nw?{id:uid(),n:'',fl:'',rm:'',hl:''}:b&&b.u[i];if(!u||!window.mdg)return;
   const sl=(k,L,v)=>`<select data-f="${k}" style="width:100%;margin-bottom:8px">${L.map(x=>`<option value="${x[0]}"${String(v)==x[0]?' selected':''}>${x[1]}</option>`).join('')}</select>`;
   const o=window.mdg(`<h4 style="color:var(--acc);margin:0 0 10px">🏢 بيانات الوحدة</h4><label>رقم الوحدة</label><input data-f="n" style="width:100%;margin-bottom:8px" value="${esc(u.n)}"><label>الطابق</label>${sl('fl',FLO,u.fl)}<label>⚡ رقم حساب العداد</label><input data-f="ea" inputmode="numeric" dir="ltr" placeholder="11 رقم يبدأ بـ 3" style="width:100%;margin-bottom:8px;text-align:right" value="${esc(u.ea)}"><label>عدد الغرف</label>${sl('rm',RMO,u.rm)}<label>عدد الصالات</label>${sl('hl',HLO,u.hl)}${nw||isV()?'':'<button class="x" data-k="del" style="margin-top:4px">حذف الوحدة</button>'}${byLine(u)}`);
   const g=k=>o.querySelector('[data-f='+k+']').value;
@@ -338,8 +338,8 @@ function onEdit(p,ch){const q=String(p).split('.');if(q[0]!='b')return;const b=D
   if(['a','u','y','x'].includes(q[2])&&q.length>4){k=q[2];o=b[q[2]][+q[3]];fk=q[4]}else if(q[2]=='inv'){k='inv';o=b.inv;fk=q[3]}
   if(!o)return;stamp(o);logA('عدّل '+((FLB[k]&&FLB[k][fk])||'بيانات')+' — '+recDesc(b,k,o)+(ch||''),ch?'':p)}
 /* الموظف: يشوف ويضيف ويعدل المستأجرين والوحدات بدون أي مبالغ */
-const VA=new Set(['rnA','tg','exA','tab','opT','addAp','clA','opA','addU','edU','upl','vw']);
-const vOK=p=>/^b\.\d+\.a\.\d+\.(tc|tn|tid|tb|tp|np|s|yr|mo|dy|t|uid)$/.test(p)||/^b\.\d+\.u\.\d+\.(n|fl|rm|hl)$/.test(p);
+const VA=new Set(['tg','exA','tab','opT']);/* الموظف عرض فقط */
+const vOK=()=>false;
 
 
 /* ---------- ملفات PDF (تُحفظ في IndexedDB على هذا الجهاز) ---------- */
@@ -604,40 +604,31 @@ function bpage(bi){const b=D.b[bi],P=`b.${bi}`,T=curT(b),u=mapUrl(b.map),nk='N'+
   ${pane('X',`<div class="ib2 two2"><button class="p" data-act="addX">+ مصروف</button><button class="p" data-act="qrX">📷 مصروف من فاتورة</button></div><div class="cs x" id="cx"></div><div class="crl sx">${b.x.map((x,i)=>xRow(b,x,i,P)).join('')||'<p class="emp">لا توجد مصاريف.</p>'}</div>${moreB(b,'x',b.x.length)}`)}
   ${pane('Y',`<button class="p adb" data-act="addY">+ إيجار يومي</button><div class="ac" style="margin-bottom:10px">${pYbar(b)}</div><div class="lz e" id="ylk" style="display:none;margin-bottom:8px"></div><div class="crl sr">${b.y.map((y,i)=>yRow(b,y,i,P)).join('')||'<p class="emp">لا توجد إيجارات يومية.</p>'}</div>${moreB(b,'y',b.y.length)}<div class="cs r" id="cy"></div>`)}
   ${pane('I',invSec(b,bi))}`+foot()}
-/* ---------- صفحات الموظف (يشوف كل شيء ويضيف ويعدل المستأجرين، بدون أي مبالغ مالية) ---------- */
+/* ---------- صفحات الموظف: عرض فقط (العمارات والوحدات والمستأجرين)، بدون مبالغ ولا مصاريف ولا متأخرات ولا ملفات عقود ولا ملاحظات ولا أي تعديل ---------- */
 function homeV(){
-  const cards=D.b.map((b,i)=>{const s=ls(b);return `<div class="bc" data-href="#b${i}" role="link"><h3>${esc(b.n)}${b.cf?' 📄':''}</h3><small>عقد رقم ${esc(b.c)||'—'}</small>${remList(b).length?`<div class="rmbd">🔔 ${remList(b).length} تنبيه إيجار</div>`:''}${mapUrl(b.map)?`<div class="mp"><a class="pin sm" href="${esc(mapUrl(b.map))}" target="_blank" rel="noopener" title="فتح في خرائط جوجل">${PIN}</a><div class="mpt">اضغط لموقع العمارة</div></div>`:''}<dl><dt>عدد الشقق</dt><dd>${s.tot}</dd><dt>مؤجرة</dt><dd>${s.act}</dd><dt>فاضية</dt><dd>${s.vac}</dd>${s.nxt?`<dt>أقرب انتهاء</dt><dd>${s.nxt.l.days} يوم<small style="display:block">${esc(nxTxt(s.nxt.a))}</small></dd>`:''}</dl></div>`}).join('');
-  return `<h1>عقارات شركة غسان القابضة</h1>${lateBox()}${qBox()}<div class="grid">${cards||'<p>لا توجد بيانات بعد.</p>'}</div>`}
-function ficV(t,i,o){return o.cf
-  ?`<span class="fi"><button class="ib" data-act="vw" data-t="${t}" data-i="${i}" title="عرض العقد: ${esc(o.cf)}">📄</button><button class="ib" data-act="upl" data-t="${t}" data-i="${i}" title="استبدال الملف">✏️</button></span>`
-  :`<span class="fi"><button class="ib" data-act="upl" data-t="${t}" data-i="${i}" title="إرفاق عقد PDF">📎</button></span>`}
-function aptV(bi,i){const a=D.b[bi].a[i],P=`b.${bi}.a.${i}`,nm=esc(unm(a)||a.n||'شقة '+(i+1));
-  if(a.cl&&!EXP.has(a.id))return `<div class="ac cl row"><b>🔒 ${nm}</b><span class="mt">${esc(a.tn||a.t)}</span><span class="fi"><button class="ib" data-act="exA" data-i="${i}" title="توسيع">⤢</button><button class="ib" data-act="opA" data-i="${i}" title="إعادة فتح">🔓</button></span></div>`;
-  if(!a.cl&&!EXP.has(a.id))return aRow(bi,i,ficV('a',i,a));
-  return `<div class="ac${a.cl?' cl':''}" id="t_${esc(a.id)}"><div class="ft"><b style="flex:1;min-width:90px;font-size:16px">${a.cl?'🔒 ':''}${nm}${RNB(a)}</b>${ficV('a',i,a)}<button data-act="rnA" data-i="${i}" title="عقد مجدد">🔁</button><button data-act="exA" data-i="${i}">طيّ ▲</button>${a.cl?`<button data-act="opA" data-i="${i}">🔓 إعادة فتح</button>`:`<button data-act="clA" data-i="${i}">🔒 إقفال المستأجر</button>`}</div>
+  const cards=D.b.map((b,i)=>{const s=ls(b);return `<div class="bc" data-href="#b${i}" role="link"><h3>${esc(b.n)}</h3><small>عقد رقم ${esc(b.c)||'—'}</small>${mapUrl(b.map)?`<div class="mp"><a class="pin sm" href="${esc(mapUrl(b.map))}" target="_blank" rel="noopener" title="فتح في خرائط جوجل">${PIN}</a><div class="mpt">اضغط لموقع العمارة</div></div>`:''}<dl><dt>عدد الشقق</dt><dd>${s.tot}</dd><dt>مؤجرة</dt><dd>${s.act}</dd><dt>فاضية</dt><dd>${s.vac}</dd>${s.nxt?`<dt>أقرب انتهاء</dt><dd>${s.nxt.l.days} يوم<small style="display:block">${esc(nxTxt(s.nxt.a))}</small></dd>`:''}</dl></div>`}).join('');
+  return `<h1>عقارات شركة غسان القابضة</h1>${qBox()}<div class="grid">${cards||'<p>لا توجد بيانات بعد.</p>'}</div>`}
+function aptV(bi,i){const a=D.b[bi].a[i],u=uOf(a),nm=esc(unm(a)||a.n||'شقة '+(i+1));
+  if(!EXP.has(a.id))return a.cl?`<div class="ac cl row"><b>🔒 ${nm}</b><span class="mt">${esc(a.tn)||'—'}</span><span class="fi"><button class="ib" data-act="exA" data-i="${i}" title="عرض المستأجر">⤢</button></span></div>`:aRow(bi,i);
+  const l=lease(a),d=dur(a),v=(t,x,w)=>`<div${w?' style="grid-column:1/-1"':''}><label>${t}</label><div class="stb" style="overflow-wrap:anywhere">${x||'—'}</div></div>`,ltr=x=>x?`<span dir="ltr">${esc(x)}</span>`:'';
+  return `<div class="ac${a.cl?' cl':''}" id="t_${esc(a.id)}"><div class="ft"><b style="flex:1;min-width:90px;font-size:16px">${a.cl?'🔒 ':''}${nm}${RNB(a)}</b><button data-act="exA" data-i="${i}">طيّ ▲</button></div>
   <h4 style="color:var(--acc)">بيانات المستأجر</h4>
-  <div class="r"><div style="grid-column:1/-1"><label>الوحدة (الشقة)</label>${unitSelT(D.b[bi],a,P)}${uBtn(D.b[bi],a)}</div><div><label>رقم العقد</label>${I(P+'.tc',a.tc)}</div><div style="grid-column:1/-1"><label>اسم المستأجر ${RNB(a)}</label>${I(P+'.tn',a.tn)}</div><div><label>الهوية</label>${I(P+'.tid',a.tid)}</div><div><label>تاريخ الميلاد</label>${I(P+'.tb',a.tb,'d')}</div><div><label>الجوال</label>${I(P+'.tp',a.tp)}</div><div><label>عدد دفعات الإيجار</label>${I(P+'.np',a.np,'n')}</div></div>
-  <div class="r"><div style="grid-column:1/-1"><label>بداية الإيجار</label>${I(P+'.s',a.s,'d')}</div></div>
-  <div class="r r3"><div><label>مدة: سنة</label>${I(P+'.yr',a.yr,'n')}</div><div><label>شهر</label>${I(P+'.mo',a.mo,'n')}</div><div><label>يوم</label>${I(P+'.dy',a.dy,'n')}</div></div>
-  <div class="r"><div style="grid-column:1/-1"><label>ملاحظة</label>${I(P+'.t',a.t)}</div></div><div class="lz" id="al${i}"></div>${byLine(a)}</div>`}
-function bpageV(bi){const b=D.b[bi],T=curT(b),s=ls(b),u=mapUrl(b.map),un=id=>{const x=(b.u||[]).find(z=>z.id==id);return x?x.n:''};
-  const ys=b.y.map(y=>{const l=yEnd(y),d=[[y.mo,'شهر'],[y.dy,'يوم']].filter(x=>N(x[0])).map(x=>N(x[0])+' '+x[1]).join(' و ');return `<tr><td data-l="التاريخ">${esc(y.d)||'—'}</td><td data-l="الوحدة">${esc(un(y.uid))||'—'}</td><td data-l="التصنيف">${esc(y.k)||'—'}</td><td data-l="المدة">${d||'—'}</td><td data-l="النهاية">${l?esc(l.end):'—'}</td><td data-l="الحالة">${y.lk?'🔒 مقفل':yDue(y)?'⚠ انتهى ولم يُقفل':'🔓 قائم'}</td></tr>`}).join('');
-  const xs=b.x.map(x=>`<tr><td data-l="التاريخ">${esc(x.d)||'—'}</td><td data-l="التصنيف">${esc(x.k)||'—'}</td><td data-l="ملاحظة">${esc(x.t)||'—'}</td></tr>`).join('');
-  return `<div class="hdl"><div class="hnm"><h1 style="margin:0">${esc(b.n)}</h1>${cNo(b)}</div>${u?`<a class="pin sm" href="${esc(u)}" target="_blank" rel="noopener" title="فتح في خرائط جوجل">${PIN}</a>`:''}${ficV('c',0,b)}</div>
+  <div class="r">${v('اسم المستأجر',esc(a.tn),1)}${v('الجوال',ltr(a.tp))}${v('الهوية',ltr(a.tid))}${v('رقم العقد',ltr(a.tc),1)}${v('بداية الإيجار',ltr(a.s))}${v('نهاية الإيجار',l?ltr(l.end):'')}${v('المدة',d)}${v('الحالة',a.cl?'مقفل':l?(l.days<0?`منتهي من ${-l.days} يوم`:`متبقي ${l.days} يوم`):'')}</div>
+  <h4 style="color:var(--acc)">بيانات الوحدة</h4>
+  <div class="r">${v('الوحدة',u?esc(uTxt(u)):nm,1)}</div>${u&&u.ea?`<div class="eal"><small>⚡ رقم حساب العداد</small>${eaTag(u.ea)}</div>`:''}</div>`}
+function unitsV(b){const L=[...(b.u||[])].sort((x,y)=>(x.fl===''||x.fl==null?99:+x.fl)-(y.fl===''||y.fl==null?99:+y.fl)||(parseFloat(x.n)||0)-(parseFloat(y.n)||0));
+  return L.map(u=>{const a=b.a.find(x=>!x.cl&&x.uid==u.id),y=!a&&b.y.some(x=>!x.lk&&x.uid==u.id);
+    return `<div class="ac tr2"><div class="t1"><span class="rw" style="flex:1"><small>الوحدة</small><b>${esc(uTxt(u))}</b></span><span class="rw"><small>الحالة</small><b${a||y?'':' style="color:#4ade80"'}>${a?'مؤجرة':y?'إيجار يومي':'فاضية'}</b></span></div>${a?`<div class="t1"><span class="rw" style="flex:1"><small>المستأجر</small><b>${esc(a.tn)||'—'}</b></span></div>`:''}${u.ea?`<div class="eal"><small>⚡ حساب العداد</small>${eaTag(u.ea)}</div>`:''}</div>`}).join('')||'<p class="emp">لا توجد وحدات مسجلة.</p>'}
+function bpageV(bi){const b=D.b[bi],T=curT(b)=='U'?'U':'A',s=ls(b),u=mapUrl(b.map);
+  return `<div class="hdl"><div class="hnm"><h1 style="margin:0">${esc(b.n)}</h1>${cNo(b)}</div>${u?`<a class="pin sm" href="${esc(u)}" target="_blank" rel="noopener" title="فتح في خرائط جوجل">${PIN}</a>`:''}</div>
   <div class="tot k2" style="margin-top:10px">${nbox('الشقق',s.tot,`مؤجرة ${s.act} · فاضية ${s.vac}`+(s.exp?` · ${s.exp} عقد منتهي`:''))}${nbox('أقرب انتهاء إيجار',s.nxt?s.nxt.l.days+' يوم':'—',s.nxt?nxTxt(s.nxt.a)+' · '+s.nxt.l.end:'')}</div>
-  <div id="rmb">${remHtml(b)}</div>
-  ${tabs(b,[['A','المستأجرون'],['X','المصاريف'],['Y','اليومي']])}
-  <section${T=='A'?'':' hidden'}>${vbox(b)}<button class="p adb" data-act="addAp">+ مستأجر</button><div class="ap">${aSort(b).map(i=>aptV(bi,i)).join('')||'<p>لا يوجد مستأجرون. اضغط «+ مستأجر».</p>'}</div></section>
-  <section${T=='Y'?'':' hidden'}>${b.y.length?`<div class="tw sr"><table style="min-width:0"><tr><th>التاريخ</th><th>الوحدة</th><th>التصنيف</th><th>المدة</th><th>النهاية</th><th>الحالة</th></tr>${ys}</table></div>`:'<p class="emp">لا يوجد.</p>'}</section>
-  <section${T=='X'?'':' hidden'}>${b.x.length?`<div class="tw sx"><table style="min-width:0"><tr><th>التاريخ</th><th>التصنيف</th><th>ملاحظة</th></tr>${xs}</table></div>`:'<p class="emp">لا يوجد.</p>'}</section>`}
-function calcV(){const m=/^#b(\d+)$/.exec(location.hash);if(!m)return;const b=D.b[+m[1]];if(!b)return;
-  const rb=document.getElementById('rmb');if(rb)rb.innerHTML=remHtml(b);
-  b.a.forEach((a,i)=>{const e=document.getElementById('al'+i);if(!e)return;const l=lease(a),d=dur(a);e.className='lz'+(l?(l.days<0?' e':l.days<=30?' w':''):'');
-    e.innerHTML=l?(l.days<0?`انتهى الإيجار في ${l.end} (منذ ${-l.days} يوم)`:`ينتهي في ${l.end} · متبقي <b>${l.days}</b> يوم`)+(d?` · المدة: ${d}`:''):'أدخل بداية الإيجار ومدته (سنة / شهر / يوم) لمعرفة الأيام المتبقية'})}
+  ${tabs(b,[['A','المستأجرون'],['U','الوحدات']])}
+  <section${T=='A'?'':' hidden'}><div class="ap">${aSort(b).map(i=>aptV(bi,i)).join('')||'<p>لا يوجد مستأجرون.</p>'}</div></section>
+  <section${T=='U'?'':' hidden'}><div class="ap">${unitsV(b)}</div></section>`}
 /* ---------- إدارة الموظفين ---------- */
-const ROL={manager:'مدير كامل الصلاحيات',viewer:'موظف (بدون المبالغ المالية)'};
+const ROL={manager:'مدير كامل الصلاحيات',viewer:'موظف (عرض فقط بدون المبالغ المالية)'};
 
-function calc(){if(isV()){calcV();return}const m=/^#b(\d+)$/.exec(location.hash);if(!m)return;const b=D.b[+m[1]];if(!b)return;const t=pStat(b,'b'),$=id=>document.getElementById(id);
+function calc(){if(isV())return;const m=/^#b(\d+)$/.exec(location.hash);if(!m)return;const b=D.b[+m[1]];if(!b)return;const t=pStat(b,'b'),$=id=>document.getElementById(id);
   const s=ls(b);$('sum').innerHTML=box('إجمالي الدخل',t.inc)+(t.rP?nbox('إجمالي الصرف',f(t.exp),'منه إيجار الشركة المسدد '+f(t.rP)):box('إجمالي الصرف',t.exp))+box('صافي الربح',t.net,cl(t.net))+nbox('أقرب انتهاء إيجار',s.nxt?s.nxt.l.days+' يوم':'—',s.nxt?nxTxt(s.nxt.a)+' · '+s.nxt.l.end:'')+ibox(insT([b]));
   const rb=$('rmb');if(rb)rb.innerHTML=remHtml(b);const yl=$('ylk');if(yl){const n=b.y.filter(yDue).length;yl.style.display=n?'':'none';yl.innerHTML=n?'🔔 عندك '+n+' إيجار يومي انتهت مدته ولم يُقفل':''}
   b.a.forEach((a,i)=>{if(!$('an'+i))return;const n=aNet(a),l=lease(a),e=$('al'+i),d=dur(a);$('an'+i).innerHTML=`<span class="${cl(n)}">${f(n)}</span>`;
@@ -832,7 +823,7 @@ const showLogin=m=>{$('lg').hidden=false;$('lgl').hidden=true;$('lgf').hidden=fa
 function stop(){unsubs.forEach(u=>{try{u()}catch(e){}});unsubs=[]}
 
 function start(r,w,c){
-  if(started)return;started=true;role=r;who=w;code=c||'';canW=true;mgr=(r=='admin'||r=='manager');
+  if(started)return;started=true;role=r;who=w;code=c||'';mgr=(r=='admin'||r=='manager');canW=mgr;
   A.setUser(r,w);
   $('lg').hidden=true;
   const dref=doc(db,COL,DOC);
@@ -854,7 +845,7 @@ function start(r,w,c){
   },e=>{stop();started=false;showLogin(msgErr(e)+' ['+(e&&e.code||'')+']')}));
   // أسماء الأشخاص والمحلات من أساسي (لحساب الدفع)
   // السحوبات من أساسي على العمارات
-  smartListen();lgVisit();
+  if(mgr)smartListen();lgVisit();
 }
 
 /* القراءة الذكية (مثل أساسي): سحوبات العمارات وأسماء الأشخاص والمحلات تنحفظ في الجهاز،

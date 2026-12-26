@@ -936,7 +936,7 @@ function userModal(id){
  :`<div class="g2"><label class="fld">اسم المستخدم<input id="u_u" value="${esc(u?.username||'')}" autocomplete="off"></label><label class="fld">كلمة المرور<input id="u_p" value="${esc(u?.pass||'')}" autocomplete="off"></label></div>`}
  <div class="fld">الصلاحية</div>
  <div class="seg" id="useg"><button data-act="urole" data-r="admin" class="p ${M.role==='admin'?'on':''}">مدير</button><button data-act="urole" data-r="emp" class="p ${M.role!=='admin'?'on':''}">موظف</button></div>
- <div id="uperm" ${M.role==='admin'?'hidden':''}><div class="fld">الصفحات اللي يشوفها</div><div class="perms">${SECS.map(s=>`<label class="chk"><input type="checkbox" id="pm_${s}" ${pr[s]?'checked':''}>${SEC[s]}</label>`).join('')}<label class="chk"><input type="checkbox" id="pm_akar" ${pr.akar?'checked':''}>عقارات</label></div></div>
+ <div id="uperm" ${M.role==='admin'?'hidden':''}><div class="fld">الصفحات اللي يشوفها</div><div class="perms">${SECS.map(s=>`<label class="chk"><input type="checkbox" id="pm_${s}" ${pr[s]?'checked':''}>${SEC[s]}</label>`).join('')}<label class="chk"><input type="checkbox" id="pm_akar" ${pr.akar?'checked':''}>عقارات (عرض بدون مبالغ)</label></div></div>
  <p class="rd" id="uadm" ${M.role==='admin'?'':'hidden'} style="font-size:14px">المدير يشوف كل شي ويسوي كل شي.</p>
  <div class="mact" style="margin-top:14px"><button class="btn pri" data-act="usave">${pend?'اعتماد':'حفظ'}</button><button class="btn" data-act="close">إلغاء</button></div>`);
 }
@@ -1578,11 +1578,11 @@ function exportPage(){
 }
 function exportAll(){
  if(!S.prOk)return toast(S.prErr||'انتظر تحميل الرواتب وجرب مرة ثانية');
- if((isAdmin()||can('akar'))&&!S.akOk)return toast('انتظر تحميل العقارات وجرب مرة ثانية');
+ if(isAdmin()&&!S.akOk)return toast('انتظر تحميل العقارات وجرب مرة ثانية');
  const sh=[['الملخص',summaryWS()],['شخصي',ledgerWS('personal',S.ledgers.personal.items,'الكل')],['المكتب',ledgerWS('office',S.ledgers.office.items,'الكل')],['المقاولات',ledgerWS('contracting',S.ledgers.contracting.items,'الكل')]];
  [...PJ(),...SV()].forEach(p=>sh.push([pLb(p)+' '+p.name,ledgerWS('p:'+p.id,p.items,'الكل')]));
  sh.push(['المشاريع',projectsWS()],['الخدمات',projectsWS(1)],['دفعات العقود',paysAllWS()],['الأصول',assetsWS(S.assets.items,'الكل')],['سجل المبيعات',salesWS()]);
- if(isAdmin()||can('akar')){sh.push(['العقارات',akSumWS()]);(S.ak?.b||[]).forEach(b=>sh.push(['عقار '+b.n,akBldWS(b)]))}
+ if(isAdmin()){sh.push(['العقارات',akSumWS()]);(S.ak?.b||[]).forEach(b=>sh.push(['عقار '+b.n,akBldWS(b)]))}
  if(isAdmin())sh.push(['الرواتب المصروفة',slipsWS(S.payroll.slips.filter(isPaid))],['ملخص السلف',advSumWS()],['حركات السلف',advWS(S.payroll.emps)],['حسابات الأشخاص والمحلات',hdSumWS()],['حركات الأشخاص والمحلات',hdMovesWS()],['حوالات واردة',inSumWS()],['حركات الحوالات الواردة',inMovesWS()],['الاستحقاقات',duesWS()]);
  saveWB(sh,`${CO} شامل ${today()}`);
 }
