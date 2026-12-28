@@ -2142,7 +2142,10 @@ function hdAlloc(aid,skip){
  /* فاتورة غسان 1 تنخصم من دفعتها هي أول، والاستحقاق من مبلغ إيصاله */
  /* fr = حوالات اختارها المدير للاستحقاق من زر خصم من الرصيد، تنخصم منها هي قبل غيرها */
  pays.forEach(x=>{if(!x._due||!x.fr)return;x._fx=0;x.fr.forEach(f=>{if(!(f.r in rem))return;const v=r2(Math.min(+f.a||0,Math.max(0,rem[f.r]),(+x.amount||0)-x._fx));if(v>0){m[f.r].push({...x,part:v,viaPay:1,viaDue:1});rem[f.r]=r2(rem[f.r]-v);x._fx=r2(x._fx+v)}})});
- const own=x=>x._due?recs.find(r=>x.gh?r.id==='ghr_'+x.gh:r.rd===x.id)||null:null;pays.sort((a,b)=>(own(b)?1:0)-(own(a)?1:0));
+ /* المصروف ينخصم أول من المبلغ اللي بنفس قيمته بالضبط وما انسحب منه شي (والأقرب تاريخ لو أكثر من واحد)، والباقي من الأقدم */
+ const cn=v=>Math.round((+v||0)*100),eq=new Map(),us=new Set(),dd=(r,x)=>Math.abs(new Date(r.date||0)-new Date(x.date||0))||0;
+ pays.forEach(x=>{if(x._due||x._ret||!(cn(x.amount)>0))return;const r=recs.filter(r=>!r.rd&&!r.gh&&!us.has(r.id)&&cn(r.amount)===cn(x.amount)&&cn(rem[r.id])===cn(x.amount)).sort((p,q)=>dd(p,x)-dd(q,x))[0];if(r){us.add(r.id);eq.set(x,r)}});
+ const own=x=>x._due?recs.find(r=>x.gh?r.id==='ghr_'+x.gh:r.rd===x.id)||null:eq.get(x)||null;pays.sort((a,b)=>(own(b)?1:0)-(own(a)?1:0));
  pays.forEach(x=>{let left=r2((+x.amount||0)-(x._fx||0));const o1=own(x);for(const r of o1?[o1,...recs.filter(y=>y!==o1)]:recs){if(left<=0)break;const v=r2(Math.min(left,Math.max(0,rem[r.id])));if(v>0){m[r.id].push({...x,part:v,viaPay:1,viaDue:x._due?1:0,viaRet:x._ret?1:0});rem[r.id]=r2(rem[r.id]-v);left=r2(left-v)}}over=r2(over+left)});
  Object.values(m).forEach(a=>a.sort((x,y)=>(x.at||0)-(y.at||0)));return {m,over};
 }
