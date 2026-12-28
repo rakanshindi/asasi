@@ -162,6 +162,7 @@ form label input,.fld input,.fld select,.fld textarea{margin-top:4px;color:var(-
 .mact{display:flex;gap:8px;margin-top:6px}.mact .btn{flex:1}
 .catrow{display:flex;gap:6px;align-items:center;margin-bottom:6px}
 .dkb{width:100%;min-height:38px;margin-top:2px;padding:5px 10px;text-align:start;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dkb.z{color:var(--mute)}
+.duon{background:color-mix(in srgb,var(--pri) 20%,var(--card))!important}#du_sf[hidden],#du_ad[hidden],#du_sx[hidden]{display:none!important}.duc{display:flex;align-items:center;gap:8px;min-height:46px;padding:0 14px;border-bottom:1px solid var(--line);font-size:15px;font-weight:600}.ducl{flex:none}.duc b{flex:1;min-width:0;text-align:end;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#du_sf.duon #du_st1::after{content:' ✓'}
 .dkp{padding:6px;max-height:none!important;overflow:visible!important}#du_kr{max-height:200px;overflow:auto;margin:4px 0}.dkp>.btn{width:100%}
 .dko{display:flex;align-items:center;gap:10px;width:100%;min-height:40px;padding:4px 8px;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);text-align:start;font-weight:700}.dko i{flex:none;width:20px;height:20px;border:2px solid var(--mute);border-radius:5px;font:800 14px/16px sans-serif;text-align:center}.dko.on{background:var(--card2)}.dko.on i{background:var(--pri);border-color:var(--pri);color:#fff}.dko.on i:after{content:'✓'}
 .dkn{flex:1;min-width:0;font-weight:700}.dks{max-height:230px}.dkt{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:30px;margin-bottom:4px;font-size:13px}
@@ -248,7 +249,7 @@ form label input,.fld input,.fld select,.fld textarea{margin-top:4px;color:var(-
 #toast.show{opacity:1}
 .dus{border-top:1px solid var(--line);padding-top:6px;margin-top:6px}.md h3+.dus,.md h3+p+.dus{border-top:0;padding-top:0;margin-top:0}.dut{display:block;color:var(--pri);font-size:13px;font-weight:800;line-height:1.3;margin-bottom:3px}
 .dpay:not(:has(#du_fr:not([hidden]))):not(:has(#du_bk:not([hidden]))){display:none}
-.dus .atg{width:100%;margin-top:2px;min-height:38px;padding:5px 8px;font-size:13px}.atb[hidden]{display:none}#du_ls{margin:0 0 4px!important}#du_ls>.btn.sm{min-height:34px;padding:4px 12px;font-size:12.5px}
+.dus .atg{width:100%;margin-top:2px;min-height:38px;padding:5px 8px;font-size:13px}.atb[hidden]{display:none}#du_ls{margin:0 0 4px!important}#du_ad{min-height:34px;padding:4px 12px;font-size:12.5px}
 #e_c{text-overflow:ellipsis}@media(min-width:701px){.md:has(>.dmact){padding-bottom:0}.md>.dmact{position:sticky;bottom:0;z-index:4;background:var(--card);margin:6px -20px 0;padding:8px 20px 14px}.dus .fm{display:flex;gap:10px}.dus .fm>*{flex:1 1 0;min-width:0}.dus .fm:has(.cbl:not([hidden])){flex-wrap:wrap;gap:0}.dus .fm:has(.cbl:not([hidden]))>*{flex-basis:100%}.dus .fld{margin-bottom:8px!important}.dus textarea{height:48px}}
 .dmact{flex-wrap:wrap}.dmact #du_ap{flex:1 1 100%;margin:0;font-size:13px;font-weight:700;color:var(--mute);line-height:1.3}
 #du_bw .bkm{padding:6px 10px;margin:0 0 6px;font-size:12.5px;line-height:1.45;border-radius:10px}#du_bw .bkm>b{font-size:14px;line-height:1.35}#du_bw .bkm .l4{font-size:17px}#du_bw .bkm .btn{margin:5px 2px 0;min-height:36px;padding:4px 12px;font-size:13px}#du_bw .bkm img{max-height:70px;margin-top:5px}
@@ -416,8 +417,8 @@ main.home{flex:1;width:100%;display:flex;flex-direction:column;padding:8px 8px 1
 .dm #du_vb .fm>.fld:last-child{border-bottom:0}
 .dm .dpay:not(:has(#du_fr:not([hidden]))):not(:has(#du_bk:not([hidden]))){display:none}.dm .dpay{margin-bottom:10px}
 .dm #du_ls{margin:0!important}.dm #du_ls>.fld{min-height:36px;border:0}.dm #du_ls>.spl,.dm #du_ls>.dkt{margin-inline:14px}
-.dm .dml,.dm #du_ls>.btn.sm{display:flex;justify-content:flex-start;align-items:center;gap:6px;width:100%;min-height:46px;padding:0 14px;border:0;border-radius:0;background:none;color:var(--pri);font-size:16px;font-weight:700;text-align:start}
-.dm .dml .rd,.dm #du_ls>.btn .rd{font-size:13px;font-weight:500}
+.dm .dml,.dm #du_ad{display:flex;justify-content:flex-start;align-items:center;gap:6px;width:100%;min-height:46px;padding:0 14px;border:0;border-radius:0;background:none;color:var(--pri);font-size:16px;font-weight:700;text-align:start}
+.dm .dml .rd,.dm #du_ad .rd{font-size:13px;font-weight:500}
 .dm .atb{padding:0 14px 8px}.dm .atw{margin:0 14px 10px}
 .dm #at_n:empty{display:none}
 .dm>.dmact:last-child{position:sticky;bottom:0;z-index:4;gap:10px;margin:0 -14px!important;padding:9px 14px 12px;border-top:1px solid var(--line);background:var(--bg)}
@@ -425,7 +426,7 @@ main.home{flex:1;width:100%;display:flex;flex-direction:column;padding:8px 8px 1
 .dm .dmact #du_ap{font-size:14px}
 /* أزرار التطبيق العائمة تختفي والنافذة مفتوحة عشان ما تغطي الحفظ والإلغاء */
 html:has(.md.dm) #ghBar{display:none!important}
-@media(max-height:760px){.dm #du_m,.dm #du_m:focus{height:48px;font-size:38px!important;margin-bottom:5px}.dm .dma{padding-top:0;font-size:13px}.dm #du_pk,.dm #du_vs,.dm .dcd{margin-bottom:7px}.dm #du_pk .dmp{min-height:42px}.dm #du_vs button{min-height:40px}.dm .dcd .fld,.dm .dml,.dm #du_ls>.btn.sm{min-height:41px}.dm .dcd .fld input,.dm .dcd .fld select,.dm .dcd .fld textarea,.dm .dkb{height:39px}.dm .dcd .fld textarea{padding-top:7px}.dm>.dmact:last-child{padding:6px 14px 8px;gap:5px 10px}.dm>.dmact .btn{min-height:44px!important}}
+@media(max-height:760px){.dm #du_m,.dm #du_m:focus{height:48px;font-size:38px!important;margin-bottom:5px}.dm .dma{padding-top:0;font-size:13px}.dm #du_pk,.dm #du_vs,.dm .dcd{margin-bottom:7px}.dm #du_pk .dmp{min-height:42px}.dm #du_vs button{min-height:40px}.dm .dcd .fld,.dm .dml,.dm #du_ad{min-height:41px}.dm .dcd .fld input,.dm .dcd .fld select,.dm .dcd .fld textarea,.dm .dkb{height:39px}.dm .dcd .fld textarea{padding-top:7px}.dm>.dmact:last-child{padding:6px 14px 8px;gap:5px 10px}.dm>.dmact .btn{min-height:44px!important}}
 </style>
 
 <div id="app"><div class="login"><div class="lcard"><div class="logo">غ</div><h1>حسابات شركة غسان القابضة</h1><p class="hint">جاري التحميل…</p></div></div></div>
@@ -2910,7 +2911,7 @@ function dueModal(id,adm){
  let xs=x&&x.sec==='projects'&&dueProjs(1).find(p=>p.id===x.pid)?.svc?'services':x?x.sec:'';
  const ml=x&&(dueKs(x).length>1||DUP[xs])?dueKs(x).slice():[],sm=x&&dueHas(x),sh={};if(sm)ml.forEach((k,i)=>sh[k]=String(x.shr[i]));
  if(ml.length>1)xs=Object.keys(DUP).find(s=>ml.every(k=>duIn(k,s)))||'';
- M={lk:ml,cm:xs?[]:ml.slice(),sm:sm?1:0,sh,dnew:0,dt:'shop',did:x?x.id:null,adm:!!adm,vat:x&&x.vat?x.vat:'',img:null,att:(x&&x.att||[]).map(id=>({id,up:1})),attB:0,bk:null,bkB:0,bkd:0};if(x&&x.bk){M.bkO=M.bk={id:x.bk,up:1,at:x.bkAt};M.bkA=x.acc}
+ M={lk:ml,cm:xs?[]:ml.slice(),hd:!xs&&ml.length?1:0,sm:sm?1:0,sh,dnew:0,dt:'shop',did:x?x.id:null,adm:!!adm,vat:x&&x.vat?x.vat:'',img:null,att:(x&&x.att||[]).map(id=>({id,up:1})),attB:0,bk:null,bkB:0,bkd:0};if(x&&x.bk){M.bkO=M.bk={id:x.bk,up:1,at:x.bkAt};M.bkA=x.acc}
  modal(`<h3${x?'':' class="dmh"'}>${adm?'تعديل الاستحقاق':x?'تعديل وإعادة رفع الاستحقاق':'إضافة استحقاق'}</h3>${x&&x.status==='rej'&&x.rejNote?`<p class="cout" style="font-weight:700;margin-top:-6px">سبب الرفض: ${esc(x.rejNote)}</p>`:''}
  <label class="dma">المبلغ بالريال<input id="du_m" inputmode="decimal" autocomplete="off" placeholder="0" value="${x?x.amount:''}"></label>
  <div id="du_pk"><label class="btn dmp">${ICON.cam}<span>صوّر الفاتورة وتتعبّى لحالها <small id="e_il">(اختياري)</small></span><input type="file" id="du_f" accept="image/*,application/pdf,.pdf" style="position:absolute;width:1px;height:1px;opacity:0"></label>
@@ -2929,11 +2930,12 @@ function dueModal(id,adm){
  <label class="fld dtx">التاريخ<input type="date" id="du_d" required value="${x?x.date||'':''}"></label></div>
  <div class="dpay"><div id="du_fr" hidden></div>
  <div id="du_bw"><div id="du_bk" hidden></div></div></div>
- <div class="dcd"><label class="fld">القسم<select id="du_s"><option value="">— اختر القسم —</option>${['personal','office','contracting','projects','services','assets'].map(s=>`<option value="${s}" ${x&&xs===s?'selected':''}>${s==='services'?'الخدمات':SEC[s]}</option>`).join('')}${dueBlds().length||(x&&x.sec==='akar')?`<option value="akar" ${xs==='akar'?'selected':''}>عقارات</option>`:''}</select></label>
- <label class="fld" id="du_cw">التصنيف${cbxHTML('',x?x.cat:'')}</label>
+ <div class="dcd"><div id="du_cl"></div><label class="fld" id="du_sf"><span id="du_st1">القسم</span><select id="du_s"><option value="">— اختر القسم —</option>${['personal','office','contracting','projects','services','assets'].map(s=>`<option value="${s}" ${x&&xs===s?'selected':''}>${s==='services'?'الخدمات':SEC[s]}</option>`).join('')}${dueBlds().length||(x&&x.sec==='akar')?`<option value="akar" ${xs==='akar'?'selected':''}>عقارات</option>`:''}</select><button type="button" class="icon-b" id="du_sx" data-act="dulx" aria-label="شيل هذا المكان" hidden>${ICON.del}</button></label>
  <div class="fld" id="du_kw" hidden><span id="du_kl"></span><div class="cbx"><button type="button" class="dkb" id="du_kb" data-act="dukop" aria-expanded="false"></button><div class="cbl dkp" id="du_kp" hidden><input id="du_kq" autocomplete="off" placeholder="اكتب للبحث…"><div id="du_kr"></div><button type="button" class="btn sm pri" data-act="dukop">تم</button></div></div></div>
   <div id="du_ls" style="margin:-4px 0 10px"></div>
-  <div class="g2" id="du_xw" ${xs==='assets'?'':'hidden'}><label class="fld">اسم الأصل<input id="du_xn" value="${esc(x&&x.an||'')}"></label><label class="fld">العدد<input id="du_xc" inputmode="numeric" value="${x&&x.ac||1}"></label></div></div>
+  <div class="g2" id="du_xw" ${xs==='assets'?'':'hidden'}><label class="fld">اسم الأصل<input id="du_xn" value="${esc(x&&x.an||'')}"></label><label class="fld">العدد<input id="du_xc" inputmode="numeric" value="${x&&x.ac||1}"></label></div>
+  <label class="fld" id="du_cw">التصنيف${cbxHTML('',x?x.cat:'')}</label>
+  <button type="button" class="btn sm" id="du_ad" data-act="duladd">+ مكان ثاني</button></div>
  <div class="dcd"><label class="fld">ملاحظة<textarea id="du_n" rows="2" placeholder="اختياري">${esc(x?x.note||'':'')}</textarea></label>
  <label class="fld">رقم الفاتورة<input id="x_in" maxlength="60" autocomplete="off" placeholder="اختياري" value="${esc(x&&x.invNo||'')}"></label>
  <button type="button" class="dml" data-act="attog" aria-expanded="false" aria-controls="at_b">+ مرفقات <span class="rd" id="at_n"></span></button>
@@ -2959,18 +2961,20 @@ function dfM(){if(!$('#du_fr')||!M.fo)return dfT();dfCut();M.fp.forEach(z=>{cons
 document.addEventListener('change',e=>{const t=e.target;if(t.id==='du_a')setTimeout(dfUI,0);else if(t.id==='df_on'){M.fo=t.checked?1:0;M.fp=[];M.fm=0;if(M.fo&&M.frL.length===1)M.fp=[{r:M.frL[0].r.id,a:0}];dfUI()}
  else if(t.dataset?.df){if(t.checked){const u=r2(M.fp.reduce((q,z)=>q+(+z.a||0),0)),o=M.frL.find(y=>y.r.id===t.dataset.df);M.fp.push({r:t.dataset.df,a:Math.max(0,r2(Math.min(o.f,dfAmt()-u,M.frC-u)))})}else M.fp=M.fp.filter(z=>z.r!==t.dataset.df);if(!M.fp.length)M.fm=0;dfUI()}});
 document.addEventListener('input',e=>{const k=e.target.dataset?.dfa;if(k){M.fm=1;const z=M.fp.find(y=>y.r===k);if(z)z.a=r2(toNum(e.target.value));dfT()}});
-/* الأماكن المختارة في نافذة الاستحقاق: M.lk كل المؤشر عليها، و M.cm اللي ثبتت بزر "إضافة مكان ثاني" (ما تنشال لو تغيّر القسم).
+/* الأماكن المختارة في نافذة الاستحقاق: M.lk كل المؤشر عليها، و M.cm اللي ثبتت بزر "+ مكان ثاني" (ما تنشال لو تغيّر القسم).
    M.sm=1 يعني الأنصبة مكتوبة باليد في M.sh وما نغيّرها، وإلا تتقسم بالتساوي */
-const duCur=()=>{const s=$('#du_s').value;return !s?{}:DUP[s]?(M.lk.some(k=>duIn(k,s))?{}:{err:DUP[s][1]}):{k:s}};
+/* المؤشر عليها في القسم المفتوح الحين (غير المثبتة). M.hd=1 يعني خانة المكان الجديد مقفلة */
+const duNw=s=>M.lk.filter(k=>!M.cm.includes(k)&&duIn(k,s));
+const duCur=()=>{const s=$('#du_s').value;return !s?{}:DUP[s]?(duNw(s).length?{}:{err:DUP[s][1]}):{k:s}};
 const duKs=()=>{const c=duCur().k;return [...M.lk,...(c&&!M.lk.includes(c)?[c]:[])]};
 const duRm=k=>{M.lk=M.lk.filter(x=>x!==k);M.cm=M.cm.filter(x=>x!==k);delete M.sh[k]};
 /* open: 1 يفتح القائمة، 0 يسكرها */
 function duKUI(open){
  const w=$('#du_kw');if(!w)return;const s=$('#du_s').value,on=!!DUP[s],p=$('#du_kp'),b=$('#du_kb');w.hidden=!on;if(!on){p.hidden=true;return}
  if(open!==undefined){p.hidden=!open;if(open){$('#du_kq').value='';duKR()}}
- $('#du_kl').textContent=DUP[s][0];b.setAttribute('aria-expanded',String(!p.hidden));const L=M.lk.filter(k=>duIn(k,s));
+ $('#du_kl').textContent=DUP[s][0];b.setAttribute('aria-expanded',String(!p.hidden));const L=duNw(s);w.classList.toggle('duon',L.length>0);
  b.textContent=!L.length?'— اختر —':L.length===1?dueLoc(dueKO(L[0])).replace(/^[^:]+: /,''):'مختار '+L.length;b.classList.toggle('z',!L.length)}
-function duKR(){const s=$('#du_s').value,q=catN($('#du_kq').value.trim()),L=duOpts(s).filter(o=>!q||catN(o.n).includes(q));
+function duKR(){const s=$('#du_s').value,q=catN($('#du_kq').value.trim()),L=duOpts(s).filter(o=>!M.cm.includes(o.k)&&(!q||catN(o.n).includes(q)));
  $('#du_kr').innerHTML=L.map(o=>{const on=M.lk.includes(o.k);return `<button type="button" class="dko${on?' on':''}" role="checkbox" aria-checked="${on}" data-act="duk" data-k="${esc(o.k)}"><i></i><span>${esc(o.n)}</span></button>`}).join('')||'<div class="rd" style="padding:8px">ما فيه نتائج</div>'}
 /* حالة مجموع الأنصبة */
 function duStat(){const w=$('#du_st');if(!w)return;const a=Math.round(toNum($('#du_m').value)*100),d=a-dueSum(duKs().map(k=>r2(toNum(M.sh[k]||''))));
@@ -2982,8 +2986,11 @@ function duLsUI(){
  const w=$('#du_ls');if(!w)return;dfM();const ks=duKs(),a=r2(toNum($('#du_m').value)),mu=ks.length>1;
  if(!mu){M.sm=0;M.sh={}}const sh=mu&&!M.sm&&a>0?dueCut(a,ks.length):null;
  $('#du_cw').hidden=duNoCat($('#du_s').value);
- w.innerHTML=(mu||M.cm.length?`<div class="fld" style="margin-bottom:4px!important">الأماكن (${ks.length})${mu?' <span class="rd">ومبلغ كل مكان</span>':''}</div><div class="spl dks">${ks.map(k=>`<div class="spr"><span class="dkn">${esc(dueLoc(dueKO(k))||'مكان محذوف')}</span>${mu?`<input class="sa num" data-dk="${esc(k)}" inputmode="decimal" placeholder="0" aria-label="مبلغ ${esc(dueLoc(dueKO(k)))}" value="${esc(M.sm?M.sh[k]||'':sh?String(sh[ks.indexOf(k)]):'')}">`:''}<button type="button" class="icon-b" data-act="dulrm" data-k="${esc(k)}" aria-label="شيل المكان">${ICON.del}</button></div>`).join('')}</div>${mu?'<div id="du_st" class="dkt"></div>':''}`:'')
- +($('#du_s').value==='assets'?'':`<button type="button" class="btn sm" data-act="duladd">+ مكان ثاني <span class="rd">(لو من قسم ثاني)</span></button>`);duStat()}
+ const s=$('#du_s').value,n=M.cm.length;if(!n)M.hd=0;
+ $('#du_cl').innerHTML=M.cm.map((k,i)=>`<div class="duc duon"><span class="ducl">${i+1}. القسم</span><b>✓ ${esc(dueLoc(dueKO(k))||'مكان محذوف')}</b><button type="button" class="icon-b" data-act="dulrm" data-k="${esc(k)}" aria-label="شيل ${esc(dueLoc(dueKO(k)))}">${ICON.del}</button></div>`).join('');
+ $('#du_sf').hidden=!!M.hd;$('#du_sf').classList.toggle('duon',!!s);$('#du_sx').hidden=!n;$('#du_ad').hidden=s==='assets'||(n>0&&!M.hd&&!s);
+ $('#du_st1').textContent=n?`${n+1}. المكان ${['الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر'][n-1]||'التالي'}`:'القسم';
+ w.innerHTML=mu?`<div class="fld" style="margin-bottom:4px!important">مبلغ كل مكان (${ks.length})</div><div class="spl dks">${ks.map(k=>`<div class="spr"><span class="dkn">${esc(dueLoc(dueKO(k))||'مكان محذوف')}</span><input class="sa num" data-dk="${esc(k)}" inputmode="decimal" placeholder="0" aria-label="مبلغ ${esc(dueLoc(dueKO(k)))}" value="${esc(M.sm?M.sh[k]||'':sh?String(sh[ks.indexOf(k)]):'')}">${M.lk.includes(k)&&!M.cm.includes(k)?`<button type="button" class="icon-b" data-act="dulrm" data-k="${esc(k)}" aria-label="شيل المكان">${ICON.del}</button>`:''}</div>`).join('')}</div><div id="du_st" class="dkt"></div>`:'';duStat()}
 const duCk=s=>s==='projects'?'split:p':s==='services'?'split:s':s==='akar'?'':s;
 /* سحب استحقاق على أكثر من مكان: كل مكان ينزل نصيبه مرة وحدة */
 function dueWMulti(d){
@@ -3158,8 +3165,9 @@ const dueAct={
  dukop:()=>{const o=$('#du_kp').hidden;duKUI(o?1:0)},
  duk:(d,t)=>{const on=!M.lk.includes(d.k);if(on)M.lk.push(d.k);else duRm(d.k);t.classList.toggle('on',on);t.setAttribute('aria-checked',String(on));CBX.e_c=duCkA($('#du_s').value);duKUI();duLsUI()},
  dueq:()=>{M.sm=0;M.sh={};duLsUI()},
- duladd:()=>{const c=duCur(),s=$('#du_s').value;if(c.err)return toast(c.err);if(!s)return toast(M.lk.length?'اختر القسم الثاني من فوق':'اختر المكان الأول من فوق');if(s==='assets')return toast('أصول الشركة تنضاف لحالها');
-  if(c.k){if(M.lk.includes(c.k))return toast('المكان مضاف من قبل');M.lk.push(c.k)}M.cm=M.lk.slice();$('#du_s').value='';$('#du_s').dispatchEvent(new Event('change',{bubbles:true}));toast('اختر المكان الثاني من خانة القسم')},
+ duladd:()=>{const c=duCur(),s=$('#du_s').value;if(M.hd){M.hd=0;return duLsUI()}if(c.err)return toast(c.err);if(!s)return toast('اختر القسم الأول قبل');if(s==='assets')return toast('أصول الشركة تنضاف لحالها');
+  if(c.k)M.lk.push(c.k);M.cm=M.lk.slice();$('#du_s').value='';$('#du_s').dispatchEvent(new Event('change',{bubbles:true}))},
+ dulx:()=>{const s=$('#du_s');duNw(s.value).forEach(duRm);s.value='';M.hd=1;s.dispatchEvent(new Event('change',{bubbles:true}))},
  dulrm:d=>{const s=$('#du_s');duRm(d.k);if(s.value===d.k){s.value='';$('#du_xw').hidden=true}CBX.e_c=duCkA(s.value);duKUI(0);duLsUI()},
  duewms:()=>{const d=S.dues.find(x=>x.id===M.wdue);if(!d)return;const out=dueOut(d.id),rem=r2((+d.amount||0)-out),a=r2(toNum($('#hw_a').value)),dt=$('#e_d').value,nt=$('#e_n').value.trim();
   if(!(a>0))return toast('اكتب المبلغ');if(Math.round(a*100)>Math.round(rem*100))return toast('المبلغ أكبر من رصيد الاستحقاق ('+fmt(rem)+')');if(!dt)return toast('اختر التاريخ');
@@ -3188,7 +3196,7 @@ const dueAct={
 };
 document.addEventListener('change',e=>{
  if(e.target.id==='du_a'){$('#du_nw').hidden=e.target.value!=='__new'}
- if(e.target.id==='du_s'){const s=e.target.value,dr=M.lk.filter(k=>!M.cm.includes(k)&&!duIn(k,s));dr.forEach(duRm);if(dr.length>1)toast('تبدّل القسم وانشالت الأماكن السابقة. لو تبغى تجمع قسمين اضغط «إضافة مكان ثاني» أول');
+ if(e.target.id==='du_s'){if(M.cm.includes(e.target.value)){e.target.value='';toast('هذا القسم مضاف من قبل، اختر غيره')}const s=e.target.value,dr=M.lk.filter(k=>!M.cm.includes(k)&&!duIn(k,s));dr.forEach(duRm);if(dr.length>1)toast('تبدّل القسم وانشالت الأماكن السابقة. لو تبغى تجمع قسمين اضغط «+ مكان ثاني» أول');
   $('#du_xw').hidden=s!=='assets';CBX.e_c=duCkA(s);const i=$('#e_c');if(i&&!M.lk.length){i.value='';$('#e_c_l').hidden=true}duKUI(DUP[s]?1:0);duLsUI()}
 });
 document.addEventListener('click',e=>{const p=$('#du_kp');if(p&&!p.hidden&&!e.composedPath().includes($('#du_kw')))duKUI(0)});
