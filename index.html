@@ -33,6 +33,27 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid v
 @media(max-width:700px){.pgc .sum.s4{grid-template-columns:repeat(4,minmax(0,1fr))}.pgc .sum.s4 .sbox b{font-size:13px}}
 .ghk{display:inline-flex;gap:8px;align-items:center;cursor:pointer}.ghk input{width:22px;height:22px;min-height:0;flex:none}.prr.ghr{grid-template-columns:minmax(0,1fr) 90px auto}.ghd{padding:0;margin-bottom:10px}.ghd summary{padding:12px 14px;font-weight:800;cursor:pointer}.ghl{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:8px 14px;border-top:1px solid var(--line);font-size:14px}.ghl span{min-width:0;overflow-wrap:anywhere}.ghl .btn{flex:none}.pgh small,.sum small.rd{display:block}.ghb{display:flex;gap:8px;align-items:center;flex-wrap:wrap;position:sticky;top:0;z-index:5;background:var(--bg);padding:8px 0}.tabs.ght{grid-template-columns:repeat(4,minmax(0,1fr))}.tabs.ght button{font-size:13px;padding-inline:3px}
 @media(max-width:860px){.prr.ghr{grid-template-columns:minmax(0,1fr) auto}.ghr .pra{grid-column:1/-1}}
+/* صفحة المشروع من داخل */
+main:has(.pjx){padding-bottom:90px!important}
+.crumbs.pjx{align-items:center;flex-wrap:nowrap;margin-bottom:8px}.crumbs.pjx>button:not(.pjm),.crumbs.pjx{white-space:nowrap}.crumbs.pjx>span{font-size:16.5px;font-weight:800;color:var(--ink);line-height:1.3;flex:1;min-width:0;white-space:normal;overflow-wrap:anywhere}
+.crumbs .pjm,.pjm{flex:none;border:1px solid var(--line);border-radius:20px;background:var(--card2);color:var(--ink);font:inherit;font-size:13px;font-weight:700;min-height:38px;padding:4px 14px;cursor:pointer;white-space:nowrap}
+.pjm i,.pjh i{display:inline-block;font-style:normal;color:var(--mute)}[aria-expanded=true]>i{transform:rotate(180deg)}
+.pjm.on{background:var(--pri);color:var(--priInk);border-color:transparent}.pjm.on i{color:inherit}
+.pjmn{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:9px;margin-bottom:8px}.pjmn .btn{min-height:42px;font-size:14px;padding:4px 6px}
+.pjmn[hidden],.filters[hidden],.pjd[hidden]{display:none!important}
+.pjs{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:9px 12px;margin-bottom:8px;text-align:center}.pjs small{display:block;font-size:12px;color:var(--mute)}.pjs b{font-size:15.5px}.pjs small b{font-size:12px}.pjs .pjnt{display:block;font-size:28px;line-height:1.3;font-weight:800}.pjs>div{display:flex;justify-content:space-between;gap:8px;margin-top:4px}.pjv{color:light-dark(#7a5b12,#e8c770)}
+.pgc .pjs~.tools .btn{min-height:42px;font-size:14.5px;flex:1 1 0}
+.pjq{display:flex;gap:7px;margin-bottom:8px}.pjq input{flex:1;min-width:0;min-height:42px;margin:0;padding:5px 12px;font-size:16px}.pjq .pjm{border-radius:12px}
+.pjp{background:none!important;border:0!important;border-radius:0!important;overflow:visible!important}.pjp>h3{border:0!important;padding:4px 4px 0!important}
+.pjdy{font-weight:800;font-size:14px;margin:10px 4px 6px}
+.pjc{background:var(--card);border:1px solid var(--line);border-inline-start:4px solid var(--out);border-start-end-radius:12px;border-end-end-radius:12px;margin-bottom:7px}.pjc.i{border-inline-start-color:var(--in)}
+.pjh{display:flex;align-items:center;gap:8px;width:100%;min-height:54px;padding:7px 11px;border:0;background:none;color:var(--ink);font:inherit;text-align:start;cursor:pointer}
+.pjn{flex:1;min-width:0;line-height:1.4}.pjn b,.pjn small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pjn b{font-size:15px;font-weight:700}.pjn small{font-size:12.5px;color:var(--mute)}.pjc.op .pjn b,.pjc.op .pjn small{white-space:pre-line;overflow-wrap:anywhere}
+.pjh .ra{font-size:16px}
+.pjd{margin:0 11px;padding:8px 0 10px;border-top:1px solid var(--line)}.pjl{display:flex;justify-content:space-between;gap:12px;font-size:13.5px;line-height:1.8}.pjl>span{color:var(--mute);flex:none}.pjl b{font-weight:600;text-align:end;overflow-wrap:anywhere;min-width:0}.pjl b span{color:inherit}.pjl b .pjv{color:light-dark(#7a5b12,#e8c770)}
+.pjb{display:flex;gap:7px;margin-top:8px}.pjb .btn{flex:1;min-height:42px;font-size:14px;padding:4px}.pjt{color:var(--pri)}
+/* أزرار التطبيق العائمة (guard.js) تصير صف صغير تحت في هذي الصفحة عشان ما تغطي الحركات */
+html:has(.pjx) #ghBar{flex-direction:row;bottom:calc(10px + env(safe-area-inset-bottom))}
 </style>
 </head>
 <body>
@@ -507,7 +528,7 @@ const sums=items=>items.reduce((a,x)=>{x.type==='in'?a.i+=+x.amount:a.o+=+x.amou
 let view={name:me?'home':'login'},booting=CLOUD,ltab='in',lmsg=null,M={};
 const INQ={all:'',one:''};const F={};const LIM={};const EXP={};
 const PH=()=>matchMedia('(max-width:700px)').matches;
-const base=k=>k==='py'&&PH()?8:4;
+const base=k=>k==='py'&&PH()?8:pjK(k.slice(2))&&k.startsWith('l:')?10:4;
 const shown=k=>k==='pr'||k==='sv'?(EXP[k]?1e9:20):(EXP[k]||base(k));
 const cut=(k,a)=>a.slice(0,shown(k));
 const expB=(k,n)=>k==='pr'||k==='sv'?(n>20?`<button class="more" data-act="exp" data-x="${k}" data-n="${n}">${EXP[k]?'إخفاء ▲':`عرض باقي ${k==='sv'?'الخدمات':'المشاريع'} ▼ <span class="rd">(${n-20})</span>`}</button>`:''):n>base(k)?`<button class="more" data-act="exp" data-x="${k}" data-n="${n}">${n>shown(k)?`عرض 5 أكثر ▼ <span class="rd">(باقي ${n-shown(k)})</span>`:'إخفاء ▲'}</button>`:'';
@@ -587,32 +608,55 @@ function projectsHTML(v){
  ${PS.length?`<div class="pgrid">${cards}</div>${expB(xk,PS.length)}`:`<div class="empty">${v?'ما فيه خدمات إلى الآن. اضغط "إضافة خدمة جديدة".':'ما فيه مشاريع إلى الآن. اضغط "إضافة مشروع جديد".'}</div>`}`;
 }
 
+/* صفحة المشروع من داخل (المشاريع فقط، مو الخدمات): ملخص فوق، و"المزيد" و"فلتر" يفتحون بالضغط، والحركات بطاقات مقسمة بالأيام تنفتح بالضغط.
+   PJV.k المشروع المفتوح، m/f حالة المزيد والفلتر، o الحركات المفتوحة */
+const PJV={k:'',m:0,f:0,o:new Set()};
+const pjK=k=>typeof k==='string'&&k.startsWith('p:')&&!!getL(k)&&!getL(k).svc;
+const pjFn=f=>['type','from','to','amt','amin','amax','pay','vat'].filter(x=>String(f[x]||'').trim()).length+(f.cats.length?1:0);
+function pjTop(k,L,pm){
+ const lk=L.closed,b=(o,id,tx)=>`<button type="button" class="pjm" data-act="${id}" aria-expanded="${!!o}">${tx} <i aria-hidden="true">▾</i></button>`;
+ return `<div class="crumbs pjx"><button data-act="go" data-v="home">الرئيسية</button>›<button data-act="go" data-v="projects">المشاريع</button>›<span>${esc(titleOf(k))}</span>${b(PJV.m,'pjmore','المزيد')}</div>
+ <div class="pjmn" id="pj_m" ${PJV.m?'':'hidden'}>${pm}${lk?'':`<button class="btn ghost" data-act="cats">التصنيفات (${L.cats.length})</button><button class="btn ghost" data-act="import">استيراد إكسل</button>`}<button class="btn xl" data-act="xexp">تصدير إكسل</button></div>
+ ${lk?`<div class="lockb">المشروع مقفل${L.closedAt?' من '+dshow(L.closedAt):''} — للعرض فقط</div>`:''}
+ <div class="pjs" id="lsum"></div>
+ <div class="tools">${lk?'':`<button class="btn in" data-act="add" data-k="${k}" data-type="in">+ دخل</button><button class="btn out" data-act="add" data-k="${k}" data-type="out">+ مصروف</button>`}<button class="btn ghost" data-act="pay">دفعات العقد</button></div>
+ <div class="pjq"><input data-f="q" type="search" value="${esc(F[k].q)}" placeholder="ابحث في الملاحظة…" aria-label="بحث في الملاحظة"><button type="button" class="pjm" id="pj_fb" data-act="pjfil" aria-expanded="${!!PJV.f}"></button></div>`}
+/* بطاقة حركة: سطرين، والباقي ينفتح بالضغط */
+function pjRow(k,x,lk){
+ const o=PJV.o.has(x.id),g=x.cat&&grpOf(k)[x.cat],nt=String(x.note||'').trim(),cu=(nt.match(cusRe)||[])[2]||'',ti=nt.replace(cusRe,'').replace(/^\s*—\s*/,'').trim(),
+  ct=(g?g+' › ':'')+(x.cat||'بدون تصنيف'),who=x.holdName||x.inName||x.seller||cu,ln=(a,b)=>`<div class="pjl"><span>${a}</span><b>${b}</b></div>`,im=x.due||x.img;
+ const D=(x.due?ln('استحقاق',esc(x.holdName||'')):x.hold?ln('مسحوب من',esc(x.holdName||'')):'')+(x.inh?ln('حوالة واردة من',esc(x.inName||'')):'')+(cu?ln('مدفوعة من','عهدة '+esc(cu)):'')+(x.invNo?ln('رقم الفاتورة',`<span class="num">${esc(x.invNo)}</span>`):'')
+  +(enVat(x)>0?ln('الضريبة',`<span class="num pjv">${fmt(x.vat)}</span>`):'')+(x.seller?ln(x.type==='in'?'الاسم':'المورد',esc(x.seller)):'')+(x.vatNo?ln('الرقم الضريبي',`<span class="num">${esc(x.vatNo)}</span>`):'')+(x.pay?ln('حساب الدفع',esc(payName(x.pay))):'')+(x.ref?ln('النوع','مرجع تلقائي'):''),
+  B=(im?`<button class="btn sm ghost pjt" data-act="entimg" data-id="${x.due||x.imgId||x.id}">صورة الفاتورة</button>`:'')+(lk||x.ref?'':`<button class="btn sm ghost" data-act="edit" data-id="${x.id}">تعديل</button>${isAdmin()?`<button class="btn sm ghost cout" data-act="del" data-id="${x.id}">حذف</button>`:''}`);
+ return `<div class="pjc ${x.type==='in'?'i':''}${o?' op':''}"><button type="button" class="pjh" data-act="pjopen" data-id="${x.id}" aria-expanded="${o}"><span class="pjn"><b>${esc(ti||ct)}</b><small>${esc([ti?ct:'',who].filter(Boolean).join(' · '))}</small></span><span class="ra num ${x.type==='in'?'cin':'cout'}">${x.type==='in'?'+':'−'}${fmt(x.amount)}</span><i aria-hidden="true">▾</i></button><div class="pjd" ${o?'':'hidden'}>${D||(B?'':'<span class="rd">ما فيه تفاصيل ثانية.</span>')}${B?`<div class="pjb">${B}</div>`:''}</div></div>`}
+function pjList(k,L,lk){let d=null;return L.map(x=>{const h=(x.date||'')!==d?`<div class="pjdy">${x.date?dshow(x.date):'بدون تاريخ'}</div>`:'';d=x.date||'';return h+pjRow(k,x,lk)}).join('')}
 function ledgerHTML(k){
  const L=getL(k),f=F[k]||(F[k]={type:'',cats:[],from:'',to:'',q:'',amt:'',amin:'',amax:'',pay:'',vat:''});
  const isP=k.startsWith('p:');
  const cr=`<div class="crumbs"><button data-act="go" data-v="home">الرئيسية</button>›${isP?'<button data-act="go" data-v="'+(L.svc?'services">الخدمات':'projects">المشاريع')+'</button>›':''}<span>${esc(titleOf(k))}</span></div>`;
  const nf=isP?['contract','annex'].filter(x=>L.files?.[x]).length:0;
  const pm=(isP?`<button class="btn gold" data-act="files">صورة العقد${nf?` (${nf})`:''}</button>`:'')+(isP&&isAdmin()?(L.closed?`<button class="btn sm pri" data-act="reopen">إعادة فتح ${L.svc?"الخدمة":"المشروع"}</button><button class="btn sm ghost cout" data-act="delproj">حذف ${L.svc?"الخدمة":"المشروع"}</button>`:`<button class="btn sm ghost" data-act="renproj">تعديل اسم ${L.svc?"الخدمة":"المشروع"}</button><button class="btn sm ghost cout" data-act="closeproj">إقفال ${L.svc?"الخدمة":"المشروع"}</button>`):'');
- const lk=isP&&L.closed;
- return `${cr}<div class="phead"><h2>${esc(titleOf(k))}</h2>${pm}</div>
+ const lk=isP&&L.closed,pj=pjK(k);
+ if(pj&&PJV.k!==k){PJV.k=k;PJV.m=0;PJV.f=pjFn(f)?1:0;PJV.o.clear()}
+ return `${pj?pjTop(k,L,pm):`${cr}<div class="phead"><h2>${esc(titleOf(k))}</h2>${pm}</div>
  ${lk?`<div class="lockb">${L.svc?'الخدمة مقفلة':'المشروع مقفل'}${L.closedAt?' من '+dshow(L.closedAt):''} — للعرض فقط</div>`:''}
  <div class="tools">${lk?'':`<button class="btn in" data-act="add" data-k="${k}" data-type="in">+ إضافة دخل</button><button class="btn out" data-act="add" data-k="${k}" data-type="out">+ إضافة مصروف</button><button class="btn ghost" data-act="import">استيراد إكسل</button><button class="btn ghost" data-act="cats">التصنيفات (${L.cats.length})</button>`}${isP?`<button class="btn ghost" data-act="pay">دفعات العقد</button>`:''}<button class="btn xl" data-act="xexp">تصدير إكسل</button></div>
- <div class="sum" id="lsum"></div>
- <div class="filters">
+ <div class="sum" id="lsum"></div>`}
+ <div class="filters" ${pj?`id="pj_f" ${PJV.f?'':'hidden'}`:''}>
   <label>النوع<select data-f="type"><option value="">الكل</option><option value="in" ${f.type==='in'?'selected':''}>دخل</option><option value="out" ${f.type==='out'?'selected':''}>مصروف</option></select></label>
   <label>التصنيف<button type="button" class="msel" id="fcatb" data-act="msopen" data-s="l">${esc(catSumTxt(f.cats))}</button></label>
   <label>من تاريخ<input type="date" data-f="from" value="${f.from}"></label>
   <label>إلى تاريخ<input type="date" data-f="to" value="${f.to}"></label>
   <label>الضريبة<select data-f="vat"><option value="">الكل</option><option value="y" ${f.vat==='y'?'selected':''}>بضريبة</option><option value="n" ${f.vat==='n'?'selected':''}>بدون ضريبة</option></select></label>
   <label>حساب الدفع<select data-f="pay">${payFOpts(k,L,f.pay||'')}</select></label>
-  <label>بحث في الملاحظة<input data-f="q" value="${esc(f.q)}" placeholder="اكتب كلمة…"></label>
+  ${pj?'':`<label>بحث في الملاحظة<input data-f="q" value="${esc(f.q)}" placeholder="اكتب كلمة…"></label>`}
   <label>مبلغ محدد<input data-f="amt" inputmode="decimal" value="${esc(f.amt||'')}" placeholder="مثال 1500"></label>
   <label>المبلغ من<input data-f="amin" inputmode="decimal" value="${esc(f.amin||'')}" placeholder="أقل مبلغ"></label>
   <label>المبلغ إلى<input data-f="amax" inputmode="decimal" value="${esc(f.amax||'')}" placeholder="أعلى مبلغ"></label>
   <button class="btn sm ghost" data-act="famtreset">مسح المبلغ</button>
   <button class="btn sm ghost" data-act="freset">مسح الفلتر</button>
  </div>
- <div class="two"><div class="panel"><h3><span>الحركات</span><span id="lcount" class="rd"></span></h3><div id="llist"></div></div>
+ <div class="two"><div class="panel${pj?' pjp':''}"><h3><span>الحركات</span><span id="lcount" class="rd"></span></h3><div id="llist"></div></div>
  <div class="panel"><h3><span>حسبة التصنيفات</span></h3><div id="lcat"></div></div></div>`;
 }
 
@@ -657,9 +701,14 @@ function paint(k){
  const list=filt(L.items,f,false,k).sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.at||0)-(a.at||0));
  const t=sums(list);
  $('#lsum').className='sum s4';$('#lsum').innerHTML=`<div class="sbox i"><span>الدخل</span><b class="num cin">${fmt(t.i)}</b></div><div class="sbox o"><span>المصروف</span><b class="num cout">${fmt(t.o)}</b></div><div class="sbox"><span>الصافي</span><b class="num ${t.n<0?'cout':''}">${fmt(t.n)}</b></div>${vatBox(list)}`;
+ const pj=pjK(k);
+ if(pj){const n=pjFn(f),on=n||f.q.trim(),b=$('#pj_fb'),i=vatI(list);$('#lsum').className='pjs';
+  $('#lsum').innerHTML=`<small>الصافي${on?' <b class="pjv">(للحركات المفلترة فقط)</b>':''}</small><b class="num pjnt ${t.n<0?'cout':''}">${fmt(t.n)}</b><div><span><small>الدخل</small><b class="num cin">${fmt(t.i)}</b></span><span><small>المصروف</small><b class="num cout">${fmt(t.o)}</b></span><span><small>ضريبة المصروف</small><b class="num pjv">${fmt(vatT(list))}</b></span>${i?`<span><small>ضريبة الدخل</small><b class="num pjv">${fmt(i)}</b></span>`:''}</div>`;
+  b.classList.toggle('on',n>0);b.innerHTML=`فلتر${n?` (${n})`:''} <i aria-hidden="true">▾</i>`}
  $('#lcount').textContent=list.length+' حركة';
  const xk='l:'+k;
- $('#llist').innerHTML=list.length?cut(xk,list).map(x=>`<div class="row"><span class="rd">${dshow(x.date)}</span><span><span class="rc">${x.cat&&grpOf(k)[x.cat]?`<span class="rd">${esc(grpOf(k)[x.cat])} ›</span> `:''}${esc(x.cat||'بدون تصنيف')}</span>${x.ref?' <span class="tag ref">مرجع تلقائي</span>':''}${x.hold?' <span class="tag ref">مسحوب من: '+esc(x.holdName||'')+'</span>':''}${x.inh?' <span class="tag ref">حوالة واردة من: '+esc(x.inName||'')+'</span>':''}${x.due?' <span class="tag ref">استحقاق: '+esc(x.holdName||'')+'</span>':''}${enVat(x)>0?` <span class="tag vat">ضريبة ${fmt(x.vat)}</span>`:''}<br><span class="rn">${esc(x.note)}</span>${x.invNo?`<br><span class="rn rd">رقم الفاتورة: <b class="num">${esc(x.invNo)}</b></span>`:''}${enVat(x)>0&&(x.seller||x.due)||x.img?`<br><span class="rn rd">${x.seller?`${x.type==='in'?'':'المورد: '}${esc(x.seller)} · ${esc(x.vatNo||'')}`:''}${x.due||x.img?`${x.seller?' · ':''}<button class="lnk" data-act="entimg" data-id="${x.due||x.imgId||x.id}">صورة الفاتورة</button>`:''}</span>`:''}${x.pay?`<br><span class="rn rpay">حساب الدفع: <b>${esc(payName(x.pay))}</b></span>`:''}</span><span class="ra num ${x.type==='in'?'cin':'cout'}">${x.type==='in'?'+':'−'}${fmt(x.amount)}</span><span class="racts">${lk||x.ref?'':`<button class="icon-b" data-act="edit" data-id="${x.id}" aria-label="تعديل">${ICON.edit}</button>${isAdmin()?`<button class="icon-b" data-act="del" data-id="${x.id}" aria-label="حذف">${ICON.del}</button>`:''}`}</span></div>`).join('')+expB(xk,list.length):'<div class="empty" style="border:0">ما فيه حركات.</div>';
+ if(pj)$('#llist').innerHTML=list.length?pjList(k,cut(xk,list),lk)+expB(xk,list.length):'<div class="empty" style="border:0">ما فيه حركات.</div>';
+ else $('#llist').innerHTML=list.length?cut(xk,list).map(x=>`<div class="row"><span class="rd">${dshow(x.date)}</span><span><span class="rc">${x.cat&&grpOf(k)[x.cat]?`<span class="rd">${esc(grpOf(k)[x.cat])} ›</span> `:''}${esc(x.cat||'بدون تصنيف')}</span>${x.ref?' <span class="tag ref">مرجع تلقائي</span>':''}${x.hold?' <span class="tag ref">مسحوب من: '+esc(x.holdName||'')+'</span>':''}${x.inh?' <span class="tag ref">حوالة واردة من: '+esc(x.inName||'')+'</span>':''}${x.due?' <span class="tag ref">استحقاق: '+esc(x.holdName||'')+'</span>':''}${enVat(x)>0?` <span class="tag vat">ضريبة ${fmt(x.vat)}</span>`:''}<br><span class="rn">${esc(x.note)}</span>${x.invNo?`<br><span class="rn rd">رقم الفاتورة: <b class="num">${esc(x.invNo)}</b></span>`:''}${enVat(x)>0&&(x.seller||x.due)||x.img?`<br><span class="rn rd">${x.seller?`${x.type==='in'?'':'المورد: '}${esc(x.seller)} · ${esc(x.vatNo||'')}`:''}${x.due||x.img?`${x.seller?' · ':''}<button class="lnk" data-act="entimg" data-id="${x.due||x.imgId||x.id}">صورة الفاتورة</button>`:''}</span>`:''}${x.pay?`<br><span class="rn rpay">حساب الدفع: <b>${esc(payName(x.pay))}</b></span>`:''}</span><span class="ra num ${x.type==='in'?'cin':'cout'}">${x.type==='in'?'+':'−'}${fmt(x.amount)}</span><span class="racts">${lk||x.ref?'':`<button class="icon-b" data-act="edit" data-id="${x.id}" aria-label="تعديل">${ICON.edit}</button>${isAdmin()?`<button class="icon-b" data-act="del" data-id="${x.id}" aria-label="حذف">${ICON.del}</button>`:''}`}</span></div>`).join('')+expB(xk,list.length):'<div class="empty" style="border:0">ما فيه حركات.</div>';
  const base=filt(L.items,f,true,k),g={};
  const tops=grpTotals(k,base,x=>x.type==='in'?{i:+x.amount,o:0}:{i:0,o:+x.amount}),tt=sums(base);
  const tr=(c,v,cls)=>`<tr class="pick ${cls||''} ${f.cats.includes(c)?'sel':''}" data-act="pickcat" data-c="${esc(c)}"><td>${cls==='kid'?'<span class="rd">↳</span> ':''}${c==='__none'?'بدون تصنيف':esc(c)} <span class="rd">(${v.c})</span></td><td class="num cin">${v.i?fmt(v.i):'—'}</td><td class="num cout">${v.o?fmt(v.o):'—'}</td><td class="num">${fmt(v.i-v.o)}</td></tr>`;
@@ -3749,6 +3798,9 @@ document.addEventListener('input',e=>{if(['du_m','e_a','sp_t','a_v'].includes(e.
 
 /* ========== الأحداث ========== */
 const A={
+ pjmore:(d,b)=>{PJV.m=PJV.m?0:1;$('#pj_m').hidden=!PJV.m;b.setAttribute('aria-expanded',!!PJV.m)},
+ pjfil:(d,b)=>{PJV.f=PJV.f?0:1;$('#pj_f').hidden=!PJV.f;b.setAttribute('aria-expanded',!!PJV.f)},
+ pjopen:(d,b)=>{const o=!PJV.o.has(d.id);o?PJV.o.add(d.id):PJV.o.delete(d.id);b.setAttribute('aria-expanded',o);b.nextElementSibling.hidden=!o;b.parentElement.classList.toggle('op',o)},
  ...prAct,
  ...vatAct,
  ...hdAct,
