@@ -10,6 +10,13 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="غسان القابضة">
+<!-- تسريع: نجهز الاتصال بسيرفر Google وملفات Firebase بدري. لو تغيّر رقم الإصدار تحت غيّره هنا -->
+<link rel="preconnect" href="https://identitytoolkit.googleapis.com" crossorigin>
+<link rel="preconnect" href="https://securetoken.googleapis.com" crossorigin>
+<link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
+<link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js">
+<link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js">
+<link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js">
 <script src="/rawabit/guard.js"></script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap">
 <style>
@@ -200,7 +207,12 @@ nav button{white-space:nowrap}
 <script src="invqr.js?v=2"></script>
 <script src="invai.js?v=5"></script>
 <script src="pdfslim.js?v=1"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
+<script>
+// أداة الإكسل تتحمل بعد ما تفتح الصفحة عشان ما تأخر البيانات. ولو انضغط زر الإكسل قبلها ينتظرها
+let xlP=null;
+const xlLib=()=>xlP||(xlP=new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js';s.onload=ok;s.onerror=()=>{xlP=null;s.remove();no()};document.head.appendChild(s)}));
+addEventListener('load',()=>setTimeout(()=>xlLib().catch(()=>{}),4000));
+</script>
 <script>
 const ORIG={"b":[],"cx":[],"cy":[]};
 const KEY='aqarat_v2';
@@ -464,6 +476,7 @@ function buildXl(E){
   return wb}
 //XL-END
 async function exportXlsx(){
+  if(!window.ExcelJS)await xlLib().catch(()=>{});
   if(!window.ExcelJS){alert('تعذر تحميل مكتبة Excel. تأكد من الاتصال بالإنترنت وأعد المحاولة.');return}
   try{const buf=await buildXl(ExcelJS).xlsx.writeBuffer();const l=document.createElement('a');
     l.href=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));l.download='aqarat-'+new Date().toISOString().slice(0,10)+'.xlsx';l.click()}

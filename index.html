@@ -10,6 +10,13 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="غسان القابضة">
+<!-- تسريع: نجهز الاتصال بسيرفر Google وملفات Firebase بدري. لو تغيّر رقم الإصدار تحت غيّره هنا -->
+<link rel="preconnect" href="https://identitytoolkit.googleapis.com" crossorigin>
+<link rel="preconnect" href="https://securetoken.googleapis.com" crossorigin>
+<link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
+<link rel="preload" as="script" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js">
+<link rel="preload" as="script" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js">
+<link rel="preload" as="script" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js">
 <script src="/rawabit/guard.js"></script>
 <meta name="claude:search" content="نظام بسيط لتسجيل الدخل والمصروف بثلاثة أقسام: شخصي ومشاريع ومكتب. يسجل المستخدم الحركات بالتاريخ والمبلغ والتصنيف والملاحظة، ويفلترها ويشوف مجموع كل تصنيف، ويستورد ملفات إكسل. فيه تسجيل دخول للموظفين وصلاحيات يحددها المدير. شكله هادئ بألوان مريحة ويشبه دفتر حسابات أو تطبيق مصاريف.">
 <script async src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
