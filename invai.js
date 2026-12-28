@@ -107,28 +107,42 @@ async function rotateImage(blob, deg) {
 const notPaper = o => !!o && o.doc_type === "not_paper" && !(o.vat_amount > 0) && !goodVat(o.seller_vat);
 // صور القراءة: صفحات PDF كل وحدة لحالها، أو الصورة نفسها
 const aiImages = (src, w = 1600, q = 0.85) => Promise.all((src.pages || [src]).map(b => compressImage(b, w, q)));
-async function aiReadInvoice(src) {
+const AI_BACKUP_MS = 8000; // لو ما رد القارئ الأول خلالها يشتغل الاحتياطي معه، ونفس المدة أقصى انتظار لقراءة التأكد
+const aiWait = ms => new Promise(r => setTimeout(r, ms));
+async function aiReadInvoice(src, live) {
+  const on = () => !live || live();
   const img = await aiImages(src); // أوضح من النسخة المحفوظة عشان الأرقام الصغيرة
   const models = await loadAI();
-  let first = null, err = null;
-  try { first = { ...await aiAsk(models.fast, img), weak: true }; }
-  catch (e) { console.warn("AI fast", e); err = e; }
-  if (notPaper(first)) return first;
-  if (first && !first.handwritten && (first.date || first.date_no_year) && first.total > 0) return first;
+  const good = o => notPaper(o) || (!o.handwritten && (o.date || o.date_no_year) && o.total > 0);
+  let err = null;
+  const fast = aiAsk(models.fast, img).then(o => ({ ...o, weak: true }), e => { console.warn("AI fast", e); err = e; return null; });
+  const late = {};
+  const first = await Promise.race([fast, aiWait(AI_BACKUP_MS).then(() => late)]);
+  if (first === late) { // تأخر: نشغّل الاحتياطي معه ونأخذ أول رد
+    if (!on()) return fast.then(o => { if (o) return o; throw err; });
+    let got = false;
+    const s = aiAskStrong(models.strong, img, () => got || !on()).catch(e => { console.warn("AI strong", e); return null; });
+    const won = await Promise.race([s.then(o => o || fast), fast.then(o => o && good(o) ? o : s.then(x => x || o))]);
+    got = true;
+    if (won) return won;
+    throw err || new Error("AI read failed");
+  }
+  if (first && good(first)) return first;
+  if (!on()) { if (first) return first; throw err; }
   const deg = Number(first && first.rotate_cw);
   const upright = [90, 180, 270].includes(deg) ? await Promise.all(img.map(b => rotateImage(b, deg))) : img;
   try { return await aiAskStrong(models.strong, upright); }
   catch (e) { console.warn("AI strong", e); if (first) return first; throw err || e; }
 }
 // يبدأ بالأول، ولو تأخر 10 ثواني أو فشل يشغّل الثاني معه، ونأخذ أول رد يوصل
-function aiAskStrong(models, img) {
+function aiAskStrong(models, img, stop) {
   const list = models.filter(m => !(Date.now() < aiSkip[m.model]));
   return new Promise((res, rej) => {
     if (!list.length) return rej(new Error("strong models unavailable"));
     let next = 0, open = 0, done = false, timer = null;
     const start = () => {
       clearTimeout(timer);
-      if (done || next >= list.length) return;
+      if (done || next >= list.length || (stop && stop())) return; // وصل الرد من غيره: ما نستهلك قراءة زيادة
       const m = list[next++]; open++;
       if (next < list.length) timer = setTimeout(start, 10000);
       aiAsk(m, img).then(o => { done = true; clearTimeout(timer); res(o); }, e => {
@@ -245,13 +259,13 @@ async function readInvNo(src, qr) {
 }
 // القراءة الكاملة (الباركود ما انقرأ). live: ترجّع false لو تخطى المستخدم، فما نستهلك قراءة ثانية
 async function readAll(src, live) {
-  let o = await aiReadInvoice(src);
+  // قراءة التأكد تبدأ مع الأولى في نفس الوقت، عشان ما ينتظر المستخدم قراءتين ورا بعض
+  const second = aiSecondRead(src).catch(e => { console.warn("AI second", e); return null; });
+  let o = await aiReadInvoice(src, live);
   if (notPaper(o)) return { notPaper: true };
   if (o.vat_amount > 0 && (!o.handwritten || !goodVat(o.seller_vat)) && (!live || live())) {
     msg("🔎 يتأكد من الرقم الضريبي ورقم الفاتورة...");
-    let b = null;
-    try { b = await aiSecondRead(src); } catch (e) { console.warn("AI second", e); }
-    o = mergeReads(o, b);
+    o = mergeReads(o, await Promise.race([second, aiWait(AI_BACKUP_MS).then(() => null)])); // ما وصل التأكد: رقم الفاتورة يطلع أصفر
   }
   return checkAI(o);
 }
