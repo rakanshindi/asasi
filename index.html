@@ -213,6 +213,10 @@ form label input,.fld input,.fld select,.fld textarea{margin-top:4px;color:var(-
 .tabs.t3{grid-template-columns:repeat(3,1fr)}
 .hs{margin-bottom:14px;border-width:2px}.hs>h3{padding:0;border:0}.hs>h3 button,.hs.hn>h3{display:flex;width:100%;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:12px 14px;border:0;font:inherit;font-weight:800;text-align:start;cursor:pointer;color:inherit;background:none}.hs.hn>h3{cursor:default}.hs .hq{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:14px}
 .hs.hn{border-color:light-dark(#e8811a,#e08a35)}.hs.hn>h3{background:var(--orBg);color:var(--or)}.hs.hm{border-color:var(--bl)}.hs.hm>h3{background:var(--blBg);color:var(--bl)}.hs.hd>h3{background:var(--card2);color:var(--mute)}.hs.hg{border-color:var(--cu)}.hs.hg>h3{background:var(--cuBg);color:var(--cu)}.hs.hg>.prr{border-inline-start:5px solid var(--cu)}.tag.cus{background:var(--cuBg);color:var(--cu)}.cusp{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;font-weight:700;color:var(--bl);margin:0 0 10px}.cusp .g{color:var(--cu)}.prv .cusp{flex:1 1 100%;grid-column:1/-1;margin:2px 0 0;font-size:12px}.prv .cusp b{display:inline;font-size:inherit}
+.hs.hc{border-color:var(--line)}.hs.hc>h3{background:var(--inBg);color:var(--in)}.hs.ho{border-color:var(--out)}.hs.ho>h3{background:var(--outBg);color:var(--out)}
+.hlt{display:flex;gap:8px;margin:0 0 12px}.hlt .btn{flex:1 1 0;padding:8px 10px;font-size:15px;line-height:1.3}
+.hlc{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:0 0 12px}.hlc span{color:var(--mute);font-size:13px;font-weight:700}.hlcr>span{display:block}.hlcr b{display:block;font-size:26px;font-weight:800;line-height:1.25}.hlck{display:grid;gap:2px}.hlck>div{display:flex;justify-content:space-between;gap:14px;align-items:baseline}.hlc .cusp{flex:1 1 100%;margin:0;padding-top:8px;border-top:1px solid var(--line)}.hlc .cusp span{color:var(--bl)}.hlc .cusp .g{color:var(--cu)}
+.hlr{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:12px 14px;border-top:1px solid var(--line);cursor:pointer}.hlm{flex:1 1 0;min-width:0}.hln{background:none;border:0;padding:0;font-size:16px;font-weight:800;line-height:1.4;text-align:start;overflow-wrap:anywhere;color:var(--ink);text-decoration:none!important}.hls{display:flex;flex-wrap:wrap;gap:0 12px;font-size:13px;color:var(--mute);font-weight:500}.hls>span{white-space:nowrap}.hls b{font-weight:700}.hls .g{color:var(--cu)}.hlb{flex:none;font-size:19px;font-weight:800;color:var(--mute)}.hlb.cin{color:var(--in)}.hlb.cout{color:var(--out)}.hlw{flex:none;border:0;border-radius:10px;min-height:44px;padding:8px 12px;font-weight:800;background:var(--orBg);color:var(--or)}.hlr .hdw{flex:1 1 100%}
 .hs.hn>.prr{border-inline-start:5px solid light-dark(#e8811a,#e08a35)}.hs.hm>.prr{border-inline-start:5px solid var(--bl)}.hs.hd>.prr{border-inline-start:5px solid var(--mute)}
 :root{--cu:light-dark(#6a3d9a,#c7a6f2);--cuBg:light-dark(#ebdff7,#2f2142);--bl:light-dark(#1d5a96,#7db7f0);--blBg:light-dark(#dbe8f6,#17293b);--or:light-dark(#a34c00,#f7ab5e);--orBg:light-dark(#fde3c8,#40290f)}
 .tag.norc{background:var(--orBg);color:var(--or)}.bkm{border-radius:12px;padding:12px;margin:0 0 12px;text-align:center;font-size:14px;line-height:1.6}.bkm>b{display:block;font-size:19px;font-weight:900;line-height:1.45}.bkm.g{background:var(--inBg);color:var(--in);border:2px solid var(--in)}.bkm.r{background:var(--outBg);color:var(--out);border:2px solid var(--out)}.bkm.o{background:var(--orBg);color:var(--or);border:2px solid var(--or)}.bkm .l4{font-size:22px;font-weight:900;letter-spacing:2px}.bkm .btn{margin:8px 3px 0;cursor:pointer;position:relative}.bkm input[type=file]{position:absolute;width:1px;height:1px;opacity:0}.bkm img{display:block;max-width:100%;max-height:130px;margin:8px auto 0;border-radius:8px}.bkn{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:4px 0;font-size:14px}.bkn .num{font-weight:800;overflow-wrap:anywhere}.prr.d-norc{border-inline-start:5px solid light-dark(#e8811a,#e08a35)}.prr.d-rc{border-inline-start:5px solid var(--in)}.prr.d-rej{border-inline-start:5px solid var(--out)}.prr.d-pending{border-inline-start:5px solid var(--line)}
@@ -448,7 +452,7 @@ const base=k=>k==='py'&&PH()?8:4;
 const shown=k=>k==='pr'||k==='sv'?(EXP[k]?1e9:20):(EXP[k]||base(k));
 const cut=(k,a)=>a.slice(0,shown(k));
 const expB=(k,n)=>k==='pr'||k==='sv'?(n>20?`<button class="more" data-act="exp" data-x="${k}" data-n="${n}">${EXP[k]?'إخفاء ▲':`عرض باقي ${k==='sv'?'الخدمات':'المشاريع'} ▼ <span class="rd">(${n-20})</span>`}</button>`:''):n>base(k)?`<button class="more" data-act="exp" data-x="${k}" data-n="${n}">${n>shown(k)?`عرض 5 أكثر ▼ <span class="rd">(باقي ${n-shown(k)})</span>`:'إخفاء ▲'}</button>`:'';
-function go(name,arg){if(name==='log')setTimeout(()=>lgLoad(),0);if(name!==view.name){INQ.all='';HDN=BKN=0}INQ.one='';HSO.a=HSO.g=HSO.d=0;view={name,arg};render();scrollTo(0,0)}
+function go(name,arg){if(name==='log')setTimeout(()=>lgLoad(),0);if(name!==view.name){INQ.all='';BKN=0}INQ.one='';HSO.a=HSO.g=HSO.d=0;view={name,arg};render();scrollTo(0,0)}
 let tt;function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('show'),2200)}
 
 /* ========== الرسم ========== */
@@ -2395,21 +2399,25 @@ const hdCard=()=>{const ok=S.prOk,t=ok?hdAllT():null;return `<div class="card c-
 
 /* بحث حسابات الأشخاص والمحلات: نفس بحث حوالات واردة (INQ) */
 const hdDues=aid=>S.dues.filter(d=>d.acc===aid&&d.status!=='rej').sort((a,b)=>(b.at||0)-(a.at||0));
-/* الباقي اللي يحتاج سحب من الاستحقاقات المعتمدة لكل حساب. HDN = عرض اللي يحتاج سحب بس */
-let HDN=0,BKN=0;const HSO={a:0,g:0,d:0};
+/* الباقي اللي يحتاج سحب من الاستحقاقات المعتمدة لكل حساب */
+/* HLO = أقسام قائمة الحسابات المفتوحة: c له رصيد، n بالسالب، z رصيدها صفر */
+let BKN=0;const HLO={c:1,n:1,z:0},HSO={a:0,g:0,d:0};
 const hdNeed=()=>{const o={},m={};if(CLOUD&&!S.akOk)return m;hdEnt(x=>x.due).forEach(x=>{o[x.due]=(o[x.due]||0)+(+x.amount||0)});S.dues.forEach(d=>{if(d.status!=='ok')return;const v=r2((+d.amount||0)-(o[d.id]||0));if(v>0)m[d.acc]=r2((m[d.acc]||0)+v)});return m};
 function hdListHTML(){
  const acc=view.arg&&hdAcc(view.arg);
  if(!acc){
   const Q=inQ(INQ.all),all=HD().hacc.slice().sort((a,b)=>a.name.localeCompare(b.name,'ar')),mI=inMap(),line=(d,a,n)=>`<div class="hdl"><span style="overflow-wrap:anywhere">${dshow(d)} · <b class="num">${fmt(a)}</b>${n?' · '+esc(n):''}</span></div>`;
   let L=all.map(a=>{if(!Q.length)return {a,hr:[],hd:[]};const me1=[a.name,a.vatNo,a.note],ok=inHit(Q,...me1),hr=hdRecs(a.id).filter(r=>ok||inHit(Q,...me1,r.note)),hd=hdDues(a.id).filter(d=>ok||inHit(Q,...me1,d.cat,d.note));return ok||hr.length||hd.length?{a,hr,hd}:null}).filter(Boolean);
-  const N=hdNeed(),nA=all.filter(a=>N[a.id]);if(!nA.length)HDN=0;if(HDN)L=L.filter(x=>N[x.a.id]);const nB=all.filter(bkPend);if(!nB.length)BKN=0;if(BKN)L=L.filter(x=>nB.includes(x.a));
+  const N=hdNeed(),nB=all.filter(bkPend);if(!nB.length)BKN=0;if(BKN)L=L.filter(x=>nB.includes(x.a));
   const bBar=nB.length?`<button class="rcn wneed ${BKN?'on':''}" data-act="bkneed" aria-pressed="${!!BKN}">${BKN?'✕ عرض كل الحسابات':`🏦 صور حسابات بنكية تنتظر رقم: <span class="num">${nB.length}</span> · اضغط لعرضهم`}</button>`:'';
-  const nBar=nA.length?`<button class="rcn wneed ${HDN?'on':''}" data-act="hdneed" aria-pressed="${!!HDN}">${HDN?'✕ عرض كل الحسابات':`يحتاج سحب: ${nA.length===1?'حساب واحد':nA.length===2?'حسابين':`<span class="num">${nA.length}</span> ${nA.length<11?'حسابات':'حساب'}`} · <span class="num">${fmt(r2(nA.reduce((t,a)=>t+N[a.id],0)))}</span> · اضغط لعرضهم`}</button>`:'';
-  return nBar+bBar+`<div class="panel"><h3><span>${HDN?'يحتاج سحب':BKN?'تنتظر رقم الحساب':'الحسابات'}</span><span class="rd">${Q.length||HDN||BKN?L.length+' من '+all.length:all.length}</span></h3>${L.length?L.map(({a,hr,hd})=>{const s=hdAccT(a.id);
-   return `<div class="prr"><div class="prn"><button class="rc lnk" data-act="go" data-v="holds" data-k="${a.id}">${esc(a.name)}</button> <span class="tag">${HDT[a.type]||''}</span>${N[a.id]?` <button class="tag norc" data-act="go" data-v="holds" data-k="${a.id}">يحتاج سحب <span class="num">${fmt(N[a.id])}</span></button>`:''}${lkI(a.id,mI)}${a.vatNo?`<br><span class="rn">الرقم الضريبي: <span class="num">${esc(a.vatNo)}</span></span>`:''}${a.note?`<br><span class="rn">${esc(a.note)}</span>`:''}${bkPend(a)?`<br><button class="tag norc" data-act="bkm" data-id="${a.id}">${a.bank?'⚠️ صورة حساب مختلف، راجعها':'صورة حساب جديدة، نزّل الرقم'}</button>`:''}</div>
-   <div class="prv"><div>المسجل<b class="num">${fmt(s.a)}</b></div><div>المسحوب<b class="num cout">${fmt(s.o)}</b></div><div>الرصيد<b class="num ${s.r<0?'cout':s.r?'cin':''}">${fmt(s.r)}</b></div>${cusSplit(a.id)}</div>
-   <div class="pra"><button class="btn sm pri" data-act="go" data-v="holds" data-k="${a.id}">فتح</button></div>${hr.length+hd.length?`<div class="hdw">${hr.map(r=>line(r.date,r.amount,r.note)).join('')}${hd.map(d=>line(d.date,d.amount,['استحقاق',d.cat,d.note].filter(Boolean).join(' · '))).join('')}</div>`:''}</div>`}).join(''):`<div class="empty" style="border:0">${Q.length?'ما فيه نتائج للبحث.':'ما فيه حسابات. أضف شخص أو محل.'}</div>`}</div>`;
+  const G={w:[],n:[],c:[],z:[]},flt=Q.length||BKN;L.forEach(x=>{x.s=hdAccT(x.a.id);G[N[x.a.id]?'w':x.s.r<0?'n':x.s.r>0?'c':'z'].push(x)});
+  const row=({a,hr,hd,s})=>{const n=N[a.id],cg=cusSum(a.id).g,go=`data-act="go" data-v="holds" data-k="${a.id}"`;
+   return `<div class="hlr" ${go}><div class="hlm"><button class="hln" ${go}>${esc(a.name)}</button> <span class="tag">${HDT[a.type]||''}</span><div class="hls">${n?`<span>الرصيد <b class="num ${s.r<0?'cout':s.r?'cin':''}">${fmt(s.r)}</b></span>`:''}${n?'':s.a||s.o?`<span>المسجل <b class="num">${fmt(s.a)}</b></span><span>المسحوب <b class="num">${fmt(s.o)}</b></span>`:'<span>ما فيه حركة</span>'}${cg?`<span class="g">من العهدة <b class="num">${fmt(cg)}</b></span>`:''}</div>${a.note?`<div class="rn">${esc(a.note)}</div>`:''}${lkI(a.id,mI)}${bkPend(a)?`<button class="tag norc" data-act="bkm" data-id="${a.id}">${a.bank?'⚠️ صورة حساب مختلف، راجعها':'صورة حساب جديدة، نزّل الرقم'}</button>`:''}</div>
+   ${n?`<button class="hlw" ${go}>سحب <span class="num">${fmt(n)}</span></button>`:`<b class="num hlb ${s.r<0?'cout':s.r?'cin':''}">${fmt(s.r)}</b>`}${hr.length+hd.length?`<div class="hdw">${hr.map(r=>line(r.date,r.amount,r.note)).join('')}${hd.map(d=>line(d.date,d.amount,['استحقاق',d.cat,d.note].filter(Boolean).join(' · '))).join('')}</div>`:''}</div>`};
+  const cnt=n=>n===1?'حساب واحد':n===2?'حسابين':`<span class="num">${n}</span> ${n%100>=3&&n%100<=10?'حسابات':'حساب'}`,sum=(X,f)=>fmt(r2(X.reduce((t,x)=>t+f(x),0)));
+  const grp=(k,c,t,v)=>{const X=G[k];if(!X.length)return '';const o=flt||HLO[k];return `<div class="panel hs ${c}"><h3><button data-act="hdgrp" data-k="${k}" aria-expanded="${!!o}"><span>${o?'▾':'◂'} ${t}</span><span class="hq">${cnt(X.length)}${v?` · <b class="num">${sum(X,x=>x.s.r)}</b>`:o?'':' · اضغط لعرضها'}</span></button></h3>${o?X.map(row).join(''):''}</div>`};
+  if(!L.length)return bBar+`<div class="panel"><div class="empty" style="border:0">${Q.length?'ما فيه نتائج للبحث.':'ما فيه حسابات. أضف شخص أو محل.'}</div></div>`;
+  return bBar+(G.w.length?`<div class="panel hs hn"><h3><span>يحتاج سحب</span><span class="hq">${cnt(G.w.length)} · <b class="num">${sum(G.w,x=>N[x.a.id])}</b></span></h3>${G.w.map(row).join('')}</div>`:'')+grp('n','ho','رصيدها بالسالب',1)+grp('c','hc','له رصيد',1)+grp('z','hd','رصيدها صفر',0);
  }
  const Q=inQ(INQ.one),aR=hdRecs(acc.id),aD=hdDues(acc.id),R=Q.length?aR.filter(r=>inHit(Q,r.note)):aR,DU=Q.length?aD.filter(d=>inHit(Q,d.cat,d.note)):aD;
  const NE=[],DN=[];DU.forEach(d=>(d.status==='ok'&&r2((+d.amount||0)-dueOut(d.id))>0?NE:DN).push(d));
@@ -2431,8 +2439,8 @@ function holdsHTML(){
  const box=(n,v,c)=>`<div class="sbox ${c||''}"><span>${n}</span><b class="num">${fmt(v)}</b></div>`;
  if(!acc){
   const t=hdAllT();
-  return top+`<div class="phead"><h2>حسابات الأشخاص والمحلات</h2>${ghBtn()}<button class="btn pri" data-act="hdaccm">+ إضافة شخص أو محل</button></div>
-  <div class="sum">${box('المسجل',t.a)}${box('المسحوب',t.o,'o')}${box('الرصيد',t.r,'i')}</div>${cusSplit()}
+  return top+`<div class="phead"><h2>حسابات الأشخاص والمحلات</h2></div><div class="hlt">${ghBtn()}<button class="btn pri" data-act="hdaccm">+ إضافة شخص أو محل</button></div>
+  <div class="hlc"><div class="hlcr"><span>الرصيد</span><b class="num ${t.r<0?'cout':'cin'}">${fmt(t.r)}</b></div><div class="hlck"><div><span>المسجل</span><b class="num">${fmt(t.a)}</b></div><div><span>المسحوب</span><b class="num cout">${fmt(t.o)}</b></div></div>${cusSplit()}</div>
   ${inQBox('ابحث بالاسم أو الملاحظة',HD().hacc.length)}<div id="in_list">${hdListHTML()}</div>`;
  }
  const t=hdAccT(acc.id);
@@ -2914,8 +2922,8 @@ function dueWModal(id,one){
 }
 const dueAct={
  hdsec:d=>{HSO[d.k]=HSO[d.k]?0:1;if(!inQ(INQ.one).length)inPaint()},
- hdneed:()=>{HDN=HDN?0:1;BKN=0;inPaint()},
- bkneed:()=>{BKN=BKN?0:1;HDN=0;inPaint()},
+ hdgrp:d=>{HLO[d.k]=HLO[d.k]?0:1;if(!inQ(INQ.all).length&&!BKN)inPaint()},
+ bkneed:()=>{BKN=BKN?0:1;inPaint()},
  bkm:d=>bkModal(d.id),
  bkdf:()=>{M.bkd=1;bkUI()},
  bkx:()=>{M.bk=null;bkUI()},
@@ -3211,16 +3219,16 @@ function ghRow(r,P){
   <div class="prv" style="grid-template-columns:1fr"><div>المبلغ<b class="num">${fmt(i.amount)}</b></div></div>
   <div class="pra">${i.hasImg||i.old?`<button class="btn sm ghost" data-act="ghimg" data-id="${id}">الصورة</button>`:''}${r.st==='skip'?`<button class="btn sm" data-act="ghunskip" data-id="${id}">رجّعها</button>`:r.have?`<button class="btn sm" data-act="ghunhave" data-id="${id}">رجّعها للسحب</button>`:r.st==='ex'?`<button class="btn sm" data-act="ghok" data-id="${id}">مو نفسها، اسحبها</button>`:`${r.why.includes('dup')?`<button class="btn sm in" data-act="ghok" data-id="${id}">مو مكررة</button>`:''}${r.st==='need'?`<button class="btn sm in" data-act="ghhave" data-id="${id}">مسجلة من قبل</button>`:''}<button class="btn sm pri" data-act="ghed" data-id="${id}">تعديل</button><button class="btn sm ghost" data-act="ghskip" data-id="${id}">تجاهل</button>`}</div></div>`}
 function ghHTML(){
- const top=`<div class="crumbs"><button data-act="go" data-v="home">الرئيسية</button>›<button data-act="go" data-v="holds">حسابات الأشخاص والمحلات</button>›<span>سحب فواتير غسان 1</span></div>`;
- if(GH.st==='login')return top+`<div class="phead"><h2>سحب فواتير غسان 1</h2></div><div class="panel" style="padding:18px"><p style="margin-top:0">أول مرة على هذا الجهاز: ادخل بحساب المدير حق غسان 1، وبعدها يبقى محفوظ.</p><button class="btn pri" data-act="ghlogin">دخول غسان 1</button></div>`;
+ const top=`<div class="crumbs"><button data-act="go" data-v="home">الرئيسية</button>›<button data-act="go" data-v="holds">حسابات الأشخاص والمحلات</button>›<span>سحب فواتير العهدة</span></div>`;
+ if(GH.st==='login')return top+`<div class="phead"><h2>سحب فواتير العهدة</h2></div><div class="panel" style="padding:18px"><p style="margin-top:0">أول مرة على هذا الجهاز: ادخل بحساب المدير حق غسان 1، وبعدها يبقى محفوظ.</p><button class="btn pri" data-act="ghlogin">دخول غسان 1</button></div>`;
  if(GH.st==='err')return top+`<div class="empty">${esc(GH.err)}<br><button class="btn pri" data-act="ghre" style="margin-top:12px">حاول مرة ثانية</button></div>`;
- if(GH.st!=='ok'||!S.prOk||!S.akOk)return top+'<div class="empty">جاري قراءة فواتير غسان 1…</div>';
+ if(GH.st!=='ok'||!S.prOk||!S.akOk)return top+'<div class="empty">جاري قراءة فواتير العهدة…</div>';
  const P=GH.P=ghPlan(),by=s=>P.rows.filter(r=>r.st===s),B={ready:by('ready'),need:by('need'),ex:by('ex'),skip:by('skip')};if(!B[GH.tab])GH.tab='ready';
  const L=B[GH.tab],sl=P.rows.filter(r=>GH.sel.has(r.i.id)),tb=(t,n)=>`<button data-act="ghtab" data-t="${t}" class="${GH.tab===t?'on':''}">${n} (${B[t].length})</button>`,box=(n,v,s)=>`<div class="sbox"><span>${n}</span><b class="num">${fmt(v)}</b><small class="rd">${s} فاتورة</small></div>`;
  const lb=[...P.labels].sort((a,b)=>(a[1].k?1:0)-(b[1].k?1:0)),gs=[...P.groups.values()],ask=gs.filter(g=>g.res.ask),nw=gs.filter(g=>g.res.nw===g.key);
  const line=(a,b,act,k,w)=>`<div class="ghl"><span>${a}<br><b class="${w?'cout':''}">${b}</b></span><button class="btn sm ${w?'pri':'ghost'}" data-act="${act}" data-x="${esc(k)}">${w?'اختر':'تغيير'}</button></div>`;
  const det=(id,t,n,body)=>`<details class="panel ghd" data-ghd="${id}" ${GH['o_'+id]??n>0?'open':''}><summary>${t}${n?` <span class="tag pend">${n} تحتاج قرارك</span>`:''}</summary>${body}</details>`;
- return top+`<div class="phead"><h2>سحب فواتير غسان 1</h2><button class="btn ghost" data-act="ghre">تحديث</button><button class="btn ghost" data-act="ghout">خروج من غسان 1</button></div>
+ return top+`<div class="phead"><h2>سحب فواتير العهدة</h2><button class="btn ghost" data-act="ghre">تحديث</button><button class="btn ghost" data-act="ghout">خروج من غسان 1</button></div>
  <div class="sum">${box('جاهزة للسحب',ghSumA(B.ready),B.ready.length)}${box('تحتاج قرارك',ghSumA(B.need),B.need.length)}${box('موجودة من قبل',ghSumA(B.ex),B.ex.length)}</div>
  <p class="rd" style="font-size:13px;margin:0 0 10px">${[P.done?`انسحب قبل: ${P.done}`:'',P.wait?`تنتظر الاعتماد في غسان 1: ${P.wait}`:'',P.rej?`مرفوضة: ${P.rej}`:'',P.trans?`تسليم عهدة وما تنسحب: ${P.trans}`:''].filter(Boolean).join(' · ')}</p>
  ${lb.length?det('loc','الأماكن: وين تنزل كل فاتورة',lb.filter(([,x])=>!x.k).length,lb.map(([n,x])=>line(`${esc(n)} <span class="rd">(${x.n})</span>`,x.k?esc(ghLN(x.k)):'ما تحدد المكان','ghloc',n,!x.k)).join('')):''}
@@ -3306,7 +3314,7 @@ async function ghRun(ids){
  finally{GH.busy=0;svUI(svBusy?'wait':'')}
  render();modal(`<h3>${bad?'توقف السحب':'تم السحب'}</h3><p>انسحبت <b>${ok}</b> من ${ids.length} فاتورة.${bad?` <span class="cout">${esc(bad)}. الباقي ما انضاف، وتقدر تعيده.</span>`:' تلقاها في الاستحقاقات، وحساب المحل أو الشخص، ومكانها.'}</p><div class="mact"><button class="btn pri" data-act="close">تمام</button></div>`)}
 /* السحب من غسان 1 للمدير الأساسي بس */
-const ghBtn=()=>isOwn()?'<button class="btn ghost" data-act="ghgoto">سحب فواتير غسان 1</button>':'';
+const ghBtn=()=>isOwn()?'<button class="btn ghost" data-act="ghgoto">سحب فواتير العهدة</button>':'';
 
 /* ========== تعديل وحذف العمليات (للمدير) مع ملخص المربوط ========== */
 const entLine=x=>`${x.due?'سحب من استحقاق':x.hold?'سحب':'مصروف بحساب الدفع'} ${fmt(x.amount)} ← ${entLoc(x)}${x.cat?' · '+x.cat:''} · ${dshow(x.date)}`;
@@ -3360,7 +3368,7 @@ const lnkAct={
   linkAsk(`حذف ${entLine(x)}؟`,[`${x.aid?'الأصل':'المصروف'} في ${entLoc(x)}`],asNote([x],x.aid?'بينحذف السحب، والمبلغ يرجع للحساب.':'بينحذف المصروف من القسم، والمبلغ يرجع للحساب.'),'حذف',()=>{dropEnts([x]);save();render();toast('تم الحذف')})},
  duedit:d=>{if(isAdmin())dueModal(d.id,1)},
  duedel:d=>{const x=S.dues.find(y=>y.id===d.id);if(!x||!isAdmin())return;const P=rcRec(x),PL=P&&!P.rdl?P:null,L=hdEnt(y=>y.due===x.id||PL&&y.hold===PL.id);
-  linkAsk(`حذف ${dueLine(x)} — ${dueAccName(x.acc)}؟`,[...(P?[recLine(P)]:[]),...L.map(entLine)],[L.length?asNote(L,'بينحذف الاستحقاق وكل السحوبات اللي منه.'+(x.gh?' ومعها الدفعة، وترجع الفاتورة في سحب غسان 1.':'')):'',PL?'وينحذف معه إيصال التحويل ومبلغه من الحساب.':P?'المبلغ المحوّل يبقى في الحساب لأنه كان مسجل من قبل.':''].filter(Boolean).join(' '),'حذف',()=>{dropEnts(L);rcOff(x);if(x.gh)S.payroll.hrec=S.payroll.hrec.filter(y=>y.id!=='ghr_'+x.gh);S.dues=S.dues.filter(y=>y.id!==x.id);if(x.img)dimg.del(x.id);if(x.rc)dimg.del('rc_'+x.id);save();attClean(x.id,x.att);bkClean(x.bk);render();toast('تم الحذف')})}
+  linkAsk(`حذف ${dueLine(x)} — ${dueAccName(x.acc)}؟`,[...(P?[recLine(P)]:[]),...L.map(entLine)],[L.length?asNote(L,'بينحذف الاستحقاق وكل السحوبات اللي منه.'+(x.gh?' ومعها الدفعة، وترجع الفاتورة في سحب فواتير العهدة.':'')):'',PL?'وينحذف معه إيصال التحويل ومبلغه من الحساب.':P?'المبلغ المحوّل يبقى في الحساب لأنه كان مسجل من قبل.':''].filter(Boolean).join(' '),'حذف',()=>{dropEnts(L);rcOff(x);if(x.gh)S.payroll.hrec=S.payroll.hrec.filter(y=>y.id!=='ghr_'+x.gh);S.dues=S.dues.filter(y=>y.id!==x.id);if(x.img)dimg.del(x.id);if(x.rc)dimg.del('rc_'+x.id);save();attClean(x.id,x.att);bkClean(x.bk);render();toast('تم الحذف')})}
 };
 
 /* ========== ضريبة الاستحقاق: شامل 15%، وصورة الفاتورة إجبارية ونقرأ منها المورد والرقم الضريبي (نفس طريقة غسان 1) ========== */
