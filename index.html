@@ -436,7 +436,7 @@ main.home{flex:1;width:100%;display:flex;flex-direction:column;padding:8px 8px 1
 .dm .dcd .fld .ai-ok,.dm #du_m.ai-ok{background-color:var(--inBg)!important;color:light-dark(#14321f,#a9ecc4)!important}.dm .dcd .fld .ai-ck,.dm #du_m.ai-ck{background-color:light-dark(#fdf0cf,#3a3220)!important;color:light-dark(#5c3d04,#f3d98f)!important}.dm #du_m.ai-ok,.dm #du_m.ai-ck{border-radius:12px}
 .dm #du_vs.ai-ok,.dm #du_vs.ai-ck{background:transparent!important}.dm #du_vs.ai-ck{outline:2px solid #d9a400;outline-offset:3px;border-radius:26px}
 /* الآيفون: التاريخ كان يطلع ملخبط (242026/12/) وفوق الخانة */
-@supports (-webkit-touch-callout:none){.dm .dcd .dtx>input[type=date]{direction:rtl;line-height:44px}.dm .dcd .dtx>input::-webkit-date-and-time-value{line-height:44px;margin:0;text-align:left}}
+@supports (-webkit-touch-callout:none){.dm .dcd .dtx>input[type=date]{direction:rtl!important;line-height:44px}.dm .dcd .dtx>input[type=date]::-webkit-date-and-time-value{direction:ltr!important;unicode-bidi:bidi-override!important;line-height:44px;margin:0;text-align:left!important}}
 .dm .dcd .dtx>input[type=date]{flex:0 1 auto;width:auto;min-width:150px;margin:0 auto 0 0;direction:ltr;text-align:left}
 .dm .dtx input:invalid:not(:focus)::-webkit-datetime-edit{opacity:0}
 .dm .dtx:has(input:invalid:not(:focus))::after{content:'يوم / شهر / سنة';position:absolute;left:20px;color:var(--mute);font-weight:500;pointer-events:none}
