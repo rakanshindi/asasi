@@ -1721,11 +1721,13 @@ function exportAll(){
 let fb=null,auth=null,db=null,UNSUB=[],RAW={U:{},E:{},P:{},A:{},SL:{},PY:{},H:{},D:{},META:{}},LAST=new Map(),rbT=null,dirty=false;
 const clean=o=>JSON.parse(JSON.stringify(o,(k,v)=>v===undefined?null:v));
 function loadJS(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=rej;document.head.appendChild(s)})}
+// بدون نافذة دخول قوقل (ما نستخدمها): الآيفون كان ينتظرها قبل ما يفتح الحساب
+const noPop=a=>{try{const p=a._delegate.container.getProvider('auth'),f=p.initialize.bind(p);p.initialize=o=>{if(o&&o.options)delete o.options.popupRedirectResolver;return f(o)}}catch(e){}return a};
 async function cloudInit(){
  const V='https://www.gstatic.com/firebasejs/10.12.2/';
  try{for(const f of ['firebase-app-compat.js','firebase-auth-compat.js','firebase-firestore-compat.js'])await loadJS(V+f)}
  catch(e){booting=false;lmsg=['err','تعذر الاتصال. تأكد من الإنترنت وحدّث الصفحة'];render();return}
- fb=firebase.initializeApp(FB_CFG);auth=firebase.auth();db=firebase.firestore();
+ fb=noPop(firebase.initializeApp(FB_CFG));auth=firebase.auth();db=firebase.firestore();
  try{await db.enablePersistence({synchronizeTabs:true})}catch(e){}
  auth.onAuthStateChanged(onAuth);
 }
@@ -2101,7 +2103,7 @@ const cloudFiles={
  async del(k){const ref=db.collection('files').doc(k),m=await ref.get();if(!m.exists)return;for(let i=0;i<(m.data().n||0);i++)await ref.collection('c').doc(String(i)).delete().catch(()=>{});await ref.delete()}
 };
 async function cloudCreateUser(email,pw){
- const sec=firebase.apps.find(a=>a.name==='sec')||firebase.initializeApp(FB_CFG,'sec');
+ const sec=firebase.apps.find(a=>a.name==='sec')||noPop(firebase.initializeApp(FB_CFG,'sec'));
  const cr=await sec.auth().createUserWithEmailAndPassword(email,pw);const id=cr.user.uid;await sec.auth().signOut();return id;
 }
 const authErr=e=>({'auth/invalid-credential':'الإيميل أو كلمة المرور غلط','auth/wrong-password':'الإيميل أو كلمة المرور غلط','auth/user-not-found':'الإيميل أو كلمة المرور غلط','auth/invalid-email':'الإيميل غير صحيح','auth/email-already-in-use':'الإيميل مسجل من قبل','auth/weak-password':'كلمة المرور لازم تكون 6 خانات أو أكثر','auth/too-many-requests':'محاولات كثيرة، حاول بعد شوي','auth/network-request-failed':'تحقق من الاتصال بالإنترنت'}[e.code]||('حصل خطأ: '+(e.code||e.message)));
@@ -3353,7 +3355,7 @@ const ghInv=i=>{const o=i.ocr||{};return o.invNo&&(!o.invKey||o.invKey===String(
 const ghNote=r=>{const n=r.o.note!==undefined?r.o.note:ghNFK(r.i.note);return n&&ghN(n)!==ghN(r.i.ocr?.seller)?n:''};
 const ghFull=(r,x)=>[ghNote(r),x,ghCus(r)?'مدفوعة من عهدة '+ghCus(r):''].filter(Boolean).join(' — ');
 /* ----- الاتصال بغسان 1 ----- */
-const ghApp=()=>firebase.apps.find(a=>a.name==='gh')||firebase.initializeApp(GH_CFG,'gh');
+const ghApp=()=>firebase.apps.find(a=>a.name==='gh')||noPop(firebase.initializeApp(GH_CFG,'gh'));
 async function ghOpen(){
  if(!isAdmin()||GH.st==='load')return;GH.st='load';GH.err='';render();
  try{const u=await new Promise((ok,no)=>{const t=setTimeout(()=>no({code:'timeout'}),20000),f=ghApp().auth().onAuthStateChanged(x=>{clearTimeout(t);setTimeout(()=>f(),0);ok(x)})});
@@ -4041,7 +4043,7 @@ document.addEventListener('submit',e=>{
  if(CLOUD&&e.target.id==='f_login'){const btn=e.target.querySelector('button');btn.disabled=true;lmsg=null;auth.signInWithEmailAndPassword($('#l_u').value.trim(),$('#l_p').value).catch(er=>{lmsg=['err',authErr(er)];render()});return}
  if(CLOUD&&e.target.id==='f_reg'){const n=$('#r_n').value.trim(),em=$('#r_u').value.trim(),pw=$('#r_p').value;
   if(em.toLowerCase()===OWNER){auth.createUserWithEmailAndPassword(em,pw).catch(er=>{lmsg=['err',authErr(er)];render()});return}
-  (async()=>{try{const sec=firebase.apps.find(a=>a.name==='sec')||firebase.initializeApp(FB_CFG,'sec');const cr=await sec.auth().createUserWithEmailAndPassword(em,pw);
+  (async()=>{try{const sec=firebase.apps.find(a=>a.name==='sec')||noPop(firebase.initializeApp(FB_CFG,'sec'));const cr=await sec.auth().createUserWithEmailAndPassword(em,pw);
    await sec.firestore().collection('users').doc(cr.user.uid).set({name:n,email:em,role:'emp',perms:{},status:'pending'});await sec.auth().signOut();
    ltab='in';lmsg=['ok','تم التسجيل. حسابك بانتظار اعتماد المدير'];render()}catch(er){lmsg=['err',authErr(er)];render()}})();return}
  if(e.target.id==='f_login'){const un=$('#l_u').value.trim().toLowerCase(),pw=$('#l_p').value;const u=S.users.find(x=>x.username.toLowerCase()===un&&x.pass===pw);

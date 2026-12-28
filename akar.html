@@ -810,12 +810,14 @@ setTimeout(()=>{const e=document.getElementById('lgl');if(e&&!e.hidden)e.textCon
 </script>
 <script type="module">
 import{initializeApp,getApps}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import{getAuth,onAuthStateChanged,signInAnonymously,signOut}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import{initializeAuth,indexedDBLocalPersistence,browserLocalPersistence,browserSessionPersistence,onAuthStateChanged,signInAnonymously,signOut}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import{getFirestore,doc,getDoc,getDocFromServer,getDocs,setDoc,deleteDoc,onSnapshot,collection,query,where,serverTimestamp,runTransaction,Timestamp}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 // العقارات صارت داخل أساسي: نفس قاعدة البيانات ونفس تسجيل الدخول
 const firebaseConfig={apiKey:"AIzaSyBrsnBnMvFZBOrsSexqh99PBJ4GdcPndKg",authDomain:"asasi-8e7ec.firebaseapp.com",projectId:"asasi-8e7ec",storageBucket:"asasi-8e7ec.firebasestorage.app",messagingSenderId:"677247406141",appId:"1:677247406141:web:c546fa15fd9709a55c9a54"};
 const OWNER='rakanms.office@gmail.com',COL='akar',FCOL='afiles';
+// بدون نافذة دخول قوقل (ما نستخدمها): الآيفون كان ينتظرها قبل ما يفتح الحساب
+const getAuth=a=>initializeAuth(a,{persistence:[indexedDBLocalPersistence,browserLocalPersistence,browserSessionPersistence]});
 const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);
 const $=id=>document.getElementById(id),A=window.APP;
 let busy=false,started=false,role='',who='',code='',canW=false,mgr=false,lastJson='',saveT=null,unsubs=[],flying='',chain=Promise.resolve();
