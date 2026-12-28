@@ -2089,8 +2089,39 @@ const HD=()=>S.payroll;
 const mgHas=(a,f)=>(a.mg||[]).some(f);
 function mgFix(){const m={};HD().hacc.forEach(a=>(a.mg||[]).forEach(o=>{if(o.id!==a.id)m[o.id]=a}));if(!Object.keys(m).length)return;
  const e=x=>{if(isHP(x.pay)&&m[x.pay.slice(2)])x.pay=HP+m[x.pay.slice(2)].id;const h=x.holdAcc&&m[x.holdAcc];if(h){x.holdAcc=h.id;x.holdName=h.name}},k=(L,f)=>L.forEach(x=>{if(m[x[f]])x[f]=m[x[f]].id});
- LEDK.forEach(l=>S.ledgers[l].items.forEach(e));S.projects.forEach(p=>p.items.forEach(e));Object.values(S.akL||{}).forEach(L=>L.items.forEach(e));(S.ak?.b||[]).forEach(b=>b.x.forEach(e));S.assets.items.forEach(a=>(a.wd||[]).forEach(e));
+ LEDK.forEach(l=>S.ledgers[l].items.forEach(e));S.projects.forEach(p=>p.items.forEach(e));Object.values(S.akL||{}).forEach(L=>L.items.forEach(e));(S.ak?.b||[]).forEach(b=>{b.x.forEach(e);(b.inv?.p||[]).forEach(p=>{if(p.hw)e(p.hw)})});S.assets.items.forEach(a=>(a.wd||[]).forEach(e));
  k(S.dues,'acc');k(HD().hrec,'acc');k(HD().iret,'hacc');k(HD().iacc,'hl')}
+/* ===== السحب على دفعة إيجار العمارة (اللي ندفعها للمالك) =====
+ الدفعة تتعلّم مسددة داخل جدول العمارة نفسه: p.hw={w رقم السحب, hold المبلغ, due الاستحقاق, holdAcc, holdName, d التاريخ, n الملاحظة}، وما ينزل معها مصروف ثاني، فما تنحسب مرتين.
+ الأقل من الدفعة يقسمها جزئين بنفس g: المدفوع والباقي. وحذف السحب يرجعها زي ما كانت */
+const IVC='دفعة إيجار العمارة';
+const ivEnts=b=>(b.inv?.p||[]).filter(p=>p.ok&&p.hw).map(p=>({id:p.hw.w,type:'out',amount:akN(p.m),date:p.hw.d||'',cat:IVC,note:p.hw.n||'',pay:'',hold:p.hw.hold||'',due:p.hw.due||'',holdAcc:p.hw.holdAcc||'',holdName:p.hw.holdName||'',by:p.hw.by||'',at:p.hw.at||0,_inv:1}));
+const ivUn=b=>(b?.inv?.p||[]).map((p,j)=>({p,j})).filter(({p})=>!p.ok&&trC(p.m)>0).sort((x,y)=>(x.p.d||'9999').localeCompare(y.p.d||'9999'));
+function ivUndo(v,w){v.p=v.p||[];v.p.filter(p=>p.hw&&p.hw.w===w).forEach(p=>{delete p.hw;if(!p.ok)return;p.ok=false;const q=p.g&&v.p.find(z=>z!==p&&z.g===p.g&&!z.ok);if(q){q.m=(trC(q.m)+trC(p.m))/100;v.p.splice(v.p.indexOf(p),1)}});
+ v.p.forEach(p=>{if(p.g&&!v.p.some(z=>z!==p&&z.g===p.g))delete p.g})}
+/* قبل حذف المبلغ أو الاستحقاق أو الحساب: الدفعات ترجع غير مسددة أول، وبعدها ينحذف الباقي */
+const ivFree=(L,then)=>{const T=L.filter(x=>x._inv);if(!T.length)return then();trRun(d=>{d.b.forEach(b=>T.forEach(x=>ivUndo(b.inv,x.id)));return 'رجّع دفعة إيجار عمارة غير مسددة لأن السحب انحذف: '+T.map(x=>fmt(x.amount)+' '+entLoc(x)).join('، ')},then)};
+const ivName=(L,aid,n)=>{const T=new Set(L.filter(x=>x._inv).map(x=>x.id));if(T.size)trRun(d=>{d.b.forEach(b=>b.inv.p.forEach(p=>{if(p.hw&&T.has(p.hw.w)){p.hw.holdAcc=aid;p.hw.holdName=n}}));return 'حدّث اسم حساب دفعة إيجار العمارة إلى «'+n+'»'})};
+/* نافذة السحب: يطلع الاختيار لو العمارة لها دفعات غير مسددة. ولو المبلغ نفس أقرب دفعة تنختار لحالها */
+const ivHTML='<div id="hw_iv" hidden></div>';
+function ivUI(){const w=$('#hw_iv');if(!w)return;const k=$('#hw_k').value,due=M.wdue&&S.dues.find(d=>d.id===M.wdue),L=k.startsWith('b:')&&!(due&&due.vat==='y')?ivUn(akB(k.slice(2))):[],a=trC(toNum($('#hw_a').value)),vw=$('#hw_vw');
+ if(M.ivk!==k){M.ivk=k;M.ivu=0;M.ivj=L[0]?.j}
+ w.hidden=!L.length;if(!L.length){M.ivt='x';w.innerHTML='';return}
+ if(!M.ivu){const h=L.find(x=>trC(x.p.m)===a);M.ivt=h?'iv':'x';if(h)M.ivj=h.j}
+ const on=M.ivt==='iv',c=L.find(x=>x.j===+M.ivj)||L[0],m=trC(c.p.m);if(vw)vw.hidden=on;
+ w.innerHTML=`<label class="fld" style="margin-bottom:6px">ينزل</label><div class="seg"><button type="button" data-act="ivt" data-v="x" class="p ${on?'':'on'}">مصروف عادي</button><button type="button" data-act="ivt" data-v="iv" class="p ${on?'on':''}">دفعة إيجار العمارة</button></div>`
+ +(on?`<label class="fld">الدفعة<select id="hw_ij">${L.map(x=>`<option value="${x.j}" ${x===c?'selected':''}>${x.p.d?dshow(x.p.d):'بدون تاريخ'} · ${fmt(x.p.m)}</option>`).join('')}</select></label><p style="margin:0 0 10px;font-size:13px;font-weight:700" class="${a>m?'cout':'rd'}">${a>m?`المبلغ أكبر من الدفعة (${fmt(m/100)})، اختر غيرها أو قلّل المبلغ`:!(a>0)?'اكتب المبلغ':a<m?`ينسدد ${fmt(a/100)} ويبقى من الدفعة ${fmt((m-a)/100)}`:'الدفعة تنسدد كاملة'}</p>`:'')}
+function ivSave(rec,bid,nm){const b=akB(bid),x=ivUn(b).find(y=>y.j===+M.ivj);if(!x)return toast('اختر الدفعة');if(!rec.date)return toast('اختر التاريخ');
+ const a=trC(rec.amount),m=trC(x.p.m),pd=x.p.d||'',j=x.j;if(a>m)return toast('المبلغ أكبر من الدفعة ('+fmt(m/100)+')');
+ const w=M.ivw||(M.ivw=uid()),hw={w,hold:rec.hold||'',due:rec.due||'',holdAcc:rec.holdAcc||'',holdName:nm,d:rec.date,n:rec.note||'',by:me.name,at:Date.now()};['hold','due'].forEach(k=>{if(!hw[k])delete hw[k]});
+ const ds=pd?dshow(pd):'بدون تاريخ',tx=a<m?`جزء ${fmt(a/100)} من دفعة ${ds} ويبقى منها ${fmt((m-a)/100)}`:`دفعة ${ds} كاملة`;
+ const tw=[...b.x.filter(y=>trC(y.m)===a).map(y=>[y.d,y.k||y.t]),...(S.akL?.[bid]?.items||[]).filter(y=>y.type!=='in'&&trC(y.amount)===a).map(y=>[y.date,y.note])];
+ ask(`${tw.length?`تنبيه: فيه مصروف بنفس المبلغ مسجل على ${b.n} (${tw.map(t=>[t[0]?dshow(t[0]):'',t[1]].filter(Boolean).join(' · ')).join('، ')})، تأكد إنه مو نفس الدفعة. `:''}سحب ${fmt(a/100)} من ${rec.due?'استحقاق ':''}"${nm}" على إيجار ${b.n}: ${tx}؟`,'سحب',()=>trRun(d=>{
+  const b1=d.b.find(y=>y.id===bid);if(!b1)throw {stop:1,message:'العمارة انحذفت من جهاز ثاني'};const v=b1.inv;ivUndo(v,w);
+  const hit=p=>p&&!p.ok&&trC(p.m)===m&&(p.d||'')===pd,p=hit(v.p[j])?v.p[j]:v.p.find(hit);if(!p)throw {stop:1,message:'الدفعة تغيّرت من جهاز ثاني. راجعها واسحب مرة ثانية'};
+  if(a===m){p.ok=true;p.hw=hw}else{if(!p.g)p.g=uid();v.p.splice(v.p.indexOf(p),0,{...p,m:a/100,ok:true,hw});p.m=(m-a)/100}
+  return `سحب من حساب «${nm}» على إيجار العمارة ${b.n}: ${fmt(a/100)} (${tx})`},()=>{closeM();render();toast('تم السداد على إيجار '+b.n)}))}
+document.addEventListener('input',e=>{if(e.target.id==='hw_a')ivUI()});
 const mgE=a=>hdEnt(x=>x.holdAcc===a.id||x.pay===HP+a.id||HD().hrec.some(r=>r.acc===a.id&&r.id===x.hold));
 const mgLike=(a,b)=>catN(a.name)===catN(b.name)||ghSim(a.name,b.name)||!!(a.vatNo&&a.vatNo===b.vatNo);
 /* نفس المبلغ والتاريخ في الحسابين: ممكن يكون مسجل مرتين */
@@ -2110,7 +2141,7 @@ function hdMgModal(id){const a=hdAcc(id);if(!a)return;M={mg:id};
 const hdAcc=id=>HD().hacc.find(a=>a.id===id);
 const hdRecs=aid=>HD().hrec.filter(r=>r.acc===aid).sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.at||0)-(a.at||0));
 const hdLocs=()=>[...LEDK.map(k=>({k,n:SEC[k]})),{k:'assets',n:SEC.assets},...[...PJ(),...SV()].filter(p=>!p.closed).map(p=>({k:'p:'+p.id,n:pLb(p)+': '+p.name})),...(S.ak?.b||[]).map(b=>({k:'b:'+b.id,n:'عقارات: '+b.n}))];
-const hdEnt=f=>{const o=[];LEDK.forEach(k=>S.ledgers[k].items.forEach(x=>{if(f(x))o.push({...x,_k:k})}));S.projects.forEach(p=>p.items.forEach(x=>{if(f(x))o.push({...x,_k:'p:'+p.id})}));Object.entries(S.akL||{}).forEach(([bid,L])=>L.items.forEach(x=>{if(f(x))o.push({...x,_k:'b:'+bid})}));(S.ak?.b||[]).forEach(b=>akItems(b).forEach(x=>{if(f(x))o.push({...x,_k:'b:'+b.id})}));S.assets.items.forEach(a=>(a.wd||[]).forEach(w=>{const x={...w,type:'out',cat:a.cat||'',aid:a.id,an:a.name};if(f(x))o.push({...x,_k:'assets'})}));return o};
+const hdEnt=f=>{const o=[];LEDK.forEach(k=>S.ledgers[k].items.forEach(x=>{if(f(x))o.push({...x,_k:k})}));S.projects.forEach(p=>p.items.forEach(x=>{if(f(x))o.push({...x,_k:'p:'+p.id})}));Object.entries(S.akL||{}).forEach(([bid,L])=>L.items.forEach(x=>{if(f(x))o.push({...x,_k:'b:'+bid})}));(S.ak?.b||[]).forEach(b=>[...akItems(b),...ivEnts(b)].forEach(x=>{if(f(x))o.push({...x,_k:'b:'+b.id})}));S.assets.items.forEach(a=>(a.wd||[]).forEach(w=>{const x={...w,type:'out',cat:a.cat||'',aid:a.id,an:a.name};if(f(x))o.push({...x,_k:'assets'})}));return o};
 /* ===== السحب إلى أصول الشركة: السحوبات تنحفظ داخل الأصل (wd) وقيمته تزيد وتنقص معها ===== */
 const asVat=()=>r2(S.assets.items.reduce((t,a)=>t+aVat(a),0));
 const asById=id=>S.assets.items.find(a=>a.id===id);
@@ -2538,7 +2569,7 @@ function hdWModal(rid){
  <p class="rd" style="margin-top:-6px">المبلغ الأصلي <b class="num">${fmt(r.amount)}</b> · الرصيد <b class="num cin">${fmt(rem)}</b></p>
  <div class="g2"><label class="fld">المبلغ<input id="hw_a" inputmode="decimal" value="${rem}"></label><label class="fld">التاريخ<input type="date" id="e_d" value=""></label></div>
  <label class="fld">المكان<select id="hw_k"><option value="">— اختر المكان —</option>${locs.map(l=>`<option value="${esc(l.k)}">${esc(l.n)}</option>`).join('')}</select></label>
- ${asFields(false,'',1)}
+ ${ivHTML}${asFields(false,'',1)}
  <div id="hw_vw" hidden><label class="fld" style="margin-bottom:6px">الضريبة</label><div class="seg" id="hw_vs"><button data-act="hwvat" data-v="y" class="p">يوجد ضريبة (شامل الضريبة)</button><button data-act="hwvat" data-v="n" class="p">لا يوجد ضريبة</button></div></div>
  <label class="fld" id="hw_cw">التصنيف${cbxHTML('','')}</label>
  <label class="fld">ملاحظة<textarea id="e_n" rows="2">${esc(r.note||'')}</textarea></label>
@@ -2566,9 +2597,9 @@ const hdAct={
    let a;if(id){a=hdAcc(id);const o=inOf(id);if(o&&o!==lk)o.hl='-';if(lk)lk.hl=id;Object.assign(a,rec,{editedBy:me.name});delete a.vfv;S.haccV=(S.haccV||[]).filter(x=>x.vf!==id);
     S.projects.forEach(p=>p.items.forEach(x=>{if(x.holdAcc===id)x.holdName=n}));LEDK.forEach(k=>S.ledgers[k].items.forEach(x=>{if(x.holdAcc===id)x.holdName=n}));Object.values(S.akL||{}).forEach(L=>L.items.forEach(x=>{if(x.holdAcc===id)x.holdName=n}));S.assets.items.forEach(z=>(z.wd||[]).forEach(x=>{if(x.holdAcc===id)x.holdName=n}))}
    else{a={id:uid(),...rec,by:me.name,at:Date.now()};HD().hacc.push(a);if(lk)lk.hl=a.id}
-   save();closeM();if(!id)go('holds',a.id);else render();toast('تم الحفظ')})},
+   if(id)ivName(hdEnt(x=>x._inv&&x.holdAcc===id),id,n);save();closeM();if(!id)go('holds',a.id);else render();toast('تم الحفظ')})},
  hdaccdel:d=>{const a=hdAcc(d.id);if(!a)return;const R=hdRecs(a.id),D=S.dues.filter(x=>x.acc===a.id),T=HD().iret.filter(x=>x.hacc===a.id),E=hdEnt(x=>x.holdAcc===a.id||x.pay===HP+a.id||D.some(y=>y.id===x.due)||R.some(y=>y.id===x.hold));
-  linkAsk(`حذف الحساب "${a.name}" وكل اللي فيه؟`,[...R.map(recLine),...D.map(dueLine),...E.map(entLine),...T.map(inWLine)],R.length+D.length+E.length+T.length?'بينحذف الحساب مع كل المبالغ والاستحقاقات، والمصروفات المربوطة فيه من الأقسام.'+(T.length?' والمرتجع يرجع باقي في حوالات واردة.':'')+asSold(E):'','حذف',()=>{dropEnts(E);HD().iret=HD().iret.filter(x=>x.hacc!==a.id);HD().hrec=HD().hrec.filter(x=>x.acc!==a.id);D.forEach(x=>{if(x.img)dimg.del(x.id)});S.dues=S.dues.filter(x=>x.acc!==a.id);HD().hacc=HD().hacc.filter(x=>x.id!==a.id);S.haccV=(S.haccV||[]).filter(x=>x.vf!==a.id);save();D.forEach(x=>{attClean(x.id,x.att);bkClean(x.bk)});if(a.bkImg)bkClean(a.bkImg);go('holds');toast('تم الحذف')})},
+  linkAsk(`حذف الحساب "${a.name}" وكل اللي فيه؟`,[...R.map(recLine),...D.map(dueLine),...E.map(entLine),...T.map(inWLine)],R.length+D.length+E.length+T.length?'بينحذف الحساب مع كل المبالغ والاستحقاقات، والمصروفات المربوطة فيه من الأقسام.'+(T.length?' والمرتجع يرجع باقي في حوالات واردة.':'')+asSold(E):'','حذف',()=>ivFree(E,()=>{dropEnts(E);HD().iret=HD().iret.filter(x=>x.hacc!==a.id);HD().hrec=HD().hrec.filter(x=>x.acc!==a.id);D.forEach(x=>{if(x.img)dimg.del(x.id)});S.dues=S.dues.filter(x=>x.acc!==a.id);HD().hacc=HD().hacc.filter(x=>x.id!==a.id);S.haccV=(S.haccV||[]).filter(x=>x.vf!==a.id);save();D.forEach(x=>{attClean(x.id,x.att);bkClean(x.bk)});if(a.bkImg)bkClean(a.bkImg);go('holds');toast('تم الحذف')}))},
  hdmg:d=>{if(!isAdmin()||!S.prOk)return;if(CLOUD&&!S.akOk)return toast('بيانات العقارات ما وصلت، انتظر شوي');hdMgModal(d.id)},
  hdmggo:()=>{const a=hdAcc(M.mg),b=hdAcc($('#mg_a').value);if(!a)return;if(!b||b===a)return toast('اختر الحساب اللي يبقى');
   const R=hdRecs(a.id),D=S.dues.filter(x=>x.acc===a.id),E=mgE(a),T=HD().iret.filter(x=>x.hacc===a.id),i=inOf(a.id),ra=hdAccRem(a.id),rb=hdAccRem(b.id),tw=mgTwin(a,b),n=(k,t)=>k?`${t}: ${k}`:'';
@@ -2594,14 +2625,16 @@ const hdAct={
    save();closeM();render();toast('تم الحفظ')}))},
  hdrecdel:d=>{const r=HD().hrec.find(x=>x.id===d.id);if(!r)return;
   const L=hdEnt(x=>x.hold===r.id);
-  linkAsk(`حذف ${recLine(r)}؟`,[...L.map(entLine),...frDues(r.id).map(dueLine)],[frDues(r.id).length?'الاستحقاقات المسددة من هذي الحوالة ترجع بانتظار التحويل.':'',L.length?asNote(L,'بينحذف المبلغ وكل السحوبات اللي منه.'):'',r.rd?'المبلغ مربوط بإيصال تحويل. الإيصال يبقى على الاستحقاق، والمبلغ بس اللي ينحذف.':''].filter(Boolean).join(' '),'حذف',()=>{dropEnts(L);frClean(r.id);HD().hrec=HD().hrec.filter(x=>x.id!==r.id);save();render();toast('تم الحذف')})},
+  linkAsk(`حذف ${recLine(r)}؟`,[...L.map(entLine),...frDues(r.id).map(dueLine)],[frDues(r.id).length?'الاستحقاقات المسددة من هذي الحوالة ترجع بانتظار التحويل.':'',L.length?asNote(L,'بينحذف المبلغ وكل السحوبات اللي منه.'):'',r.rd?'المبلغ مربوط بإيصال تحويل. الإيصال يبقى على الاستحقاق، والمبلغ بس اللي ينحذف.':''].filter(Boolean).join(' '),'حذف',()=>ivFree(L,()=>{dropEnts(L);frClean(r.id);HD().hrec=HD().hrec.filter(x=>x.id!==r.id);save();render();toast('تم الحذف')}))},
  hdwm:d=>hdWModal(d.id),
+ ivt:d=>{M.ivt=d.v;M.ivu=1;ivUI()},
  hwvat:d=>{M.wv=d.v;document.querySelectorAll('#hw_vs button').forEach(b=>b.classList.toggle('on',b.dataset.v===d.v))},
  hdwsave:()=>{const r=HD().hrec.find(x=>x.id===M.wr);if(!r)return;const hl=frHold(r.id),rem=Math.max(0,r2((+r.amount||0)-hdOut(r.id)-hl)),a=r2(toNum($('#hw_a').value)),k=$('#hw_k').value;
   if(!(a>0))return toast('اكتب المبلغ');if(Math.round(a*100)>Math.round(rem*100))return toast('المبلغ أكبر من الرصيد ('+fmt(rem)+')'+(hl?'، ومحجوز '+fmt(hl)+' لاستحقاق ينتظر الاعتماد':''));{const ar=hdAccRem(r.acc);if(Math.round(a*100)>Math.round(ar*100))return toast('المبلغ أكبر من رصيد الحساب ('+fmt(ar)+')')}
   if(!$('#e_d').value)return toast('اختر التاريخ');if(!k)return toast('اختر المكان');const L=getL(k);if(!L||locked(k))return toast('المكان غير متاح');
   let c=canonCat($('#e_c').value,L);const acc=hdAcc(r.acc);
   const rec={type:'out',amount:a,date:$('#e_d').value,cat:c,note:$('#e_n').value.trim(),pay:'',hold:r.id,holdAcc:r.acc,holdName:acc?.name||''};
+  if(k.startsWith('b:')&&M.ivt==='iv')return ivSave(rec,k.slice(2),acc?.name||'');
   if(k.startsWith('b:')){if(!M.wv)return toast('اختر: يوجد ضريبة أو لا يوجد ضريبة');rec.cat='';c='';rec.vat=M.wv==='y'?vatOf(a):0}
   if(k==='assets'){if(!M.wv)return toast('اختر: يوجد ضريبة أو لا يوجد ضريبة');rec.vat=M.wv==='y'?vatOf(a):0;return asGo(rec,c,acc?.name||'')}
   const dd=dupAll(rec);
@@ -2611,7 +2644,7 @@ const hdAct={
    save();closeM();render();toast('تم السحب إلى '+locName(k))}));
  }
 };
-document.addEventListener('change',e=>{if(e.target.id!=='hw_k')return;const k=e.target.value;M.wk=k;CBX.e_c=k;{const ib=k.startsWith('b:');if($('#hw_cw'))$('#hw_cw').hidden=ib;if($('#hw_vw'))$('#hw_vw').hidden=!(ib||k==='assets');if($('#hw_xw'))$('#hw_xw').hidden=k!=='assets'}const i=$('#e_c');if(i){i.value='';$('#e_c_l').hidden=true}});
+document.addEventListener('change',e=>{if(e.target.id==='hw_ij'){M.ivj=+e.target.value;M.ivu=1;ivUI()}if(e.target.id!=='hw_k')return;const k=e.target.value;M.wk=k;CBX.e_c=k;{const ib=k.startsWith('b:');if($('#hw_cw'))$('#hw_cw').hidden=ib;if($('#hw_vw'))$('#hw_vw').hidden=!(ib||k==='assets');if($('#hw_xw'))$('#hw_xw').hidden=k!=='assets'}ivUI();const i=$('#e_c');if(i){i.value='';$('#e_c_l').hidden=true}});
 
 /* ========== إشعارات الجوال للاستحقاقات ==========
  الإرسال من GitHub (.github/push/remind.mjs)، وهنا تسجيل الجهاز باسم صاحبه بس. ما يطلع شي لين يتجهّز vapid-public.txt */
@@ -2973,11 +3006,11 @@ function dueWModal(id,one){
  <p class="rd" style="margin-top:-6px">الاستحقاق <b class="num">${fmt(d.amount)}</b>${d.vat==='y'?' (شامل ضريبة '+fmt(d.vatAmt)+')':''} · الرصيد <b class="num cin">${fmt(rem)}</b><br>السحب من الاستحقاق ما ينخصم من رصيد الحساب مرة ثانية.</p>
  <div class="g2"><label class="fld">المبلغ<input id="hw_a" inputmode="decimal" value="${rem}"></label><label class="fld">التاريخ<input type="date" id="e_d" value="${d.date||''}"></label></div>
  <label class="fld">المكان<select id="hw_k"><option value="">— اختر المكان —</option>${locs.map(l=>`<option value="${esc(l.k)}" ${l.k===M.wk?'selected':''}>${esc(l.n)}</option>`).join('')}</select></label>
- ${asFields(M.wk==='assets',sa?sa.name:d.an,sa?sa.count:d.ac,!!sa)}
+ ${ivHTML}${asFields(M.wk==='assets',sa?sa.name:d.an,sa?sa.count:d.ac,!!sa)}
  <label class="fld" id="hw_cw" ${M.wk.startsWith('b:')?'hidden':''}>التصنيف${cbxHTML(M.wk,d.cat||'')}</label>
  <label class="fld">ملاحظة<textarea id="e_n" rows="2">${esc(d.note||'')}</textarea></label>
  <div class="mact"><button class="btn pri" data-act="duewsave">سحب</button><button class="btn" data-act="close">إلغاء</button></div>`);
- CBX.e_c=M.wk;
+ CBX.e_c=M.wk;ivUI();
 }
 const dueAct={
  hdsec:d=>{HSO[d.k]=HSO[d.k]?0:1;if(!inQ(INQ.one).length)inPaint()},
@@ -3144,6 +3177,7 @@ const dueAct={
   if(!k)return toast('اختر المكان');const L=getL(k);if(!L||locked(k))return toast('المكان غير متاح');
   const c=canonCat($('#e_c').value,L),nm=dueAccName(d.acc);
   const rec={type:'out',amount:a,date:$('#e_d').value,cat:c,note:$('#e_n').value.trim(),pay:'',due:d.id,holdAcc:d.acc,holdName:nm};entVatFix(rec);
+  if(k.startsWith('b:')&&M.ivt==='iv')return ivSave(rec,k.slice(2),nm);
   if(k.startsWith('b:'))rec.cat='';
   if(k==='assets')return asGo(rec,c,nm);
   const dd=dupAll(rec);
@@ -3383,12 +3417,12 @@ const recLine=r=>`مبلغ ${fmt(r.amount)} · ${dshow(r.date)}${r.note?' · '+r
 function linkAsk(title,lines,note,ok,cb){$('#ov2')?.remove();ACB=()=>ask('تأكيد نهائي: '+title,ok,cb,1);ACN=null;const o=document.createElement('div');o.className='ov';o.id='ov2';o.style.zIndex=26;
  o.innerHTML=`<div class="md" role="alertdialog" style="max-width:460px"><h3 style="font-size:19px;line-height:1.4">${esc(title)}</h3>${lines.length?`<p class="rd" style="margin:-4px 0 6px">مربوط فيه (${lines.length}):</p><div class="dups">${lines.map(l=>`<div class="dupc">${esc(l)}</div>`).join('')}</div>`:'<p class="rd">ما فيه شي مربوط فيه.</p>'}${note?`<p style="font-weight:800;margin:12px 0 0" class="cout">${esc(note)}</p>`:''}<div class="mact"><button class="btn out" data-act="askok">${esc(ok)}</button><button class="btn" data-act="askno">إلغاء</button></div></div>`;
  document.body.appendChild(o)}
-const dropEnts=list=>list.forEach(x=>{if(x.aid){asDrop(x);return}if(x._ak){akSave(akDrop(x._k.slice(2),x.id));return}const L=getL(x._k);if(L)L.items=L.items.filter(i=>i.id!==x.id);dropRef(x.id)});
-const moveEnts=(list,aid)=>{const n=hdAcc(aid)?.name||'';list.forEach(x=>{if(x._ak){akSave(akPut(x._k.slice(2),{...x,holdAcc:aid,holdName:n}));return}const L=getL(x._k),it=x.aid?asById(x.aid)?.wd.find(w=>w.id===x.id):L&&L.items.find(i=>i.id===x.id);if(it){it.holdAcc=aid;it.holdName=n}})};
+const dropEnts=list=>list.forEach(x=>{if(x._inv)return;if(x.aid){asDrop(x);return}if(x._ak){akSave(akDrop(x._k.slice(2),x.id));return}const L=getL(x._k);if(L)L.items=L.items.filter(i=>i.id!==x.id);dropRef(x.id)});
+const moveEnts=(list,aid)=>{const n=hdAcc(aid)?.name||'';ivName(list,aid,n);list.forEach(x=>{if(x._inv)return;if(x._ak){akSave(akPut(x._k.slice(2),{...x,holdAcc:aid,holdName:n}));return}const L=getL(x._k),it=x.aid?asById(x.aid)?.wd.find(w=>w.id===x.id):L&&L.items.find(i=>i.id===x.id);if(it){it.holdAcc=aid;it.holdName=n}})};
 const entOf=id=>hdEnt(x=>x.id===id)[0];
 const accSel=(sel)=>`<label class="fld">الشخص أو المحل<select id="hx_a">${HD().hacc.slice().sort((a,b)=>a.name.localeCompare(b.name,'ar')).map(a=>`<option value="${a.id}" ${a.id===sel?'selected':''}>${esc(a.name)}</option>`).join('')}</select></label>`;
 function hdEModal(id){
- const x=entOf(id);if(!x)return;const locs=hdLocs();if(!locs.some(l=>l.k===x._k))locs.push({k:x._k,n:locName(x._k)});
+ const x=entOf(id);if(!x)return;if(x._inv)return toast('هذي دفعة إيجار عمارة. لو تبي تغيّرها احذف السحب واسحبها من جديد');const locs=hdLocs();if(!locs.some(l=>l.k===x._k))locs.push({k:x._k,n:locName(x._k)});
  M={eid:id,wk:x._k};const xd=x.due&&S.dues.find(y=>y.id===x.due);
  modal(`<h3>تعديل ${x.due?'سحب من استحقاق':x.hold?'سحب':'مصروف بحساب الدفع'} — ${esc(x.holdName||payName(x.pay))}</h3>
  <div class="g2"><label class="fld">المبلغ<input id="hw_a" inputmode="decimal" value="${x.amount}"></label><label class="fld">التاريخ<input type="date" id="e_d" value="${x.date||''}"></label></div>
@@ -3424,10 +3458,10 @@ const lnkAct={
    if(c&&!L2.cats.includes(c))L2.cats.push(c);syncRef(k,it);
    save();closeM();render();toast('تم التعديل')})},
  hdedel:d=>{const x=entOf(d.id);if(!x||!isAdmin())return;
-  linkAsk(`حذف ${entLine(x)}؟`,[`${x.aid?'الأصل':'المصروف'} في ${entLoc(x)}`],asNote([x],x.aid?'بينحذف السحب، والمبلغ يرجع للحساب.':'بينحذف المصروف من القسم، والمبلغ يرجع للحساب.'),'حذف',()=>{dropEnts([x]);save();render();toast('تم الحذف')})},
+  linkAsk(`حذف ${entLine(x)}؟`,[`${x._inv?'دفعة الإيجار':x.aid?'الأصل':'المصروف'} في ${entLoc(x)}`],asNote([x],x._inv?'الدفعة ترجع غير مسددة في جدول العمارة، والمبلغ يرجع للحساب.':x.aid?'بينحذف السحب، والمبلغ يرجع للحساب.':'بينحذف المصروف من القسم، والمبلغ يرجع للحساب.'),'حذف',()=>x._inv?ivFree([x],()=>{render();toast('تم الحذف، والدفعة رجعت غير مسددة')}):(dropEnts([x]),save(),render(),toast('تم الحذف')))},
  duedit:d=>{if(isAdmin())dueModal(d.id,1)},
  duedel:d=>{const x=S.dues.find(y=>y.id===d.id);if(!x||!isAdmin())return;const P=rcRec(x),PL=P&&!P.rdl?P:null,L=hdEnt(y=>y.due===x.id||PL&&y.hold===PL.id);
-  linkAsk(`حذف ${dueLine(x)} — ${dueAccName(x.acc)}؟`,[...(P?[recLine(P)]:[]),...L.map(entLine)],[L.length?asNote(L,'بينحذف الاستحقاق وكل السحوبات اللي منه.'+(x.gh?' ومعها الدفعة، وترجع الفاتورة في سحب فواتير العهدة.':'')):'',PL?'وينحذف معه إيصال التحويل ومبلغه من الحساب.':P?'المبلغ المحوّل يبقى في الحساب لأنه كان مسجل من قبل.':''].filter(Boolean).join(' '),'حذف',()=>{dropEnts(L);rcOff(x);if(x.gh)S.payroll.hrec=S.payroll.hrec.filter(y=>y.id!=='ghr_'+x.gh);S.dues=S.dues.filter(y=>y.id!==x.id);if(x.img)dimg.del(x.id);if(x.rc)dimg.del('rc_'+x.id);save();attClean(x.id,x.att);bkClean(x.bk);render();toast('تم الحذف')})}
+  linkAsk(`حذف ${dueLine(x)} — ${dueAccName(x.acc)}؟`,[...(P?[recLine(P)]:[]),...L.map(entLine)],[L.length?asNote(L,'بينحذف الاستحقاق وكل السحوبات اللي منه.'+(x.gh?' ومعها الدفعة، وترجع الفاتورة في سحب فواتير العهدة.':'')):'',PL?'وينحذف معه إيصال التحويل ومبلغه من الحساب.':P?'المبلغ المحوّل يبقى في الحساب لأنه كان مسجل من قبل.':''].filter(Boolean).join(' '),'حذف',()=>ivFree(L,()=>{dropEnts(L);rcOff(x);if(x.gh)S.payroll.hrec=S.payroll.hrec.filter(y=>y.id!=='ghr_'+x.gh);S.dues=S.dues.filter(y=>y.id!==x.id);if(x.img)dimg.del(x.id);if(x.rc)dimg.del('rc_'+x.id);save();attClean(x.id,x.att);bkClean(x.bk);render();toast('تم الحذف')}))}
 };
 
 /* ========== ضريبة الاستحقاق: شامل 15%، وصورة الفاتورة إجبارية ونقرأ منها المورد والرقم الضريبي (نفس طريقة غسان 1) ========== */

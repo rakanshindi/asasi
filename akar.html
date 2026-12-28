@@ -214,6 +214,8 @@ const PP=a=>(a.p||[]).filter(p=>p.ok);
 /* عدد الدفعات المدفوعة: الدفعة المقسومة (نفس g) تنحسب وحدة إذا تسدد كل جزء منها. tr = مسددة من حوالة واردة في أساسي */
 const PPn=a=>{const L=a.p||[];return L.filter((p,i)=>p.ok&&(!p.g||(L.findIndex(z=>z.g===p.g)===i&&L.every(z=>z.g!==p.g||z.ok)))).length};
 const trOn=a=>(a.p||[]).some(p=>p.ok&&p.tr),TRX='هذي الدفعة مسددة من حوالة واردة. تعديلها أو إلغاؤها من أساسي: حوالات واردة، افتح الشخص، وعدّل السحب أو احذفه.';
+/* hw = دفعة إيجار شركة مسددة بسحب من حساب في أساسي */
+const hwOn=p=>!!(p&&p.ok&&p.hw),HWX='هذي الدفعة مسددة بسحب من حساب في أساسي. لو تبي تلغيها افتح أساسي: حسابات الأشخاص والمحلات، وادخل الحساب، واحذف السحب.';
 const vat=m=>Math.round(N(m)*15/115*100)/100;
 const mapUrl=s=>{s=String(s||'').trim();if(!s)return'';const m=/^(-?\d{1,3}(?:\.\d+)?)\s*[, ]\s*(-?\d{1,3}(?:\.\d+)?)$/.exec(s);if(m)return'https://www.google.com/maps/search/?api=1&query='+m[1]+','+m[2];if(!/^https?:\/\//i.test(s))s='https://'+s;return /^https?:\/\/[^\s"'<>]+$/i.test(s)?s:''};
 const PIN='<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#EA4335" d="M12 2C8.1 2 5 5.1 5 9c0 5.2 7 13 7 13s7-7.8 7-13c0-3.9-3.1-7-7-7z"/><circle cx="12" cy="9" r="2.8" fill="#fff"/></svg>';
@@ -318,7 +320,7 @@ const dleft=s=>{const t=new Date();t.setHours(0,0,0,0);return Math.round((new Da
 const dtxt=d=>d<0?'متأخرة '+(-d)+' يوم':d==0?'اليوم':'بعد '+d+' يوم';
 const invP=b=>((b.inv&&b.inv.p)||[]).slice().sort((x,y)=>(x.d||'9999').localeCompare(y.d||'9999'));
 function invOf(b){const v=b.inv||{},P=invP(b),sc=sum(P.map(x=>x.m)),total=N(v.total)||sc,paid=sum(P.filter(x=>x.ok).map(x=>x.m)),nx=P.filter(x=>!x.ok&&x.d)[0]||null;
-  return{total,paid,rem:Math.max(total-paid,0),np:Math.trunc(N(v.np))||P.length,cnt:P.length,pd:P.filter(x=>x.ok).length,d1:(P[0]&&P[0].d)||'',d2:(P[1]&&P[1].d)||'',nx,has:total>0||P.length>0}}
+  return{total,paid,rem:Math.max(total-paid,0),np:Math.trunc(N(v.np))||P.length,cnt:P.length,pd:PPn({p:P}),d1:(P[0]&&P[0].d)||'',d2:(P[1]&&P[1].d)||'',nx,has:total>0||P.length>0}}
 function invAll(){const R=D.b.map((b,i)=>({b,i,v:invOf(b),t:tot(b)})).filter(x=>x.v.has);
   const total=sum(R.map(x=>x.v.total)),paid=sum(R.map(x=>x.v.paid)),nd=R.map(x=>x.v.nx&&x.v.nx.d).filter(Boolean).sort()[0]||'';
   const due=nd?sum(R.flatMap(x=>invP(x.b).filter(p=>!p.ok&&p.d===nd).map(p=>p.m))):0,dueN=nd?R.filter(x=>invP(x.b).some(p=>!p.ok&&p.d===nd)).length:0;
@@ -603,7 +605,7 @@ function mapBlock(b,bi){const u=mapUrl(b.map);
   if(u&&!EDM.has(b.id))return `<div class="mp"><label>موقع العمارة</label><div class="mpr"><a class="pin" href="${esc(u)}" target="_blank" rel="noopener" title="فتح في خرائط جوجل">${PIN}</a><button class="ib" data-act="mapE" title="تعديل الرابط">✏️</button></div><div class="mpt">اضغط لموقع العمارة</div></div>`;
   return `<div class="wide"><label>رابط موقع العمارة (Google Maps) — بعد الحفظ يتحول إلى أيقونة</label><div class="ft"><input data-cf="رابط الموقع" data-p="b.${bi}.map" value="${esc(b.map)}" placeholder="الصق الرابط أو الإحداثيات ثم اضغط خارج الخانة" style="flex:1">${u?'<button data-act="mapX">إلغاء</button>':''}</div></div>`}
 function invSec(b,bi){const v=b.inv,P=`b.${bi}.inv`;
-  const rows=v.p.map((x,j)=>`<tr class="${x.ok?'okr':''}"><td>${j+1}</td><td>${I(`${P}.p.${j}.d`,x.d,'d')}</td><td>${I(`${P}.p.${j}.m`,x.m,'n')}</td><td>${x.ok?`<button data-act="ivU" data-j="${j}">✓ مسدد</button>`:`<button class="p" data-act="ivP" data-j="${j}">تم السداد</button>`}</td><td><button class="x" data-act="ivD" data-j="${j}">×</button></td></tr>`).join('');
+  const rows=v.p.map((x,j)=>`<tr class="${x.ok?'okr':''}"><td>${j+1}</td><td>${hwOn(x)?`<div class="stb">${esc(x.d)||'—'}</div>`:I(`${P}.p.${j}.d`,x.d,'d')}</td><td>${hwOn(x)?`<div class="stb">${f(x.m)}</div>`:I(`${P}.p.${j}.m`,x.m,'n')}</td><td>${x.ok?`<button data-act="ivU" data-j="${j}">✓ مسدد</button>${x.hw?`<div style="font-size:11.5px;line-height:1.4;margin-top:3px">من حساب ${esc(x.hw.holdName||'')}<br>${esc(x.hw.d||'')}</div>`:''}`:`<button class="p" data-act="ivP" data-j="${j}">تم السداد</button>`}</td><td><button class="x" data-act="ivD" data-j="${j}">×</button></td></tr>`).join('');
   return `<div>
   <div class="ac"><div class="r"><div><label>مبلغ الاستثمار (إجمالي الإيجار)</label>${I(P+'.total',v.total,'n')}</div><div><label>عدد الدفعات (يطلب تأكيداً عند التعديل)</label>${CI(P+'.np',v.np,'عدد الدفعات','n')}</div><div><label>تاريخ أول دفعة</label>${I(P+'.d1',v.d1,'d')}</div><div><label>كل كم شهر</label>${I(P+'.iv',v.iv,'n')}</div></div><div class="ib2"><button data-act="ivG">إنشاء جدول الدفعات تلقائياً</button><button data-act="ivA">+ دفعة</button></div></div>
   <div class="lz" id="ivs"></div>
@@ -736,7 +738,7 @@ document.addEventListener('click',e=>{if(!isV()&&e.target.closest&&e.target.clos
   if(a=='upl'){upT={t:ft,i};pf.click();return}
   if(a=='vw'){viewPdf(o,fkey(ft,o));return}
   if(a=='dlf'){if(!confirm('حذف ملف العقد؟'))return;fdel(fkey(ft,o)).catch(()=>{});window.FBF.del(fkey(ft,o)).catch(()=>{});o.cf='';stamp(o);logA('حذف ملف عقد PDF — '+(ft=='c'?b.n:recDesc(b,'a',o)));save();route(1);return}
-  if(a=='delB'){if(!confirm('حذف العقار "'+b.n+'" وكل بياناته وملفاته؟'+(b.a.some(trOn)?'\n\nتنبيه: فيه دفعات مسددة من حوالات واردة، ومبالغها بترجع باقي في «حوالات واردة».':'')))return;if(!confirm('تأكيد أخير: لا يمكن التراجع.'))return;[fkey('c',b),...b.a.map(x=>fkey('a',x))].forEach(k=>{fdel(k).catch(()=>{});window.FBF.del(k).catch(()=>{})});logA('حذف عقار — '+b.n);D.b.splice(+m[1],1);save();location.hash='#h';route();return}
+  if(a=='delB'){if(!confirm('حذف العقار "'+b.n+'" وكل بياناته وملفاته؟'+(b.a.some(trOn)?'\n\nتنبيه: فيه دفعات مسددة من حوالات واردة، ومبالغها بترجع باقي في «حوالات واردة».':'')+(b.inv.p.some(hwOn)?'\n\nتنبيه: فيه دفعات إيجار شركة مسددة من حسابات في أساسي، ومبالغها بترجع لرصيد الحساب.':'')))return;if(!confirm('تأكيد أخير: لا يمكن التراجع.'))return;[fkey('c',b),...b.a.map(x=>fkey('a',x))].forEach(k=>{fdel(k).catch(()=>{});window.FBF.del(k).catch(()=>{})});logA('حذف عقار — '+b.n);D.b.splice(+m[1],1);save();location.hash='#h';route();return}
   const AT={aP:'سجّل سداد دفعة إيجار',aU:'ألغى سداد دفعة إيجار',rnA:'غيّر علامة عقد مجدد',addAp:'أضاف مستأجر',delA:'حذف مستأجر',clA:'أقفل مستأجر',opA:'أعاد فتح مستأجر',addP:'أضاف دفعة إيجار',delP:'حذف دفعة إيجار',addE:'أضاف مصروف شقة',delE:'حذف مصروف شقة',insOn:'أضاف تأمين',insOff:'أزال التأمين',insR:'سجّل استرداد التأمين',insD:'سجّل استرداد تأمين مع خصم',insU:'أعاد التأمين محتجز',addX:'أضاف مصروف عمارة',delX:'حذف مصروف عمارة',addY:'أضاف إيجار يومي',delY:'حذف إيجار يومي',lkY:'قفل/فتح إيجار يومي',ivA:'أضاف دفعة إيجار الشركة',ivP:'سجّل سداد دفعة إيجار الشركة',ivU:'ألغى سداد دفعة إيجار الشركة',ivD:'حذف دفعة إيجار الشركة',ivG:'أنشأ جدول دفعات إيجار الشركة',delU:'حذف وحدة'};
   const AK={addAp:'a0',addX:'x0',addY:'y0',delX:'x',delY:'y',lkY:'y',delU:'u',insOn:'q',insOff:'q',insR:'q',insD:'q',insU:'q',ivA:'inv',ivP:'inv',ivU:'inv',ivD:'inv',ivG:'inv'};
   const ak=AK[a]||'a',kd=ak=='q'?(t.dataset.k=='y'?'y':'a'):ak.replace('0',''),tg=o0=>kd=='inv'?b.inv:o0;
@@ -766,9 +768,9 @@ document.addEventListener('click',e=>{if(!isV()&&e.target.closest&&e.target.clos
   else if(a=='mapX'){EDM.delete(b.id)}
   else if(a=='ivA'){b.inv.p.push({d:'',m:null,ok:false})}
   else if(a=='ivP'){b.inv.p[j].ok=true}
-  else if(a=='ivU'){if(!confirm('إلغاء تسجيل السداد لهذه الدفعة؟'))return;b.inv.p[j].ok=false}
-  else if(a=='ivD'){if(!confirm('حذف هذه الدفعة من الجدول؟'))return;b.inv.p.splice(j,1)}
-  else if(a=='ivG'){const v=b.inv,np=Math.trunc(N(v.np)),tt=N(v.total),iv=Math.trunc(N(v.iv));if(!(tt>0)||!(np>0)||!v.d1||!(iv>0)){alert('أدخل مبلغ الاستثمار وعدد الدفعات وتاريخ أول دفعة وكل كم شهر ثم أنشئ الجدول');return}if(v.p.length&&!confirm('سيُستبدل جدول الدفعات الحالي بجدول جديد. متابعة؟'))return;v.p=splitAmount(tt,np).map((m,k)=>({d:addM(v.d1,iv*k),m,ok:false}))}
+  else if(a=='ivU'){if(hwOn(b.inv.p[j])){alert(HWX);return}if(!confirm('إلغاء تسجيل السداد لهذه الدفعة؟'))return;b.inv.p[j].ok=false}
+  else if(a=='ivD'){if(hwOn(b.inv.p[j])){alert(HWX);return}if(!confirm('حذف هذه الدفعة من الجدول؟'))return;b.inv.p.splice(j,1)}
+  else if(a=='ivG'){if(b.inv.p.some(hwOn)){alert('ما ينفع إنشاء جدول جديد، لأن فيه دفعات مسددة بسحب من حساب في أساسي. احذف السحب من أساسي أول.');return}const v=b.inv,np=Math.trunc(N(v.np)),tt=N(v.total),iv=Math.trunc(N(v.iv));if(!(tt>0)||!(np>0)||!v.d1||!(iv>0)){alert('أدخل مبلغ الاستثمار وعدد الدفعات وتاريخ أول دفعة وكل كم شهر ثم أنشئ الجدول');return}if(v.p.length&&!confirm('سيُستبدل جدول الدفعات الحالي بجدول جديد. متابعة؟'))return;v.p=splitAmount(tt,np).map((m,k)=>({d:addM(v.d1,iv*k),m,ok:false}))}
   else if(a=='delX'){if(!ok())return;b.x.splice(i,1)}
   else if(a=='addY'){const ny={d:'',k:'',r:null,e:null,dp:null,mo:null,dy:null,lk:false,uid:'',ins:newIns()};OPN.add(ny);b.y.unshift(ny)}
   else if(a=='lkY'){b.y[i].lk=!b.y[i].lk}
