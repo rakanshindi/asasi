@@ -433,7 +433,10 @@ main.home{flex:1;width:100%;display:flex;flex-direction:column;padding:8px 8px 1
 .dm .dcd .fld:has(.cbl:not([hidden]))>.cbx{flex:1 1 100%}
 .dm .fld:has(.cbl:not([hidden])) .cbx>input,.dm .dkp>input{background-color:var(--card2)!important;text-align:start!important;text-align-last:start!important}
 .dm .cbl{text-align:start}.dm .atb{scroll-margin-bottom:115px}
-.dm .dcd .fld .ai-ok,.dm #du_m.ai-ok{background-color:var(--inBg)!important;color:var(--in)}.dm .dcd .fld .ai-ck,.dm #du_m.ai-ck{background-color:light-dark(#fdf0cf,#3a3220)!important;color:light-dark(#7a5208,#e8c770)}.dm #du_m.ai-ok,.dm #du_m.ai-ck{border-radius:12px}
+.dm .dcd .fld .ai-ok,.dm #du_m.ai-ok{background-color:var(--inBg)!important;color:light-dark(#14321f,#a9ecc4)!important}.dm .dcd .fld .ai-ck,.dm #du_m.ai-ck{background-color:light-dark(#fdf0cf,#3a3220)!important;color:light-dark(#5c3d04,#f3d98f)!important}.dm #du_m.ai-ok,.dm #du_m.ai-ck{border-radius:12px}
+.dm #du_vs.ai-ok,.dm #du_vs.ai-ck{background:transparent!important}.dm #du_vs.ai-ck{outline:2px solid #d9a400;outline-offset:3px;border-radius:26px}
+/* الآيفون: التاريخ كان يطلع ملخبط (242026/12/) وفوق الخانة */
+@supports (-webkit-touch-callout:none){.dm .dcd .dtx>input[type=date]{direction:rtl;line-height:44px}.dm .dcd .dtx>input::-webkit-date-and-time-value{line-height:44px;margin:0;text-align:left}}
 .dm .dcd .dtx>input[type=date]{flex:0 1 auto;width:auto;min-width:150px;margin:0 auto 0 0;direction:ltr;text-align:left}
 .dm .dtx input:invalid:not(:focus)::-webkit-datetime-edit{opacity:0}
 .dm .dtx:has(input:invalid:not(:focus))::after{content:'يوم / شهر / سنة';position:absolute;left:20px;color:var(--mute);font-weight:500;pointer-events:none}
@@ -3664,6 +3667,8 @@ const supHTML=x=>`<div class="fm"><div class="fld">اسم المورد<div class
 const supL=()=>(S.payroll.hacc||[]).slice().sort((a,b)=>a.name.localeCompare(b.name,'ar'));
 const supBy=n=>{const q=catN(n||'');return q?supL().find(a=>catN(a.name)===q):null};
 function supWarn(a){const w=$('#du_sw');if(!w)return;const bad=a&&a.vatNo&&M.qrv&&a.vatNo!==M.qrv;w.hidden=!bad;w.textContent=bad?`تنبيه: الرقم المسجل عند «${a.name}» هو ${a.vatNo}، ورقم الفاتورة ${M.qrv}. المعتمد رقم الفاتورة.`:''}
+/* مورد مختار باليد: ينشال لون «مقروء من الفاتورة» */
+function supMan(){['#du_sl','#du_vn'].forEach(k=>$(k)?.classList.remove('ai-ok','ai-ck'))}
 function supSet(a){$('#du_sl').value=a.name;$('#du_vn').value=M.qrv||a.vatNo||'';supWarn(a);supChk()}
 function supShow(all){const i=$('#du_sl'),l=$('#du_sll');if(!i||!l)return;const q=all?'':catN(i.value.trim()),L=supL().filter(a=>!q||catN(a.name).includes(q)||(a.vatNo||'').includes(latD(i.value.trim())));
  l.innerHTML=L.map(a=>`<div class="cbi" data-sup="${esc(a.id)}">${esc(a.name)} <span class="rd">${a.vatNo?'<span class="num">'+esc(a.vatNo)+'</span>':'بدون رقم ضريبي'}</span></div>`).join('')||`<div class="rd" style="padding:8px">${i.value.trim()?'الاسم مو مسجل، بينحفظ زي ما كتبته':'ما فيه أسماء مسجلة'}</div>`;l.hidden=false}
@@ -3682,9 +3687,9 @@ document.addEventListener('input',e=>{if(e.target.id==='du_an')supAuto();else if
 ['focusin','click'].forEach(t=>document.addEventListener(t,e=>{if(e.target.id==='du_sl')supShow(1)}));
 document.addEventListener('focusout',e=>{if(e.target.id==='du_sl')setTimeout(()=>{const l=$('#du_sll');if(l&&document.activeElement?.id!=='du_sl')l.hidden=true},180)});
 document.addEventListener('input',e=>{if(e.target.id==='du_sl'){supShow();supWarn(null)}});
-document.addEventListener('change',e=>{if(e.target.id==='du_a')setTimeout(supAuto,0);else if(e.target.id==='du_sl'){const a=supBy(e.target.value);if(a){if(!$('#du_vn').value.trim())supSet(a);else supWarn(a)}}});
+document.addEventListener('change',e=>{if(e.target.id==='du_a')setTimeout(supAuto,0);else if(e.target.id==='du_sl'){const a=supBy(e.target.value);if(a){if(!$('#du_vn').value.trim()){supSet(a);supMan()}else supWarn(a)}}});
 /* capture: عشان قائمة التصنيف ما تاخذ الاختيار */
-document.addEventListener('mousedown',e=>{const it=e.target.closest?.('[data-sup]');if(!it)return;e.preventDefault();e.stopImmediatePropagation();const a=(S.payroll.hacc||[]).find(z=>z.id===it.dataset.sup);if(a){M.sAuto=null;supSet(a)}$('#du_sll').hidden=true},true);
+document.addEventListener('mousedown',e=>{const it=e.target.closest?.('[data-sup]');if(!it)return;e.preventDefault();e.stopImmediatePropagation();const a=(S.payroll.hacc||[]).find(z=>z.id===it.dataset.sup);if(a){M.sAuto=null;supSet(a);supMan()}$('#du_sll').hidden=true},true);
 const qrSt=(k,h)=>{const e=$('#du_qs');if(!e)return;e.className='qrs '+(k||'');e.innerHTML=h||'';e.hidden=!k};
 /* تعبئة الخانات من الباركود: الفاضي أو اللي عبّاه الباركود بس، واللي كتبه المستخدم ما يتغير وننبهه لو مختلف */
 /* وش يقول الباركود: ينحفظ مع الاستحقاق عشان يبان للي بيعتمد */
