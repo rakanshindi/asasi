@@ -2262,7 +2262,7 @@ const hdAllT=()=>HD().hacc.reduce((t,a)=>{const x=hdAccT(a.id);t.a=r2(t.a+x.a);t
  hd = مبالغ الأشخاص والمحلات اللي ما نزلت مصروف = الرصيد + اللي يحتاج سحب من الاستحقاقات المعتمدة */
 const notIn=()=>{const H=new Set(HD().hrec.map(r=>r.id)),s=L=>L.reduce((t,x)=>t+(+x.amount||0),0),pa=x=>String(x.pay||'').startsWith(HP)&&!!hdAcc(x.pay.slice(HP.length));
  return {in:inAllT().r,hd:r2(s(HD().hrec)-s(hdEnt(x=>x.due||pa(x)||(x.hold&&H.has(x.hold))))-s(HD().iret))}};
-const NIL=()=>{if(!isAdmin()||!S.prOk||!S.akOk)return [];const n=notIn();return [['حوالات واردة ما انسحبت',n.in,'وارد'],['حسابات الأشخاص والمحلات ما انسحبت',n.hd,'أشخاص']].filter(x=>x[1])};
+const NIL=()=>{if(!isAdmin()||!S.prOk||!S.akOk)return [];const n=notIn();return [['حوالات واردة ما انسحبت',n.in,'حوالات واردة'],['حسابات الأشخاص والمحلات ما انسحبت',n.hd,'أشخاص ومحلات صادرة']].filter(x=>x[1])};
 const HDT={person:'شخص',shop:'محل'};
 
 /* ========== حوالات واردة (للمدير فقط) ==========
