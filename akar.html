@@ -198,7 +198,7 @@ nav button{white-space:nowrap}
 </div></div>
 <script async src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
 <script src="invqr.js?v=2"></script>
-<script src="invai.js?v=3"></script>
+<script src="invai.js?v=4"></script>
 <script src="pdfslim.js?v=1"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
 <script>
@@ -705,6 +705,7 @@ document.addEventListener('change',async e=>{if(e.target.id!='qf')return;const f
    else if(!r.own&&r.vatAmt!==0&&W.readNo){W.msg('🔎 تم قراءة الباركود، جاري قراءة رقم الفاتورة...');no=await Promise.race([W.readNo(img,r),new Promise(z=>{noSkip=()=>z(null)})])}
   }finally{if(!skip)W.close()}
   if(skip)return;const b=D.b.find(z=>z.id==id);if(!b)return;
+  if(ai&&ai.notPaper){alert('الصورة مو فاتورة ولا إيصال. أضف المصروف بيدك من «+ مصروف».');return}
   if(ai){aiX(id,b,ai);return}
   if(r.own){alert('باركود هذي الفاتورة باسم شركة غسان نفسها، مو فاتورة مورد. أضف المصروف بيدك.');return}
   const v=r.vatAmt===0?'n':'y',m=r.total>0?Math.round(r.total*100)/100:null,dup=m!=null&&r.date?b.x.filter(z=>z.d==r.date&&N(z.m)==m):[];
