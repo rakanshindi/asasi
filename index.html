@@ -238,6 +238,9 @@ form label input,.fld input,.fld select,.fld textarea{margin-top:4px;color:var(-
 .krow div{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 3px;font-size:clamp(10px,2.6vw,12px);line-height:1.3;color:var(--mute);font-weight:700}
 .krow b{display:block;letter-spacing:-.2px;font-size:clamp(9.5px,2.8vw,17px);color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .krow .fin{background:var(--pri);border-color:transparent;color:var(--priInk)}.krow .fin b{color:var(--priInk)}
+main .krow div.fin{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:1px 10px;padding:5px 10px;text-align:start}main .krow div.fin b{font-size:clamp(15px,4.4vw,19px)}
+.nin{display:flex;flex-wrap:wrap;gap:0 10px;font-size:11.5px;line-height:1.5}.nin span{white-space:nowrap}.nin i{font-style:normal}
+main .krow.k5{grid-template-columns:repeat(5,minmax(0,1fr))}main.home .krow.k5{grid-template-columns:repeat(5,auto)}
 .danger{background:var(--outBg);color:var(--out);border-radius:12px;padding:12px;font-weight:700;margin-bottom:12px;line-height:1.6}
 .tabs.t3{grid-template-columns:repeat(3,1fr)}
 .hs{margin-bottom:14px;border-width:2px}.hs>h3{padding:0;border:0}.hs>h3 button,.hs.hn>h3{display:flex;width:100%;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:12px 14px;border:0;font:inherit;font-weight:800;text-align:start;cursor:pointer;color:inherit;background:none}.hs.hn>h3{cursor:default}.hs .hq{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:14px}
@@ -329,7 +332,6 @@ input:not([type=checkbox]):not([type=file]):focus,select:focus,textarea:focus{fo
 #app:has(>main) nav button{flex:1;min-height:32px;padding:2px 8px;font-size:13px}
 main.home{flex:1;width:100%;display:flex;flex-direction:column;padding:8px 8px 10px}
 .home .krow{margin:0 0 6px}.home .krow{gap:3px;grid-template-columns:repeat(6,auto)}.home .krow div{padding:4px 1px;text-align:center}.home .krow b{font-size:clamp(9px,2.65vw,14px);letter-spacing:-.4px}
-.home .krow .nin{grid-column:1/-1;display:flex;flex-direction:column;align-items:flex-start;text-align:start;padding:4px 8px;font-size:11.5px;line-height:1.45}.nin i{font-style:normal;color:var(--ink)}
 .home .hello,.home .phead h2{display:none}
 .home .phead{flex-wrap:nowrap;gap:6px;margin-bottom:6px}.home .phead .lgb{width:32px;height:34px;font-size:14px}.home .phead .btn{flex:1;min-height:34px;padding:4px 6px;font-size:13px}
 .home .cards{flex:1;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(min-content,1fr);gap:7px}
@@ -604,7 +606,7 @@ function homeHTML(){
  const acard=()=>{const t=aSum(S.assets.items);return `<div class="card c-assets"><button class="cmain" data-act="go" data-v="assets" data-k="assets"><span class="ichd"><span class="ic">${ICON.assets}</span><span class="tap">اضغط للعرض</span></span><span class="cn">أصول الشركة</span><span class="cnet num">${fmt(t.v)}</span><span class="csub">${S.assets.items.length} أصل · العدد الكلي <span class="num">${fmt(t.n)}</span></span></button><div class="qa"><button class="btn pri" data-act="aadd">+ إضافة أصل</button></div></div>`};
  let kr='';
  if(isAdmin()){const all=sums([...S.ledgers.personal.items,...S.ledgers.office.items,...S.ledgers.contracting.items,...S.projects.flatMap(p=>p.items)]),sl=salesT(),av=aSum(S.assets.items).v,ak=akAll(),inc=all.i+sl+ak.i,exp=all.o+asCost()+prExp()+ak.o;
-  kr=`<div class="krow"><div>الدخل<b class="num cin">${fmt(inc)}</b></div><div>المصروف<b class="num cout">${S.prOk?fmt(exp):'…'}</b></div><div>مبيعات الأصول<b class="num">${fmt(sl)}</b></div><div>قيمة الأصول<b class="num">${fmt(av)}</b></div>${(()=>{const A=[...S.ledgers.personal.items,...S.ledgers.office.items,...S.ledgers.contracting.items,...S.projects.flatMap(p=>p.items)],vi=vatI(A);return `<div>ضريبة المصروف<b class="num">${fmt(r2(vatT(A)+ak.v+asVat()))}</b></div>${vi?`<div>ضريبة الدخل<b class="num">${fmt(vi)}</b></div>`:''}`})()}<div class="fin">المتبقي النهائي<b class="num">${S.prOk?fmt(inc-exp):'…'}</b></div>${(L=>L.length?`<div class="nin"><span>غير محسوب في المتبقي النهائي:</span>${L.map(([a,v])=>`<span>${a}: <i class="num">${fmt(v)}</i></span>`).join('')}</div>`:'')(NIL())}</div>`}
+  kr=`<div class="krow${vatI([...S.ledgers.personal.items,...S.ledgers.office.items,...S.ledgers.contracting.items,...S.projects.flatMap(p=>p.items)])?'':' k5'}"><div>الدخل<b class="num cin">${fmt(inc)}</b></div><div>المصروف<b class="num cout">${S.prOk?fmt(exp):'…'}</b></div><div>مبيعات الأصول<b class="num">${fmt(sl)}</b></div><div>قيمة الأصول<b class="num">${fmt(av)}</b></div>${(()=>{const A=[...S.ledgers.personal.items,...S.ledgers.office.items,...S.ledgers.contracting.items,...S.projects.flatMap(p=>p.items)],vi=vatI(A);return `<div>ضريبة المصروف<b class="num">${fmt(r2(vatT(A)+ak.v+asVat()))}</b></div>${vi?`<div>ضريبة الدخل<b class="num">${fmt(vi)}</b></div>`:''}`})()}<div class="fin"><span>المتبقي النهائي<b class="num">${S.prOk?fmt(inc-exp):'…'}</b></span>${(L=>L.length?`<span class="nin"><span>غير محسوب:</span>${L.map(([,v,c])=>`<span>${c} <i class="num">${fmt(v)}</i></span>`).join('')}</span>`:'')(NIL())}</div></div>`}
  return `${rcBar()}${rcMisBar()}${pnBar()}${kr}${stBar()}<p class="hello">أهلاً ${esc(me.name)}</p><div class="phead"><h2>الرئيسية</h2>${isAdmin()?'<button class="btn ghost" data-act="payacc">حسابات الدفع ('+S.payAcc.length+')</button>'+inBtn()+'<button class="btn xl" data-act="xall">تصدير إكسل شامل</button>'+lgBtn():''}</div><div class="cards">${isAdmin()?hdCard():''}${dCard()}${list.map(s=>s==='assets'?acard():card(s)).join('')}${akCard()}${isAdmin()?prCard():''}</div>`;
 }
 
@@ -2260,7 +2262,7 @@ const hdAllT=()=>HD().hacc.reduce((t,a)=>{const x=hdAccT(a.id);t.a=r2(t.a+x.a);t
  hd = مبالغ الأشخاص والمحلات اللي ما نزلت مصروف = الرصيد + اللي يحتاج سحب من الاستحقاقات المعتمدة */
 const notIn=()=>{const H=new Set(HD().hrec.map(r=>r.id)),s=L=>L.reduce((t,x)=>t+(+x.amount||0),0),pa=x=>String(x.pay||'').startsWith(HP)&&!!hdAcc(x.pay.slice(HP.length));
  return {in:inAllT().r,hd:r2(s(HD().hrec)-s(hdEnt(x=>x.due||pa(x)||(x.hold&&H.has(x.hold))))-s(HD().iret))}};
-const NIL=()=>{if(!isAdmin()||!S.prOk||!S.akOk)return [];const n=notIn();return [['حوالات واردة ما انسحبت',n.in],['حسابات الأشخاص والمحلات ما انسحبت',n.hd]].filter(x=>x[1])};
+const NIL=()=>{if(!isAdmin()||!S.prOk||!S.akOk)return [];const n=notIn();return [['حوالات واردة ما انسحبت',n.in,'وارد'],['حسابات الأشخاص والمحلات ما انسحبت',n.hd,'أشخاص']].filter(x=>x[1])};
 const HDT={person:'شخص',shop:'محل'};
 
 /* ========== حوالات واردة (للمدير فقط) ==========
