@@ -528,7 +528,7 @@ const sums=items=>items.reduce((a,x)=>{x.type==='in'?a.i+=+x.amount:a.o+=+x.amou
 let view={name:me?'home':'login'},booting=CLOUD,ltab='in',lmsg=null,M={};
 const INQ={all:'',one:''};const F={};const LIM={};const EXP={};
 const PH=()=>matchMedia('(max-width:700px)').matches;
-const base=k=>k==='py'&&PH()?8:pjK(k.slice(2))&&k.startsWith('l:')?10:4;
+const base=k=>k==='py'&&PH()?8:k.startsWith('l:')?10:4;
 const shown=k=>k==='pr'||k==='sv'?(EXP[k]?1e9:20):(EXP[k]||base(k));
 const cut=(k,a)=>a.slice(0,shown(k));
 const expB=(k,n)=>k==='pr'||k==='sv'?(n>20?`<button class="more" data-act="exp" data-x="${k}" data-n="${n}">${EXP[k]?'إخفاء ▲':`عرض باقي ${k==='sv'?'الخدمات':'المشاريع'} ▼ <span class="rd">(${n-20})</span>`}</button>`:''):n>base(k)?`<button class="more" data-act="exp" data-x="${k}" data-n="${n}">${n>shown(k)?`عرض 5 أكثر ▼ <span class="rd">(باقي ${n-shown(k)})</span>`:'إخفاء ▲'}</button>`:'';
@@ -608,18 +608,18 @@ function projectsHTML(v){
  ${PS.length?`<div class="pgrid">${cards}</div>${expB(xk,PS.length)}`:`<div class="empty">${v?'ما فيه خدمات إلى الآن. اضغط "إضافة خدمة جديدة".':'ما فيه مشاريع إلى الآن. اضغط "إضافة مشروع جديد".'}</div>`}`;
 }
 
-/* صفحة المشروع من داخل (المشاريع فقط، مو الخدمات): ملخص فوق، و"المزيد" و"فلتر" يفتحون بالضغط، والحركات بطاقات مقسمة بالأيام تنفتح بالضغط.
+/* صفحة المشروع أو الخدمة أو القسم (شخصي، مكتب، المقاولات) من داخل: ملخص فوق، و"المزيد" و"فلتر" يفتحون بالضغط، والحركات بطاقات مقسمة بالأيام تنفتح بالضغط.
    PJV.k المشروع المفتوح، m/f حالة المزيد والفلتر، o الحركات المفتوحة */
 const PJV={k:'',m:0,f:0,o:new Set()};
-const pjK=k=>typeof k==='string'&&k.startsWith('p:')&&!!getL(k)&&!getL(k).svc;
+const pjK=k=>typeof k==='string'&&!!getL(k);
 const pjFn=f=>['type','from','to','amt','amin','amax','pay','vat'].filter(x=>String(f[x]||'').trim()).length+(f.cats.length?1:0);
 function pjTop(k,L,pm){
  const lk=L.closed,b=(o,id,tx)=>`<button type="button" class="pjm" data-act="${id}" aria-expanded="${!!o}">${tx} <i aria-hidden="true">▾</i></button>`;
- return `<div class="crumbs pjx"><button data-act="go" data-v="home">الرئيسية</button>›<button data-act="go" data-v="projects">المشاريع</button>›<span>${esc(titleOf(k))}</span>${b(PJV.m,'pjmore','المزيد')}</div>
+ return `<div class="crumbs pjx"><button data-act="go" data-v="home">الرئيسية</button>›${k.startsWith('p:')?`<button data-act="go" data-v="${L.svc?'services">الخدمات':'projects">المشاريع'}</button>›`:''}<span>${esc(titleOf(k))}</span>${b(PJV.m,'pjmore','المزيد')}</div>
  <div class="pjmn" id="pj_m" ${PJV.m?'':'hidden'}>${pm}${lk?'':`<button class="btn ghost" data-act="cats">التصنيفات (${L.cats.length})</button><button class="btn ghost" data-act="import">استيراد إكسل</button>`}<button class="btn xl" data-act="xexp">تصدير إكسل</button></div>
- ${lk?`<div class="lockb">المشروع مقفل${L.closedAt?' من '+dshow(L.closedAt):''} — للعرض فقط</div>`:''}
+ ${lk?`<div class="lockb">${L.svc?'الخدمة مقفلة':'المشروع مقفل'}${L.closedAt?' من '+dshow(L.closedAt):''} — للعرض فقط</div>`:''}
  <div class="pjs" id="lsum"></div>
- <div class="tools">${lk?'':`<button class="btn in" data-act="add" data-k="${k}" data-type="in">+ دخل</button><button class="btn out" data-act="add" data-k="${k}" data-type="out">+ مصروف</button>`}<button class="btn ghost" data-act="pay">دفعات العقد</button></div>
+ <div class="tools">${lk?'':`<button class="btn in" data-act="add" data-k="${k}" data-type="in">+ دخل</button><button class="btn out" data-act="add" data-k="${k}" data-type="out">+ مصروف</button>`}${k.startsWith('p:')?'<button class="btn ghost" data-act="pay">دفعات العقد</button>':''}</div>
  <div class="pjq"><input data-f="q" type="search" value="${esc(F[k].q)}" placeholder="ابحث في الملاحظة…" aria-label="بحث في الملاحظة"><button type="button" class="pjm" id="pj_fb" data-act="pjfil" aria-expanded="${!!PJV.f}"></button></div>`}
 /* بطاقة حركة: سطرين، والباقي ينفتح بالضغط */
 function pjRow(k,x,lk){
