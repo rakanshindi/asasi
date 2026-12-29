@@ -35,21 +35,27 @@ jobs:
         if: steps.key.outputs.ok
         with:
           node-version: 20
-      - name: تجهيز
+      - name: المكتبات المحفوظة
+        id: lib
         if: steps.key.outputs.ok
+        uses: actions/cache@v4
+        with:
+          path: .github/push/node_modules
+          key: push-lib-1
+      - name: تجهيز
+        if: steps.key.outputs.ok && steps.lib.outputs.cache-hit != 'true'
         run: cd .github/push && npm install --no-save --silent firebase-admin@13 web-push@3
-      - name: إرسال الإشعارات
+      # النقل والإشعارات مع بعض عشان النقل ما ينتظر. وتعطل النقل ما يوقف الإشعارات
+      - name: إرسال الإشعارات ونقل العقارات لإدارة الأملاك
         if: steps.key.outputs.ok
         env:
           TEST_ALL: ${{ inputs.test_all }}
-        run: node .github/push/remind.mjs
-      # نقل عقود العقارات لموقع إدارة الأملاك. لو تعطل ما يوقف الإشعارات
-      - name: نقل العقارات لإدارة الأملاك
-        if: steps.key.outputs.ok
-        continue-on-error: true
-        env:
           AMLAK_SERVICE_ACCOUNT: ${{ secrets.AMLAK_SERVICE_ACCOUNT }}
-        run: node .github/push/gh.mjs
+        run: |
+          node .github/push/gh.mjs & g=$!
+          r=0; node .github/push/remind.mjs || r=$?
+          wait $g || echo "::warning::تعطل نقل العقارات"
+          exit $r
       - name: حفظ مفتاح الإشعارات العام (أول مرة فقط)
         if: steps.key.outputs.ok
         run: |
