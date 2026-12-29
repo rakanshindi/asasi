@@ -1,5 +1,5 @@
 // ينقل عقود العقارات من أساسي إلى إدارة الأملاك (قسم أملاك شركة غسان القابضة). باتجاه واحد فقط، وما يكتب شي في أساسي.
-// ينتقل فقط العمائر اللي اختارها المدير في إدارة الأملاك (sync/cfg). السجل عام فنكتب أعداد فقط بدون أسماء
+// كل العمائر المسجلة في العقارات تنتقل تلقائي. السجل عام فنكتب أعداد فقط بدون أسماء
 import crypto from "node:crypto";
 export const OWN = "gh", OWN_NAME = "شركة غسان القابضة";
 const N = x => { const n = parseFloat(String(x ?? "").replace(/[٠-٩]/g, c => "٠١٢٣٤٥٦٧٨٩".indexOf(c)).replace(/[,،\s]/g, "")); return isFinite(n) ? n : 0; };
@@ -60,7 +60,7 @@ const all = async q => Object.fromEntries((await q.get()).docs.map(d => [d.id, d
 export async function sync(src, dst, log = console.log) {
   const live = (await src.doc("akar/live").get()).data(); if (!live?.json) return log("العقارات: ما فيه بيانات");
   const D = JSON.parse(live.json); if (!Array.isArray(D.b) || !D.b.length) return log("العقارات: البيانات فاضية، ما تغير شي");
-  const cfg = (await dst.doc("sync/cfg").get()).data() || {}, st = (await dst.doc("sync/state").get()).data() || {}, ids = cfg.b || [];
+  const cfg = (await dst.doc("sync/cfg").get()).data() || {}, st = (await dst.doc("sync/state").get()).data() || {}, ids = D.b.map(b => b.id);
   const key = hash([live.json, ids, 1]); if (st.key === key) return log("العقارات: ما فيه جديد");
   const [cons, people] = await Promise.all([all(dst.collection("cons").where("own", "array-contains", OWN)), all(dst.collection("people"))]);
   const { out, files, moved } = plan(D, ids, { cons, people }), names = D.b.map(b => ({ id: b.id, n: b.n || "بدون اسم" }));
