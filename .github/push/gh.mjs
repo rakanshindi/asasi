@@ -18,6 +18,8 @@ export function leaseEnd(a) {
 }
 // "شقة 101" تصير "101" لأن الموقع يكتب كلمة وحدة قبلها
 const uno = s => String(s || "").replace(/^\s*(شقة|شقه|وحدة|وحده)\s*/, "").trim() || "بدون رقم";
+// رقم حساب الكهرباء: على الشقة (u.ea) وعلى العمارة للخدمة (b.sea). الفاضي ما ينكتب
+const ea = (k, v) => { const s = String(v ?? "").trim(); return s ? { [k]: s } : {}; };
 // يبني المستندات المطلوبة من بيانات العقارات. have: الأشخاص والعقود الموجودة في إدارة الأملاك
 export function plan(src, ids, have) {
   const out = { props: {}, propfin: {}, units: {}, cons: {}, fin: {}, people: {} }, files = {}, own = [OWN], moved = [];
@@ -39,16 +41,16 @@ export function plan(src, ids, have) {
   }
   const taken = new Set();
   for (const b of list) {
-    const p = "g_" + b.id; out.props[p] = { name: b.n || "بدون اسم", city: "", own, sh: { [OWN]: 100 }, on: { [OWN]: OWN_NAME }, ts: 0 }; out.propfin[p] = { fee: 0, own };
-    for (const u of b.u || []) out.units["g_" + u.id] = { p, no: uno(u.n), own };
+    const p = "g_" + b.id; out.props[p] = { name: b.n || "بدون اسم", city: "", own, sh: { [OWN]: 100 }, on: { [OWN]: OWN_NAME }, ts: 0 }; out.propfin[p] = { fee: 0, own, ...ea("sea", b.sea) };
+    for (const u of b.u || []) out.units["g_" + u.id] = { p, no: uno(u.n), own, ...ea("ea", u.ea) };
   }
   for (const { b, a, ph, id, t } of rows) {
     const p = "g_" + b.id, name = ppl[t].name, un = (b.u || []).find(u => u.id === a.uid); let u = un ? "g_" + un.id : "g_x" + a.id; const no = uno(un?.n || a.un || a.n);
     // شقة عليها عقدين ساريين: كل عقد يبان لحاله
-    if (!a.cl && taken.has(u)) u = "g_x" + a.id; if (!a.cl) taken.add(u); if (!out.units[u]) out.units[u] = { p, no, own };
+    if (!a.cl && taken.has(u)) u = "g_x" + a.id; if (!a.cl) taken.add(u); if (!out.units[u]) out.units[u] = { p, no, own, ...(a.cl ? {} : ea("ea", un?.ea)) };
     const base = { u, p, own, t }, h = hash([a.cf, a.id, a]), pays = (a.p || []).filter(x => N(x.m)).map(x => { const d = dt(x.d) || "—"; return { d, a: N(x.m), ...(x.ok ? { paid: true, pd: d } : {}) }; });
     if (N(a.dp)) pays.unshift({ d: dt(a.s) || "—", a: N(a.dp), paid: true, pd: dt(a.s) || "—", dp: true });
-    out.cons[id] = { ...base, tn: String(a.tn).trim(), un: no, pn: b.n || "", s: dt(a.s) || "—", e: leaseEnd(a) || "—", ...(a.cl ? { end: "انتهى" } : {}), cur: !a.cl, docs: have.cons[id]?.docs || [] };
+    out.cons[id] = { ...base, tn: String(a.tn).trim(), un: no, pn: b.n || "", s: dt(a.s) || "—", e: leaseEnd(a) || "—", ...(a.cl ? { end: "انتهى" } : {}), cur: !a.cl, ...(a.cl ? {} : ea("ea", un?.ea)), docs: have.cons[id]?.docs || [] };
     out.fin[id] = { ...base, rent: N(a.r), n: N(a.np), pays, ...(String(a.tid || "").trim() ? { tid: String(a.tid).trim() } : {}) };
     files[id] = { key: "a_" + a.id, name: a.cf || "", h };
   }
@@ -63,7 +65,7 @@ export async function sync(src, dst, log = console.log) {
   const live = (await src.doc("akar/live").get()).data(); if (!live?.json) return log("العقارات: ما فيه بيانات");
   const D = JSON.parse(live.json); if (!Array.isArray(D.b) || !D.b.length) return log("العقارات: البيانات فاضية، ما تغير شي");
   const cfg = (await dst.doc("sync/cfg").get()).data() || {}, st = (await dst.doc("sync/state").get()).data() || {}, ids = D.b.map(b => b.id);
-  const key = hash([live.json, ids, 3]); if (st.key === key) return log("العقارات: ما فيه جديد");
+  const key = hash([live.json, ids, 4]); if (st.key === key) return log("العقارات: ما فيه جديد");
   const [cons, people] = await Promise.all([all(dst.collection("cons").where("own", "array-contains", OWN)), all(dst.collection("people"))]);
   const { out, files, moved } = plan(D, ids, { cons, people }), names = D.b.map(b => ({ id: b.id, n: b.n || "بدون اسم" }));
   const now = { cons, people }; for (const c of ["props", "propfin", "units", "fin"]) now[c] = await all(dst.collection(c).where("own", "array-contains", OWN));
