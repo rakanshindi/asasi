@@ -998,7 +998,12 @@ async function runSave(){if(!canW||!lastJson)return;
       // إلغاء: نرجع لآخر نسخة محفوظة في السحابة
       window.LGP.length=0;A.setD(A.norm(JSON.parse(lastJson)));A.refresh();svBusy--;svUI(svBusy?'wait':'');setSt('✓ متصل بالسحابة');toast2('ما انحفظ التعديل، رجعت الصفحة زي ما كانت');return}
     if(r==='again')continue;break}
-  svBusy--;svUI(svBusy?'wait':'');setSt('✓ تم الحفظ في السحابة')}
+  svBusy--;svUI(svBusy?'wait':'');setSt('✓ تم الحفظ في السحابة');amPing()}
+/* بعد الحفظ ينبه خدمة النقل عشان توصل العقود لموقع إدارة الأملاك على طول. ما ينرسل معه أي بيانات، ولو تعطل يشتغل النقل كل 5 دقايق.
+   التعديلات المتتالية تنجمع: تنبيه واحد بعد 4 ثواني، وما يتكرر قبل 45 ثانية */
+let amT=0,amLast=0;const amGo=()=>{clearTimeout(amT);amT=0;amLast=Date.now();fetch('https://script.google.com/macros/s/AKfycbzAJq_jahlU23m4onUB4B4lCXxQfr1sk3271QA01jwV-4seT-B4KC2DAqUhYwgEQeGVkg/exec?s=a',{method:'POST',mode:'no-cors',keepalive:true,credentials:'omit'}).catch(()=>{})};
+const amPing=()=>{if(!amT)amT=setTimeout(amGo,Math.max(4000,amLast+45000-Date.now()))};
+addEventListener('pagehide',()=>{if(amT)amGo()});
 const toast2=m=>{const e=document.getElementById('toast');if(!e)return;e.textContent=m;e.style.display='block';setTimeout(()=>{e.style.display='none'},2600)};
 window.cloudSave=()=>{
   if(!canW)return;if(!lastJson){setSt('⚠ لم يُحفظ');alert('ما انحفظ: بيانات السحابة ما وصلت بعد. تأكد من النت وانتظر لين تظهر العمائر.');A.refresh();return}
