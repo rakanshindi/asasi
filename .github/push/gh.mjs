@@ -63,7 +63,7 @@ export async function sync(src, dst, log = console.log) {
   const live = (await src.doc("akar/live").get()).data(); if (!live?.json) return log("العقارات: ما فيه بيانات");
   const D = JSON.parse(live.json); if (!Array.isArray(D.b) || !D.b.length) return log("العقارات: البيانات فاضية، ما تغير شي");
   const cfg = (await dst.doc("sync/cfg").get()).data() || {}, st = (await dst.doc("sync/state").get()).data() || {}, ids = D.b.map(b => b.id);
-  const key = hash([live.json, ids, 2]); if (st.key === key) return log("العقارات: ما فيه جديد");
+  const key = hash([live.json, ids, 3]); if (st.key === key) return log("العقارات: ما فيه جديد");
   const [cons, people] = await Promise.all([all(dst.collection("cons").where("own", "array-contains", OWN)), all(dst.collection("people"))]);
   const { out, files, moved } = plan(D, ids, { cons, people }), names = D.b.map(b => ({ id: b.id, n: b.n || "بدون اسم" }));
   const now = { cons, people }; for (const c of ["props", "propfin", "units", "fin"]) now[c] = await all(dst.collection(c).where("own", "array-contains", OWN));
@@ -86,14 +86,22 @@ export async function sync(src, dst, log = console.log) {
   for (const c of ["props", "propfin", "units", "cons", "fin"]) for (const id in now[c]) if (id.startsWith("g_") && !out[c][id]) { ops.push([c, id, null]); if (c === "cons") { await drop(dst, now[c][id].docs || []); delete fh[id]; } }
   for (const id in people) if (people[id].kind === "tenant" && !out.people[id] && (people[id].ps || []).some(x => x.startsWith("g_"))) ops.push(["people", id, { ...people[id], ps: people[id].ps.filter(x => !x.startsWith("g_")) }]);
   // تغير الجوال: ينتقل الدخول للرقم الجديد بنفس الرقم السري
-  let busy = 0;
+  let busy = 0, back = 0;
+  // كل دخول له صاحب (users.e). ما ننقل رقم إلا إذا كان لنفس المستأجر
+  const users = await all(dst.collection("users")), refOf = Object.fromEntries(Object.values(users).map(u => [u.e, u.ref]));
+  // رقم مستأجر مربوط بحساب شخص ثاني: يرجع لجوال صاحبه المسجل إذا كان بدون دخول
+  for (const t in out.people) {
+    const h = out.people[t].phone; if (!h || out.people[t].kind !== "tenant") continue; const l = await dst.doc("logins/" + h).get(), ref = l.exists && refOf[l.data().e]; if (!ref || ref === t) continue;
+    const real = (people[ref] || (await dst.doc("staff/" + ref).get()).data())?.phone; if (!real || real === h || (await dst.doc("logins/" + real).get()).exists) { busy++; continue; }
+    ops.push(["logins", real, l.data()], ["logins", h, null]); back++;
+  }
   for (const m of moved) {
-    const [a, b] = await Promise.all([dst.doc("logins/" + (m.from || "-")).get(), dst.doc("logins/" + m.to).get()]); if (!a.exists) continue; if (b.exists) { busy++; continue; }
+    const [a, b] = await Promise.all([dst.doc("logins/" + (m.from || "-")).get(), dst.doc("logins/" + m.to).get()]); if (!a.exists || refOf[a.data().e] !== m.t) continue; if (b.exists) { busy++; continue; }
     ops.push(["logins", m.to, a.data()], ["logins", m.from, null]);
   }
   for (let i = 0; i < ops.length; i += 400) { const w = dst.batch(); for (const [c, id, d] of ops.slice(i, i + 400)) d ? w.set(dst.doc(`${c}/${id}`), d) : w.delete(dst.doc(`${c}/${id}`)); await w.commit(); }
   await dst.doc("sync/state").set({ key, names, fh, at: Date.now(), on: ids });
-  log(`العقارات: تحديثات ${ops.length}، ملفات ${nf}، عقود ${Object.keys(out.cons).length}${busy ? `، جوال مستخدم ${busy}` : ""}`);
+  log(`العقارات: تحديثات ${ops.length}، ملفات ${nf}، عقود ${Object.keys(out.cons).length}${busy ? `، جوال مستخدم ${busy}` : ""}${back ? `، دخول رجع لصاحبه ${back}` : ""}`);
 }
 async function drop(db, docs) { for (const f of docs) for (let i = 0; i < f.k; i++) await db.doc(`blobs/${f.fid}_${i}`).delete(); }
 
