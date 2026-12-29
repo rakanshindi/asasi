@@ -43,6 +43,13 @@ jobs:
         env:
           TEST_ALL: ${{ inputs.test_all }}
         run: node .github/push/remind.mjs
+      # نقل عقود العقارات لموقع إدارة الأملاك. لو تعطل ما يوقف الإشعارات
+      - name: نقل العقارات لإدارة الأملاك
+        if: steps.key.outputs.ok
+        continue-on-error: true
+        env:
+          AMLAK_SERVICE_ACCOUNT: ${{ secrets.AMLAK_SERVICE_ACCOUNT }}
+        run: node .github/push/gh.mjs
       - name: حفظ مفتاح الإشعارات العام (أول مرة فقط)
         if: steps.key.outputs.ok
         run: |
