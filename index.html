@@ -111,6 +111,7 @@ form label input,.fld input,.fld select,.fld textarea{margin-top:4px;color:var(-
 .ic svg{width:22px;height:22px}
 .tap{font-size:12px;font-weight:700;color:var(--mute);background:var(--card2);border-radius:20px;padding:3px 10px}
 .c-personal .ic{background:#3c6e8f}.c-projects .ic{background:var(--gold)}.c-services .ic{background:#3f7f6b}.c-office .ic{background:var(--pri)}.c-contracting .ic{background:#8a5a3c}.c-assets .ic{background:#6b5b8a}.c-payroll .ic{background:#4d7a4a}.c-holds .ic{background:#9a6b2f}.c-ins .ic{background:#2f7d5b}.seg.t2 button.on{border-color:var(--pri);background:var(--card2);color:var(--pri)}.c-akar .ic{background:#2b7a78}a.cmain{text-decoration:none;color:inherit}.c-dues .ic{background:#a0522d}
+.sg{border:2px solid var(--in);background:var(--inBg);border-radius:14px;padding:12px;margin:0 0 12px}.sg.lk{border-color:var(--or);background:var(--orBg)}.sg h4{margin:0 0 6px;font-size:16px;font-weight:800;color:var(--in)}.sg.lk h4{color:var(--or)}.sg .btn:not(.pri){background:var(--card)}.sg p{margin:0 0 8px;font-size:14px;overflow-wrap:anywhere}.sg .sgn{font-size:17px;font-weight:800}.sg .sgb{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.sg .sgb .btn{flex:1 1 130px}.sg .trl{max-height:230px;overflow:auto}.sg.mini{border-width:1px;padding:8px 12px;display:flex;align-items:center;gap:8px;justify-content:space-between}.sg.mini p{margin:0;font-size:13px}.sg.mini .btn{flex:none}
 .trl{display:flex;flex-direction:column;gap:6px;margin:0 0 4px}.trl button{border:2px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font:inherit;padding:8px 12px;text-align:start;cursor:pointer}.trl button.on{border-color:var(--pri);background:var(--card2)}.trl button:disabled{opacity:.55;cursor:default}.trl b,.trl small{display:block;overflow-wrap:anywhere}#iw_tn,#iw_mn{margin:0 0 12px}.trs{max-height:230px;overflow:auto}.seg.t3w{grid-template-columns:repeat(3,1fr)}
 .lkb{display:inline-block;border:0;cursor:pointer;font:inherit;font-size:12px;font-weight:700;padding:3px 10px;border-radius:20px;background:var(--inBg);color:var(--in);margin:3px 4px;text-align:start}.lkb.big{font-size:13px;padding:7px 12px;margin:0 0 10px}.lgr{display:flex;gap:10px;flex-wrap:wrap;align-items:baseline;padding:8px 12px;margin:0;border-bottom:1px solid var(--line);font-size:14px}.lgr:last-child{border-bottom:0}.lgr time{color:var(--mute);font-size:12px;direction:ltr}.lgr b{color:var(--pri)}.lgr span{white-space:pre-line;overflow-wrap:anywhere;min-width:0}.lgb{flex:none;width:36px;height:36px;padding:0;border:1px solid var(--line);border-radius:10px;background:var(--card);font-size:16px;line-height:1;cursor:pointer}.inb{display:inline-flex;align-items:center;justify-content:center;gap:6px}.inb svg{width:18px;height:18px;flex:none}.inb .nw{white-space:nowrap}.inq{position:relative;margin-bottom:10px}.inq input{width:100%;padding-inline-end:48px}.inq input:focus{transform:none!important;z-index:1!important}.inq .icon-b{position:absolute;z-index:15;inset-inline-end:5px;top:50%;transform:translateY(-50%);width:34px;height:34px;min-height:0}.inq .icon-b[hidden]{display:none}.hdw{grid-column:1/-1;font-size:13px;color:var(--mute);background:var(--card2);border-radius:10px;padding:6px 10px;margin:4px 0;line-height:1.7}.hdw b{color:var(--ink)}.hdl{display:flex;gap:6px;align-items:center;justify-content:space-between;padding:2px 0;border-bottom:1px dashed var(--line)}.hdl:last-child{border:0}.hdb{display:flex;gap:4px;flex:none}.hdb .icon-b{width:32px;height:32px;min-height:0}.rc.lnk{background:none;border:0;padding:0;font:inherit;font-weight:800;cursor:pointer;color:inherit;text-decoration:underline}
 .cn{font-size:19px;font-weight:800}
@@ -2582,14 +2583,28 @@ function inRecModal(id,pick){
  <label class="fld">ملاحظة<textarea id="ir_n" rows="2">${esc(r?r.note||'':'')}</textarea></label>
  <div class="mact"><button class="btn pri" data-act="inrecsave">حفظ</button><button class="btn" data-act="close">إلغاء</button></div>`);
 }
+/* أول ما تنفتح نافذة السحب: لو المرسل مستأجر عندنا (برقم العقد أو الاسم) يطلع مربع واضح فوق.
+ M.sg = نتيجة البحث، M.sgs = '' ما قرر بعد، 'yes' هذا هو (M.sgk العمارة|المستأجر)، 'no' مكان ثاني. ما ينحفظ شي إلا بزر السحب */
+function sgInit(r,nm){M.sg=null;M.sgs='no';M.sgk='';if(!S.akOk||!S.ak)return;const m=trMatch('*',[r.note||''],nm);if(!m.L.length)return;
+ M.sg={how:m.how,k:m.L.map(trKey)};if(m.L.some(x=>x.un>0))M.sgs=''}
+const sgGet=k=>{const [b,a]=String(k).split('|'),B=akB(b),A=B&&B.a.find(y=>y.id===a);return A?{b:B,a:A,un:trRest(A)}:null};
+const sgOn=()=>!!M.sg&&M.iwt==='in'&&M.sgs!=='no';
+function sgUI(){const el=$('#iw_sg');if(!el)return;el.hidden=!M.sg||M.iwt!=='in';if(el.hidden)return;
+ const L=M.sg.k.map(sgGet).filter(Boolean),one=L.length===1?L[0]:null,like=!['num','name'].includes(M.sg.how)||!!(one&&one.a.cl),nm=x=>esc(trTn(x.b,x.a)),
+ ln=x=>`<p>${esc(x.b.n)} · عقد ${esc(x.a.tc||'بدون رقم')}${x.a.cl?' · <b class="cout">عقده مقفل</b>':''}</p>`,no='<button type="button" class="btn" data-act="sgno">لا، مكان ثاني</button>';
+ el.className='sg'+(like?' lk':'')+(M.sgs==='no'?' mini':'');
+ if(M.sgs==='yes'){const x=sgGet(M.sgk);el.innerHTML=x?`<h4>ينزل على المستأجر</h4><p class="sgn">${nm(x)}</p>${ln(x)}${trPv(x.a,x.un)}<div class="sgb"><button type="button" class="btn" data-act="sgback">تغيير الاختيار</button></div>`:'';return}
+ if(M.sgs==='no'){const can=L.some(x=>x.un>0);el.innerHTML=`<p>${one?(like?'اسم مشابه: ':'مستأجر مطابق: ')+nm(one)+'، '+esc(one.b.n):'فيه '+(like?'أسماء مشابهة':'أكثر من عقد مطابق')+' في المستأجرين'}${can?'':'، لكن ما بقى عليه دفعات'}</p>${can?'<button type="button" class="btn sm" data-act="sgback">رجوع له</button>':''}`;return}
+ const why={num:'رقم العقد مكتوب في الملاحظة',name:'الاسم مطابق',like:'الاسم يشبهه',note:'اسمه مكتوب في الملاحظة'}[M.sg.how];
+ el.innerHTML=`<h4>${like?'اسم مشابه، تأكد':one?'فيه مستأجر مطابق':'فيه أكثر من عقد مطابق، اختر'}</h4>${one?`<p class="sgn">${nm(one)}</p>${ln(one)}<p>باقي عليه <b class="num">${fmt(one.un)}</b> · ${why}</p>`:`<p>${why}</p><div class="trl">${L.map(x=>trBtn('sgyes',trKey(x),false,x,1,!(x.un>0))).join('')}</div>`}<div class="sgb">${one?`<button type="button" class="btn pri" data-act="sgyes" data-k="${esc(trKey(one))}">نعم، هذا هو</button>`:''}${no}</div>`}
 /* نافذة السحب، وهي نفسها للتعديل (x) */
 function inWModal(rid,x){
  const r=HD().irec.find(y=>y.id===rid);if(!r)return;const rem=inRem(r,x?.id),locs=inLocs().filter(l=>x||!l.k.startsWith('b:')),nm=inAcc(r.acc)?.name||'';
- M={iwr:rid,iwx:x?.id||null,iwt:x&&x._ret?'ret':'in',iwv:x&&!x._ret?(enVat(x)>0?'y':'n'):''};
+ M={iwr:rid,iwx:x?.id||null,iwt:x&&x._ret?'ret':'in',iwv:x&&!x._ret?(enVat(x)>0?'y':'n'):''};if(!x)sgInit(r,nm);
  const hs=HD().hacc.slice().sort((a,b)=>a.name.localeCompare(b.name,'ar')),same=x?x.hacc:inHl(inAcc(r.acc))?.id;
  modal(`<h3>${x?'تعديل سحب':'سحب حوالة'} — ${esc(nm)}</h3>
  <p class="rd" style="margin-top:-6px">الحوالة <b class="num">${fmt(r.amount)}</b> · المتاح للسحب <b class="num cin">${fmt(rem)}</b></p>
- ${x?'':`<div class="seg t2" id="iwseg"><button data-act="inwt" data-t="in" class="on">دخل في مكانه</button><button data-act="inwt" data-t="ret">مرتجع من شخص</button></div>`}
+ ${x?'':`<div class="seg t2" id="iwseg"><button data-act="inwt" data-t="in" class="on">دخل في مكانه</button><button data-act="inwt" data-t="ret">مرتجع من شخص</button></div><div id="iw_sg" hidden></div>`}
  <div class="g2"><label class="fld">المبلغ<input id="iw_a" inputmode="decimal" value="${x?x.amount:rem}"></label><label class="fld">التاريخ<input type="date" id="iw_d" value="${x?x.date||'':r.date||''}"></label></div>
  <div id="iw_in"><label class="fld">المكان<select id="iw_k"><option value="">— اختر المكان —</option>${!x&&(S.ak?.b||[]).length?lkOpt('b:*','عقارات'):''}${locs.map(l=>`<option value="${esc(l.k)}" ${x&&x._k===l.k?'selected':''}>${esc(l.n)}</option>`).join('')}</select></label>
  <div id="iw_tn" hidden></div><div id="iw_mn" hidden></div>
@@ -2601,7 +2616,7 @@ function inWModal(rid,x){
  <div class="mact"><button class="btn pri" data-act="inwsave">${x?'حفظ التعديل':'سحب'}</button><button class="btn" data-act="close">إلغاء</button></div>`);
  CBX.e_c=x&&x._k||'';inWUI();
 }
-function inWUI(){const k=$('#iw_k')?.value||'';$('#iw_in').hidden=M.iwt!=='in';$('#iw_rt').hidden=M.iwt!=='ret';$('#iw_cv').hidden=k.startsWith('b:');inTenUI();
+function inWUI(){const k=$('#iw_k')?.value||'';$('#iw_in').hidden=M.iwt!=='in'||sgOn();sgUI();$('#iw_rt').hidden=M.iwt!=='ret';$('#iw_cv').hidden=k.startsWith('b:');inTenUI();
  document.querySelectorAll('#iwseg button').forEach(b=>b.classList.toggle('on',b.dataset.t===M.iwt));document.querySelectorAll('#iw_vs button').forEach(b=>b.classList.toggle('on',b.dataset.v===M.iwv))}
 const inEModal=id=>{const x=inAll().find(y=>y.id===id);if(x&&!inLk([x]))x._ten?inTenModal(x):inWModal(x.inh,x)};
 document.addEventListener('change',e=>{
@@ -2611,7 +2626,7 @@ document.addEventListener('change',e=>{
  if(e.target.id==='iw_b'){M.iwb=e.target.value;M.iwe='';inManKeep();if(M.nt)M.nt.u='';$('#iw_mn').innerHTML='';inManUI()}
  if(e.target.id==='iw_k'){CBX.e_c=e.target.value;const i=$('#e_c');if(i){i.value='';$('#e_c_l').hidden=true}inWUI()}
 });
-document.addEventListener('input',e=>{if((e.target.id==='iw_n'||e.target.id==='iw_a')&&$('#iw_tn'))inTenUI()});
+document.addEventListener('input',e=>{if((e.target.id==='iw_n'||e.target.id==='iw_a')&&$('#iw_tn')){inTenUI();if(e.target.id==='iw_a'&&M.sgs==='yes')sgUI()}});
 document.addEventListener('mousedown',e=>{const it=e.target.closest?.('.sxo[data-v="__new"]'),i=it&&$({ia_s:'#ia_n',ha_s:'#ha_n'}[it.closest('.cbx')?.parentElement?.querySelector('select')?.id]||'#ix_n');if(i){const t=it.closest('.cbx').querySelector('.sxi').value.trim();if(t)i.value=t}},true);
 const inAct={
  inaccm:d=>{if(S.prOk&&isAdmin())inAccModal(d.id)},
@@ -2648,6 +2663,9 @@ const inAct={
  inwm:d=>inWModal(d.id),
  inwt:d=>{M.iwt=d.t;inWUI()},
  inwv:d=>{M.iwv=d.v;inWUI()},
+ sgyes:d=>{M.sgs='yes';M.sgk=d.k;inWUI()},
+ sgno:()=>{M.sgs='no';M.sgk='';inWUI()},
+ sgback:()=>{M.sgs='';M.sgk='';inWUI()},
  inwc:d=>{M.iwc=d.k;M.iwman=d.k==='man';inTenUI()},
  inwm2:d=>{M.iww2=d.v;inManUI()},
  inwe:d=>{M.iwe=d.k;const l=$('.trs'),t=l?.scrollTop||0;inManUI();if($('.trs'))$('.trs').scrollTop=t},
@@ -2662,6 +2680,7 @@ const inAct={
    const rec={...base,hacc:h};
    if(x)return edAsk(`حفظ التعديل: مرتجع ${fmt(a)} ← رصيد ${ha.name}؟`,()=>{const it=HD().iret.find(y=>y.id===xid);if(it){Object.assign(it,rec,{editedBy:me.name});done('تم التعديل')}});
    return ask(`مرتجع ${fmt(a)} من "${nm}"؟ ينقص رصيد "${ha.name}" من ${fmt(hr)} إلى ${fmt(r2(hr-a))}، وما ينحسب دخل.`,'سحب',()=>{HD().iret.push({id:uid(),...rec,by:me.name,at:Date.now()});done('تم، ونقص رصيد '+ha.name)})}
+  if(!x&&sgOn()){if(M.sgs!=='yes')return toast('اختر المستأجر، أو اضغط: لا، مكان ثاني');const [tb,ta]=M.sgk.split('|');return inTenSave(r,null,tb,ta,base,edAsk)}
   let k=$('#iw_k').value;if(!k)return toast('اختر المكان');const ib=k.startsWith('b:');
   if(ib&&!x){inTenUI();if(!M.iwc)return toast('اختر ينزل على مين');if(M.iwc!=='man'){const [tb,ta]=M.iwc.split('|');return inTenSave(r,null,tb,ta,base,edAsk)}
    if(!akB(M.iwb))return toast('اختر العمارة');if(!M.iww2)return toast('اختر: يومي أو مستأجر موجود أو مستأجر جديد');
