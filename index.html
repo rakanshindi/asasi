@@ -1304,6 +1304,23 @@ function payrollHTML(){
 }
 /* رقم الحساب البنكي للموظف: للمدير بس، يظهر في المسيّر وقائمة الموظفين ونافذة الصرف */
 const empBk=e=>e&&e.bank?`<div class="bkn"><span>${/^SA/.test(e.bank)?'آيبان':'رقم الحساب'}: <b class="num" dir="ltr">${esc(bkFmt(e.bank))}</b></span><button type="button" class="btn sm" data-act="prbkcp" data-id="${e.id}">نسخ</button></div>`:'';
+/* طريقة الصرف: تحويل (بدون صورة) أو كاش (لازم صورة الكشف وعليه توقيع الموظف) */
+const WAYN={bank:'تحويل',cash:'كاش'};
+const wayTag=c=>!c.paid||!c.s.way?'':c.s.way==='bank'?' <span class="tag">تحويل</span>':c.s.sig?` <button type="button" class="tag ref" style="border:1px solid currentColor;font-family:inherit;cursor:pointer;min-height:30px" data-act="prsig" data-id="${c.s.emp}">كاش، موقّع ✓</button>`:' <span class="tag">كاش</span>';
+/* صورة الكشف الموقّع: في backups/sig_… لأنه المكان اللي قواعده للمدير بس. الحذف هناك ممنوع، فالصورة القديمة تتفرّغ */
+const SIGC={};
+const sigImg={
+ async put(id,url){if(CLOUD)await db.collection('backups').doc(id).set({d:url,by:me.id,at:Date.now()});SIGC[id]=url},
+ async get(id){if(SIGC[id]||!CLOUD)return SIGC[id]||null;const s=await db.collection('backups').doc(id).get(),d=s.exists?s.data().d:'';if(d)SIGC[id]=d;return d||null},
+ async up(id,url){svBusy++;svUI('wait');let t;
+  try{if(CLOUD&&navigator.onLine===false)throw {code:'offline'};await Promise.race([sigImg.put(id,url),new Promise((_,no)=>{t=setTimeout(()=>no({code:'timeout'}),40000)})]);return true}
+  catch(e){console.error('sig',e);toast('ما انرفعت الصورة وما تغيّر شي. تأكد من النت وجرب مرة ثانية');return false}
+  finally{clearTimeout(t);svBusy--;svUI(svBusy?'wait':'')}},
+ /* نفرّغ القديمة بعد ما يتأكد الحفظ إنها ما عادت مربوطة بالراتب */
+ async clean(sid,id){if(!id)return;if(CLOUD)await svChain;const c=CLOUD?RAW.PY[sid]:PRL().slips.find(x=>x.id===sid);if(c&&c.sig===id)return;delete SIGC[id];if(CLOUD)db.collection('backups').doc(id).set({d:'',by:me.id,at:Date.now()}).catch(()=>{})}
+};
+async function sigPrep(f){const u=await blobURL(await fitImg(isPdfF(f)?(await pdfToImg(f)).blob:f,1));if(u.length>900000)throw new Error('size');return u}
+const sigPick=(id,t,c)=>`<label class="btn ${c||'pri'}" style="cursor:pointer;margin:0">${t}<input type="file" id="${id}" accept="image/*,application/pdf,.pdf" style="position:absolute;width:1px;height:1px;opacity:0"></label>`;
 function prRunHTML(){
  const m=RV.month,rows=monthRows(m),t=runSum(rows),un=rows.filter(x=>!x.c.paid);
  const box=(n,v,c)=>`<div class="sbox ${c||''}"><span>${n}</span><b class="num">${fmt(v)}</b></div>`;
@@ -1311,7 +1328,7 @@ function prRunHTML(){
  <div class="sum s4">${box('الرواتب والإضافات',t.g)}${box('الخصومات',t.d,'o')}${box('الصافي',t.n,'i')}${box('باقي بدون صرف',t.r)}</div>
  <div class="tools">${un.length?`<button class="btn pri" data-act="prpayall">صرف الجميع (${un.length})</button>`:''}<button class="btn xl" data-act="prxrun">تصدير إكسل</button></div>
  <div class="panel"><h3><span>مسيّر ${mName(m)}</span><span class="rd">${rows.length} موظف</span></h3>${rows.length?rows.map(({e,c})=>`<div class="prr${c.paid?' paid':''}">
-  <div class="prn"><span class="rc">${esc(e.name)}</span> <span class="tag ${c.paid?'ref':'pend'}">${c.paid?'تم الصرف '+dshow(c.s.payDate):'لم يُصرف'}</span>${c.paid&&c.s.old?' <span class="tag">مسجل من قبل</span>':''}${!c.paid&&e.start&&e.start.slice(0,7)===m&&+e.start.slice(8)>1?` <span class="tag">باشر ${dshow(e.start)}</span>`:''}${empBal(e.id)>0?`<br><span class="rn">باقي السلفة: <b class="num">${fmt(empBal(e.id))}</b>${c.i?` · مخصوم هذا الشهر: <b class="num">${fmt(c.i)}</b>`:''}</span>`:''}${empBk(e)}</div>
+  <div class="prn"><span class="rc">${esc(e.name)}</span> <span class="tag ${c.paid?'ref':'pend'}">${c.paid?'تم الصرف '+dshow(c.s.payDate):'لم يُصرف'}</span>${wayTag(c)}${c.paid&&c.s.old?' <span class="tag">مسجل من قبل</span>':''}${!c.paid&&e.start&&e.start.slice(0,7)===m&&+e.start.slice(8)>1?` <span class="tag">باشر ${dshow(e.start)}</span>`:''}${empBal(e.id)>0?`<br><span class="rn">باقي السلفة: <b class="num">${fmt(empBal(e.id))}</b>${c.i?` · مخصوم هذا الشهر: <b class="num">${fmt(c.i)}</b>`:''}</span>`:''}${empBk(e)}</div>
   <div class="prv"><div>الراتب والبدلات<b class="num">${fmt(c.g)}</b></div><div>إضافات<b class="num cin">${fmt(c.a)}</b></div><div>خصومات<b class="num cout">${fmt(c.d+c.i)}</b></div><div>الصافي<b class="num ${c.net<0?'cout':''}">${fmt(c.net)}</b></div></div>
   <div class="pra"><button class="btn sm" data-act="prslip" data-id="${e.id}">${c.paid?'التفاصيل':'إضافة / خصم'}</button><button class="btn sm ghost" data-act="prsheet" data-id="${e.id}">كشف راتب</button>${c.paid?`<button class="btn sm ghost" data-act="prundo" data-id="${e.id}">إلغاء الصرف</button>`:`<button class="btn sm in" data-act="prpay" data-id="${e.id}">تم الصرف</button>`}</div></div>`).join(''):`<div class="empty" style="border:0">${PRL().emps.length?'ما فيه موظفين في هذا الشهر.':'أضف الموظفين أول من تبويب "الموظفون".'}</div>`}</div>`;
 }
@@ -1370,7 +1387,7 @@ function prSlipModal(eid,kind){
  ${c.adds.map((x,i)=>li(x,'adds',i)).join('')}${c.deds.map((x,i)=>li(x,'deds',i)).join('')}
  ${c.paid?(c.i?`<div class="sli"><span><b>خصم من السلفة</b></span><b class="num cout">−${fmt(c.i)}</b></div>`:''):bal>0?`<div class="sli"><span><b>خصم من السلفة</b><br><span class="rn">الباقي عليه: <b class="num">${fmt(bal)}</b></span></span><input class="insi" id="rk_cut" inputmode="decimal" value="${c.i||0}" aria-label="خصم من السلفة"></div>`:''}
  <div class="sli tot"><span>الصافي</span><b class="num ${c.net<0?'cout':''}">${fmt(c.net)}</b></div>
- ${c.paid?`<p class="rd">تم الصرف ${dshow(c.s.payDate)}${c.s.pay?' · حساب الدفع: '+esc(c.s.pay):''}${c.s.old?' · مسجل من قبل، غير محسوب في الرئيسية':''}</p>`:`<div class="paddf"><div class="seg" id="rkseg"><button data-act="prkind" data-k="ded" class="o ${M.kind==='ded'?'on':''}">خصم</button><button data-act="prkind" data-k="add" class="i ${M.kind==='add'?'on':''}">إضافة</button></div><div id="rkf"></div><button class="btn pri" style="width:100%" data-act="pritadd">إضافة للمسيّر</button></div>`}
+ ${c.paid?`<p class="rd">تم الصرف ${dshow(c.s.payDate)}${c.s.way?' · '+WAYN[c.s.way]:''}${c.s.pay?' · حساب الدفع: '+esc(c.s.pay):''}${c.s.old?' · مسجل من قبل، غير محسوب في الرئيسية':''}</p>`:`<div class="paddf"><div class="seg" id="rkseg"><button data-act="prkind" data-k="ded" class="o ${M.kind==='ded'?'on':''}">خصم</button><button data-act="prkind" data-k="add" class="i ${M.kind==='add'?'on':''}">إضافة</button></div><div id="rkf"></div><button class="btn pri" style="width:100%" data-act="pritadd">إضافة للمسيّر</button></div>`}
  <div class="mact" style="margin-top:12px">${c.paid?'':`<button class="btn in" data-act="prpay" data-id="${e.id}">تم الصرف</button>`}<button class="btn" data-act="prsheet" data-id="${e.id}">كشف راتب</button><button class="btn" data-act="closecats">إغلاق</button></div>`);
  if(!c.paid)prKindF();
 }
@@ -1381,8 +1398,8 @@ function prKindV(){const d=M.kind==='ded'&&DAYT.includes($('#rk_t').value);
 function prKindQ(){const q=$('#rk_q');if(q)q.textContent='الخصم: '+fmt(dayAmt({days:toNum($('#rk_d').value),base:$('#rk_b').value},empOf(M.slip)))}
 function ensSlip(eid,m){let s=slipOf(eid,m);if(!s){s={id:'s_'+eid+'_'+m,emp:eid,month:m,status:'draft',adds:[],deds:[],by:me.name,at:Date.now()};PRL().slips.push(s)}s.adds=s.adds||[];s.deds=s.deds||[];return s}
 /* تثبيت راتب الشهر كما هو وقت الصرف */
-function paySlip(eid,m,date,pay,old){const e=empOf(eid),c=calcSlip(e,m);if(c.paid||c.net<0)return false;const s=ensSlip(eid,m);
- Object.assign(s,{status:'paid',name:e.name,basic:+e.basic||0,housing:+e.housing||0,transport:+e.transport||0,other:+e.other||0,adds:c.adds,deds:c.deds,inst:c.inst.filter(i=>i.amount>0),net:c.net,payDate:date,pay:pay||'',old:!!old,by:me.name,paidAt:Date.now()});return true}
+function paySlip(eid,m,date,pay,old,way,sig){const e=empOf(eid),c=calcSlip(e,m);if(c.paid||c.net<0)return false;const s=ensSlip(eid,m);
+ Object.assign(s,{status:'paid',name:e.name,basic:+e.basic||0,housing:+e.housing||0,transport:+e.transport||0,other:+e.other||0,adds:c.adds,deds:c.deds,inst:c.inst.filter(i=>i.amount>0),net:c.net,payDate:date,pay:pay||'',old:!!old,way:way||'',sig:sig||'',by:me.name,paidAt:Date.now()});return true}
 
 const prAct={
  prtab:d=>{RV.tab=d.t;if(view.name!=='payroll')go('payroll');else render()},
@@ -1428,58 +1445,108 @@ const prAct={
   else{x.amount=r2(toNum($('#rk_a').value));if(!(x.amount>0))return toast('اكتب المبلغ')}
   ask(`${add?'إضافة':'خصم'} ${t}${day?' '+fmt(x.days)+' يوم':''} بمبلغ ${fmt(day?dayAmt(x,empOf(eid)):x.amount)} ${add?'لراتب':'من راتب'} ${empOf(eid).name}؟`,add?'إضافة':'خصم',()=>{if(isPaid(slipOf(eid,m)))return toast('راتب هذا الشهر مصروف');ensSlip(eid,m)[add?'adds':'deds'].push(x);save();render();prSlipModal(eid,add?'add':'ded');toast('تم الحفظ')})},
  pritdel:d=>{const eid=M.slip,m=M.month;ask2('حذف هذا البند؟','حذف',()=>{const s=slipOf(eid,m);if(!s||isPaid(s))return;s[d.g].splice(+d.i,1);save();render();prSlipModal(eid);toast('تم الحذف')})},
- prpay:d=>{const e=empOf(d.id),m=RV.month,c=calcSlip(e,m);if(c.net<0)return toast('الخصومات أكبر من الراتب، عدّلها أول');M={pay1:e.id,month:m};
-  modal(`<h3>صرف راتب ${esc(e.name)}</h3><div class="sli tot" style="margin-bottom:12px"><span>صافي ${mName(m)}</span><b class="num">${fmt(c.net)}</b></div>${empBk(e)}<div class="g2"><label class="fld">تاريخ الصرف<input type="date" id="rp_d" value=""></label><label class="fld">حساب الدفع<select id="rp_p">${prPayOpts(e.pay||'')}</select></label></div>${oldChk}<div class="mact" style="margin-top:14px"><button class="btn in" data-act="prpayok">تم الصرف</button><button class="btn" data-act="close">إلغاء</button></div>`)},
- prpayok:()=>{const id=M.pay1,m=M.month,dt=$('#rp_d').value,pay=$('#rp_p').value,old=$('#rp_o').checked,c=calcSlip(empOf(id),m);if(!dt)return toast('اختر تاريخ الصرف');
+ prpay:d=>{const e=empOf(d.id),m=RV.month,c=calcSlip(e,m);if(c.net<0)return toast('الخصومات أكبر من الراتب، عدّلها أول');M={pay1:e.id,month:m,way:'',dt:'',pay:e.pay||'',old:false,sig:null};prPayModal()},
+ prway:d=>{M.way=d.k;prWayUI()},
+ prpaysh:()=>{prPayRd();PYD=M;prAct.prsheet({id:M.pay1,sign:1})},
+ prpayback:()=>{if(!PYD)return closeM();M=PYD;PYD=null;prPayModal()},
+ prpayok:()=>{prPayRd();const X=M,id=X.pay1,m=X.month,{dt,pay,old,way}=X,c=calcSlip(empOf(id),m);if(X.busy)return toast('لحظة، الصورة تتجهز');if(!way)return toast('اختر طريقة الصرف: تحويل أو كاش');if(!dt)return toast('اختر تاريخ الصرف');
+  if(way==='cash'&&!X.sig&&!old)return toast('الكاش لازم له صورة الكشف وعليه توقيع الموظف');
   const dp=old||!(c.net>0)?[]:dupAll({type:'out',date:dt,amount:c.net});
-  withDup(dp,'يوجد قيد مشابه مسجّل مسبقاً',dp.map(dupCard),()=>ask(`تأكيد صرف راتب ${empOf(id).name} لشهر ${mName(m)} بمبلغ ${fmt(c.net)}؟${old?' (ما يُحسب مصروفًا)':''}`,'تم الصرف',()=>{const ok=paySlip(id,m,dt,pay,old);if(ok)save();closeM();render();toast(ok?'تم الصرف':'راتب هذا الشهر مصروف من قبل')}))},
+  withDup(dp,'يوجد قيد مشابه مسجّل مسبقاً',dp.map(dupCard),()=>ask(`تأكيد صرف راتب ${empOf(id).name} لشهر ${mName(m)} بمبلغ ${fmt(c.net)} ${way==='cash'?'كاش':'تحويل'}؟${old?' (ما يُحسب مصروفًا)':''}`,'تم الصرف',async()=>{
+   let sg='';if(way==='cash'&&X.sig){sg=X.sid=X.sid||'sig_'+uid();if(!await sigImg.up(sg,X.sig))return;
+    if(calcSlip(empOf(id),m).net!==c.net)return toast('تغيّر الراتب من جهاز ثاني وما انصرف. راجعه أول')}
+   const ok=paySlip(id,m,dt,pay,old,way,sg);if(ok)save();closeM();render();toast(ok?'تم الصرف':'راتب هذا الشهر مصروف من قبل')}))},
+ prsig:async d=>{const m=RV.month,s=slipOf(d.id,m);if(!s||!s.sig)return;const X=M={sgv:d.id,month:m};
+  const dr=(b,u)=>{if(M!==X)return;modal(`<h3>الكشف الموقّع — ${esc(empOf(d.id)?.name||s.name||'')} — ${mName(m)}</h3>${b}<p class="rd" id="sg_s" style="font-weight:700;margin:6px 0"></p><div class="mact">${u?`<a class="btn pri" href="${u}" download="${esc(`كشف موقع ${s.name||''} ${mName(m)}`.replace(/[\\\/:*?"<>|#&'()]/g,' '))}.jpg">تنزيل</a>`:''}${sigPick('sg_f','تغيير الصورة','ghost')}<button class="btn" data-act="closecats">إغلاق</button></div>`)};
+  dr('<p class="rd">جاري التحميل…</p>');let u=null,er=0;try{u=await sigImg.get(s.sig)}catch(e){console.error(e);er=1}
+  if($('#ov')&&$('#sg_s'))dr(u?`<img src="${u}" alt="الكشف الموقّع" style="display:block;width:100%;border:1px solid var(--line);border-radius:8px">`:`<p class="rd">${er?'تعذر تحميل الصورة، تحقق من الاتصال.':'الصورة غير موجودة.'}</p>`,u)},
  prpayall:()=>{const m=RV.month,r=monthRows(m).filter(x=>!x.c.paid),bad=r.filter(x=>x.c.net<0);if(bad.length)return toast('الخصومات أكبر من الراتب عند: '+bad.map(x=>x.e.name).join('، '));M={month:m,ids:r.map(x=>x.e.id)};
-  modal(`<h3>صرف رواتب ${mName(m)}</h3><div class="spl">${r.map(x=>`<div class="sli"><span>${esc(x.e.name)}<br><span class="rn">${esc(x.e.pay||'بدون حساب دفع')}</span></span><b class="num">${fmt(x.c.net)}</b></div>`).join('')}</div><div class="sli tot" style="margin-bottom:12px"><span>المجموع</span><b class="num">${fmt(runSum(r).n)}</b></div><label class="fld">تاريخ الصرف<input type="date" id="rp_d" value=""></label>${oldChk}<div class="mact" style="margin-top:14px"><button class="btn in" data-act="prallok">صرف الجميع</button><button class="btn" data-act="close">إلغاء</button></div>`)},
- prallok:()=>{const m=M.month,ids=M.ids,dt=$('#rp_d').value,old=$('#rp_o').checked;if(!dt)return toast('اختر تاريخ الصرف');
+  modal(`<h3>صرف رواتب ${mName(m)} — تحويل</h3><p class="rd" style="margin-top:-6px;font-size:13px">اللي راتبه كاش شيل علامته، واصرفه لحاله عشان ترفق الورقة الموقّعة.</p><div class="spl">${r.map(x=>`<label class="sli" style="cursor:pointer"><input type="checkbox" class="rp_c" value="${x.e.id}" checked style="width:22px;height:22px;min-height:0;margin:0;flex:none"><span style="flex:1">${esc(x.e.name)}<br><span class="rn">${esc(x.e.pay||'بدون حساب دفع')}</span></span><b class="num">${fmt(x.c.net)}</b></label>`).join('')}</div><div class="sli tot" style="margin-bottom:12px"><span>المجموع</span><b class="num" id="rp_t">${fmt(runSum(r).n)}</b></div><label class="fld">تاريخ الصرف<input type="date" id="rp_d" value=""></label>${oldChk}<div class="mact" style="margin-top:14px"><button class="btn in" data-act="prallok">تم الصرف</button><button class="btn" data-act="close">إلغاء</button></div>`)},
+ prallok:()=>{const m=M.month,ids=prPick(),dt=$('#rp_d').value,old=$('#rp_o').checked;if(!ids.length)return toast('اختر موظف واحد على الأقل');if(!dt)return toast('اختر تاريخ الصرف');
   const dp=[];let t=0;ids.forEach(id=>{const c=calcSlip(empOf(id),m);t=r2(t+c.net);if(!old&&c.net>0)dupAll({type:'out',date:dt,amount:c.net}).forEach(x=>{if(!dp.some(y=>y.id===x.id))dp.push(x)})});
-  withDup(dp,'يوجد قيد مشابه مسجّل مسبقاً',dp.map(dupCard),()=>ask(`تأكيد صرف رواتب ${ids.length} موظف لشهر ${mName(m)} بمجموع ${fmt(t)}؟${old?' (ما تُحسب مصروفًا)':''}`,'صرف الجميع',()=>{let n=0;ids.forEach(id=>{const e=empOf(id);if(e&&paySlip(id,m,dt,e.pay,old))n++});if(n)save();closeM();render();toast('تم صرف '+n+' راتب')}))},
- prundo:d=>{const m=RV.month;ask2(`إلغاء صرف راتب ${empOf(d.id).name} لشهر ${mName(m)}؟ بينشال من المصروف ويرجع المخصوم على رصيد السلفة.`,'إلغاء الصرف',()=>{const s=slipOf(d.id,m);if(!isPaid(s))return;
-  s.status='draft';['name','basic','housing','transport','other','inst','net','payDate','pay','old','paidAt'].forEach(k=>delete s[k]);save();render();toast('تم إلغاء الصرف')})},
+  withDup(dp,'يوجد قيد مشابه مسجّل مسبقاً',dp.map(dupCard),()=>ask(`تأكيد صرف رواتب ${ids.length} موظف لشهر ${mName(m)} بمجموع ${fmt(t)} تحويل؟${old?' (ما تُحسب مصروفًا)':''}`,'تم الصرف',()=>{let n=0;ids.forEach(id=>{const e=empOf(id);if(e&&paySlip(id,m,dt,e.pay,old,'bank'))n++});if(n)save();closeM();render();toast('تم صرف '+n+' راتب')}))},
+ prundo:d=>{const m=RV.month;ask2(`إلغاء صرف راتب ${empOf(d.id).name} لشهر ${mName(m)}؟ بينشال من المصروف ويرجع المخصوم على رصيد السلفة.${slipOf(d.id,m)?.sig?' وتنحذف صورة الكشف الموقّع.':''}`,'إلغاء الصرف',()=>{const s=slipOf(d.id,m);if(!isPaid(s))return;const sg=s.sig;
+  s.status='draft';['name','basic','housing','transport','other','inst','net','payDate','pay','old','way','sig','paidAt'].forEach(k=>delete s[k]);save();sigImg.clean(s.id,sg);render();toast('تم إلغاء الصرف')})},
  prxrun:()=>saveWB([['مسيّر '+mName(RV.month),runWS(RV.month)]],`مسير رواتب ${mName(RV.month)}`),
  prxadv:()=>saveWB([['ملخص السلف',advSumWS()],['حركات السلف',advWS(PRL().emps)]],`سلف الموظفين ${today()}`),
  prxemp:d=>{const e=empOf(d.id);saveWB([['الرواتب',slipsWS(PRL().slips.filter(s=>s.emp===e.id&&isPaid(s)),'كشف رواتب '+e.name)],['السلف',advWS([e],'سلف '+e.name)]],`كشف ${e.name} ${today()}`)},
- prsheet:async d=>{const e=empOf(d.id),m=RV.month;if(!e)return;
-  try{const pg=await slipPages(e,m),pdf=jpgPdf(pg.map(c=>({w:c.width,h:c.height,b:Uint8Array.from(atob(c.toDataURL('image/jpeg',.9).split(',')[1]),z=>z.charCodeAt(0))})));
+ prsheet:async d=>{const e=empOf(d.id),sg=d.sign?PYD:null,m=sg?sg.month:RV.month;if(!e)return;
+  try{const pg=await slipPages(e,m,sg),pdf=jpgPdf(pg.map(c=>({w:c.width,h:c.height,b:Uint8Array.from(atob(c.toDataURL('image/jpeg',.9).split(',')[1]),z=>z.charCodeAt(0))})));
    const name=`كشف راتب ${e.name} ${mName(m)}`.replace(/[\\\/:*?"<>|#&'()]/g,' ').replace(/\s+/g,' ').trim()+'.pdf';
    SLP={f:new File([pdf],name,{type:'application/pdf'}),name};
    let can=false;try{can=!!navigator.canShare&&navigator.canShare({files:[SLP.f]})}catch(_){}
    modal(`<h3>كشف راتب ${esc(e.name)} — ${mName(m)}</h3>${pg.map(c=>`<img src="${c.toDataURL('image/jpeg',.8)}" alt="كشف راتب ${esc(e.name)}" style="display:block;width:100%;border:1px solid var(--line);border-radius:8px;margin-bottom:10px">`).join('')}
-   <div class="mact"><button class="btn pri" data-act="prshdl">تنزيل PDF</button>${can?'<button class="btn in" data-act="prshsend">إرسال</button>':''}<button class="btn" data-act="closecats">إغلاق</button></div>`)}
+   <div class="mact"><button class="btn pri" data-act="prshdl">تنزيل PDF</button>${can?'<button class="btn in" data-act="prshsend">إرسال</button>':''}${sg?'<button class="btn" data-act="prpayback">رجوع للصرف</button>':'<button class="btn" data-act="closecats">إغلاق</button>'}</div>`)}
   catch(x){console.error('slip',x);toast('تعذر تجهيز الكشف، جرب مرة ثانية')}},
  prshdl:()=>{if(!SLP)return;lgSend('نزّل '+SLP.name);const a=document.createElement('a');a.href=URL.createObjectURL(SLP.f);a.download=SLP.name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);toast('تم تنزيل الكشف')},
  prshsend:async()=>{if(!SLP)return;try{await navigator.share({files:[SLP.f]});lgSend('أرسل '+SLP.name)}catch(e){if(e.name==='AbortError')return;console.error('share',e);prAct.prshdl();toast('الإرسال غير متاح هنا، نزّلنا لك الكشف')}}
 };
-/* كشف راتب موظف واحد لشهر واحد: ورقة A4 تنرسم صورة وتنحط في PDF (ما تغيّر أي بيانات) */
+/* نافذة صرف راتب موظف واحد: M يحفظ اللي انكتب، عشان لو فتح كشف التوقيع ورجع ما يضيع شي */
+let PYD=null;
+const prPick=()=>[...document.querySelectorAll('.rp_c:checked')].map(x=>x.value);
+function prPayRd(){if(!$('#rp_d'))return;M.dt=$('#rp_d').value;M.pay=$('#rp_p').value;M.old=$('#rp_o').checked}
+function prPayModal(){const e=empOf(M.pay1),c=calcSlip(e,M.month);
+ modal(`<h3>صرف راتب ${esc(e.name)}</h3><div class="sli tot" style="margin-bottom:12px"><span>صافي ${mName(M.month)}</span><b class="num">${fmt(c.net)}</b></div>
+ <div class="seg" id="rp_w" role="group" aria-label="طريقة الصرف"><button type="button" class="p" data-act="prway" data-k="bank">تحويل</button><button type="button" class="p" data-act="prway" data-k="cash">كاش</button></div>
+ <div id="rp_bk" hidden>${empBk(e)}</div>
+ <div id="rp_cs" hidden style="background:var(--card2);border-radius:12px;padding:10px 12px;margin:0 0 12px"><p style="margin:0 0 8px;font-weight:700;font-size:14px;line-height:1.6">اطبع الكشف، خلّ الموظف يوقّع عليه، ثم صوّره وارفقه هنا.</p><div style="display:flex;flex-wrap:wrap;gap:8px"><button type="button" class="btn ghost" data-act="prpaysh">كشف للتوقيع</button>${sigPick('rp_f','📷 إرفاق الورقة الموقّعة')}</div><p class="rd" id="rp_s" style="font-weight:700;margin:8px 0 0"></p><img id="rp_i" alt="الورقة الموقّعة" hidden style="display:block;max-width:100%;max-height:220px;margin:8px auto 0;border:1px solid var(--line);border-radius:8px"></div>
+ <div class="g2"><label class="fld">تاريخ الصرف<input type="date" id="rp_d" value="${M.dt}"></label><label class="fld">حساب الدفع<select id="rp_p">${prPayOpts(M.pay)}</select></label></div>${oldChk}<div class="mact" style="margin-top:14px"><button class="btn in" data-act="prpayok">تم الصرف</button><button class="btn" data-act="close">إلغاء</button></div>`);
+ $('#rp_o').checked=M.old;prWayUI()}
+function prWayUI(){const w=M.way;if(!$('#rp_w'))return;document.querySelectorAll('#rp_w button').forEach(b=>{const on=b.dataset.k===w;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
+ $('#rp_bk').hidden=w!=='bank';$('#rp_cs').hidden=w!=='cash';const i=$('#rp_i');i.style.display=M.sig?'block':'none';i.hidden=!M.sig;if(M.sig)i.src=M.sig;
+ $('#rp_s').textContent=M.busy?'جاري تجهيز الصورة…':M.sig?'الصورة جاهزة ✓':M.sgE||''}
+document.addEventListener('change',async e=>{const t=e.target;
+ if(t.classList&&t.classList.contains('rp_c')){$('#rp_t').textContent=fmt(prPick().reduce((n,id)=>r2(n+calcSlip(empOf(id),M.month).net),0));return}
+ if(t.id==='rp_f'){const f=t.files[0],X=M;t.value='';if(!f)return;X.sig=null;X.sid='';X.sgE='';X.busy=1;prWayUI();
+  try{X.sig=await sigPrep(f)}catch(x){console.error(x);X.sgE='ما انفتحت الصورة، جرب غيرها'}X.busy=0;if(M===X)prWayUI();return}
+ if(t.id==='sg_f'){const f=t.files[0],X=M;t.value='';if(!f||!X.sgv)return;$('#sg_s').textContent='جاري تجهيز الصورة…';let u;
+  try{u=await sigPrep(f)}catch(x){console.error(x);if(M===X&&$('#sg_s'))$('#sg_s').textContent='ما انفتحت الصورة، جرب غيرها';return}
+  if(M!==X||!$('#sg_s'))return;$('#sg_s').textContent='';
+  ask('تغيير صورة الكشف الموقّع؟ الصورة القديمة بتنحذف.','تغيير الصورة',async()=>{const id='sig_'+uid();if(!await sigImg.up(id,u))return;
+   const s=slipOf(X.sgv,X.month);if(!isPaid(s))return toast('راتب هذا الشهر غير مصروف');const o=s.sig;s.sig=id;s.editedBy=me.name;save();sigImg.clean(s.id,o);closeM();render();toast('تم تغيير الصورة')})}
+});
+/* كشف راتب موظف واحد لشهر واحد: ورقة A4 وحدة دائمًا، تنرسم صورة وتنحط في PDF (ما تغيّر أي بيانات).
+   لو طال الكشف: نقلل الفراغات، ثم نصغّر الخط شوي، ثم نحط الملاحظة جنب البند في سطر واحد ونصغّر لين يكفي.
+   sg = نافذة الصرف كاش: يطلع تحت سطر الاستلام والتوقيع (ويطلع كذلك للمصروف كاش) */
 let SLP=null;
-async function slipPages(e,m){
+async function slipPages(e,m,sg){
  const F=(z,w)=>`${w||500} ${z}px Tajawal,"Segoe UI",Tahoma,sans-serif`;
  try{await Promise.race([Promise.all([500,700,800].map(w=>document.fonts.load(F(30,w),'راتب 12'))),new Promise(r=>setTimeout(r,2500))])}catch(_){}
- const W=1240,H=1754,R=W-90,L=90,c=calcSlip(e,m),pages=[];let x,y;
- const page=()=>{const k=document.createElement('canvas');k.width=W;k.height=H;x=k.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,W,H);x.textBaseline='middle';pages.push(k);y=90};
- const T=(t,X,Y,f,col,al,ltr)=>{x.font=f;x.fillStyle=col||'#1d2a2a';x.direction=ltr?'ltr':'rtl';x.textAlign=al||'right';x.fillText(t,X,Y)};
- const wrap=(t,f,w)=>{x.font=f;const o=[];String(t).split(/\s+/).forEach(q=>{while(x.measureText(q).width>w){let n=q.length-1;while(n>1&&x.measureText(q.slice(0,n)).width>w)n--;o.push(q.slice(0,n));q=q.slice(n)}const l=o.length-1;if(l>=0&&x.measureText(o[l]+' '+q).width<=w)o[l]+=' '+q;else o.push(q)});return o};
- const need=h=>{if(y+h>H-90)page()};
- const line=(Y,col)=>{x.fillStyle=col||'#cfd5cb';x.fillRect(L,Y,R-L,2)};
- const money=(v,sg)=>(sg||'')+(Math.round((+v||0)*100)/100).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
- page();
- T('شركة غسان القابضة',W/2,y+20,F(46,800),'#9a6f1e','center');T('كشف راتب — '+mName(m),W/2,y+88,F(36,700),'#1d2a2a','center');y+=140;line(y,'#9a6f1e');y+=34;
- const nm=wrap(e.name,F(34,700),R-L-150);nm.forEach((t,i)=>{if(!i)T('الموظف:',R,y+22,F(30),'#5d6b68');T(t,R-140,y+22,F(34,700));y+=48});
- const st=c.paid?'تم الصرف بتاريخ '+dshow(c.s.payDate):'لم يُصرف';
- T('الحالة:',R,y+22,F(30),'#5d6b68');T(st,R-140,y+22,F(32,700),c.paid?'#22764a':'#b23a2a');y+=72;
- const head=t=>{need(130);x.fillStyle='#f6eedb';x.fillRect(L,y,R-L,56);T(t,R-20,y+30,F(29,800),'#9a6f1e');T('المبلغ (ريال)',L+20,y+30,F(25,700),'#5d6b68','left');y+=56};
- const row=(t,sub,v,sg,col)=>{const a=wrap(t,F(30,700),R-L-320),b=sub?wrap(sub,F(25),R-L-320):[],h=26+a.length*40+b.length*34;need(h);const y0=y;y+=13;a.forEach(q=>{T(q,R-20,y+20,F(30,700));y+=40});b.forEach(q=>{T(q,R-20,y+16,F(25),'#5d6b68');y+=34});T(money(v,sg),L+20,y0+33,F(31,700),col,'left',1);y=y0+h;line(y-2)};
+ const W=1240,H=1754,R=W-90,L=90,END=H-90,c=calcSlip(e,m),cash=!!sg||c.paid&&c.s.way==='cash';
+ let x=document.createElement('canvas').getContext('2d'),dry=true;
+ const money=(v,s)=>(s||'')+(Math.round((+v||0)*100)/100).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
  const sub=q=>[q.date?dshow(q.date):'',q.days?fmt(q.days)+' يوم':'',q.note||''].filter(Boolean).join(' · ');
- head('الراتب');row('الراتب الأساسي','',c.basic);if(c.al)row('البدلات','',c.al);
- if(c.adds.length){y+=22;head('الإضافات');c.adds.forEach(q=>row(q.t||'إضافة',sub(q),q.amount,'+','#22764a'))}
- if(c.deds.length||c.i){y+=22;head('الخصومات');c.deds.forEach(q=>row(q.t||'خصم',sub(q),q.amount,'-','#b23a2a'));if(c.i)row('خصم من السلفة','',c.i,'-','#b23a2a')}
- y+=30;need(100);x.fillStyle='#9a6f1e';x.fillRect(L,y,R-L,88);T('صافي الراتب',R-24,y+46,F(36,800),'#fff');T(money(c.net),L+24,y+46,F(42,800),'#fff','left',1);
- pages.forEach((k,i)=>{x=k.getContext('2d');T('طُبع بتاريخ '+stamp()+(pages.length>1?` · صفحة ${i+1} من ${pages.length}`:''),W/2,H-45,F(21),'#8a9693','center')});
- return pages}
+ const T=(t,X,Y,f,col,al,ltr)=>{if(dry)return;x.font=f;x.fillStyle=col||'#1d2a2a';x.direction=ltr?'ltr':'rtl';x.textAlign=al||'right';x.fillText(t,X,Y)};
+ const box=(X,Y,w,h,col)=>{if(dry)return;x.fillStyle=col;x.fillRect(X,Y,w,h)};
+ const wrap=(t,f,w)=>{x.font=f;const o=[];String(t).split(/\s+/).forEach(q=>{while(x.measureText(q).width>w){let n=q.length-1;while(n>1&&x.measureText(q.slice(0,n)).width>w)n--;o.push(q.slice(0,n));q=q.slice(n)}const l=o.length-1;if(l>=0&&x.measureText(o[l]+' '+q).width<=w)o[l]+=' '+q;else o.push(q)});return o};
+ /* k = حجم الخط، g = الفراغات، one = الملاحظة جنب البند. ترجع آخر نقطة وصلها الكشف */
+ const draw=(k,g,one)=>{
+  const u=n=>n*k,v=n=>n*k*g,line=(Y,col)=>box(L,Y,R-L,2,col||'#cfd5cb'),vw=R-L-u(320);let y=90;
+  T('شركة غسان القابضة',W/2,y+u(20),F(u(46),800),'#9a6f1e','center');T('كشف راتب — '+mName(m),W/2,y+u(88),F(u(36),700),'#1d2a2a','center');y+=u(140);line(y,'#9a6f1e');y+=v(34);
+  wrap(e.name,F(u(34),700),R-L-u(150)).forEach((t,i)=>{if(!i)T('الموظف:',R,y+u(22),F(u(30)),'#5d6b68');T(t,R-u(140),y+u(22),F(u(34),700));y+=u(48)});
+  const st=c.paid?'تم الصرف بتاريخ '+dshow(c.s.payDate)+(WAYN[c.s.way]?' — '+WAYN[c.s.way]:''):sg?'صرف نقدي (كاش)':'لم يُصرف';
+  T('الحالة:',R,y+u(22),F(u(30)),'#5d6b68');T(st,R-u(140),y+u(22),F(u(32),700),c.paid?'#22764a':sg?'#1d2a2a':'#b23a2a');y+=u(44)+v(28);
+  const head=t=>{const h=u(40)+v(16);box(L,y,R-L,h,'#f6eedb');T(t,R-20,y+h/2+2*k,F(u(29),800),'#9a6f1e');T('المبلغ (ريال)',L+20,y+h/2+2*k,F(u(25),700),'#5d6b68','left');y+=h};
+  const row=(t,s,a,sn,col)=>{const y0=y,f1=F(u(30),700),f2=F(u(25));let w1=0,in1=false;
+   if(one&&s){x.font=f1;w1=x.measureText(t).width;x.font=f2;in1=w1+u(20)+x.measureText(s).width<=vw}
+   y+=v(13);if(in1){T(t,R-20,y+u(20),f1);T(s,R-20-w1-u(20),y+u(21),f2,'#5d6b68');y+=u(40)}
+   else{wrap(t,f1,vw).forEach(q=>{T(q,R-20,y+u(20),f1);y+=u(40)});if(s)wrap(s,f2,vw).forEach(q=>{T(q,R-20,y+u(16),f2,'#5d6b68');y+=u(34)})}
+   T(money(a,sn),L+20,y0+v(13)+u(20),F(u(31),700),col,'left',1);y+=v(13);line(y-2)};
+  head('الراتب');row('الراتب الأساسي','',c.basic);if(c.al)row('البدلات','',c.al);
+  if(c.adds.length){y+=v(22);head('الإضافات');c.adds.forEach(q=>row(q.t||'إضافة',sub(q),q.amount,'+','#22764a'))}
+  if(c.deds.length||c.i){y+=v(22);head('الخصومات');c.deds.forEach(q=>row(q.t||'خصم',sub(q),q.amount,'-','#b23a2a'));if(c.i)row('خصم من السلفة','',c.i,'-','#b23a2a')}
+  y+=v(30);box(L,y,R-L,u(88),'#9a6f1e');T('صافي الراتب',R-24,y+u(46),F(u(36),800),'#fff');T(money(c.net),L+24,y+u(46),F(u(42),800),'#fff','left',1);y+=u(88);
+  if(cash){ // خانة التوقيع مقاسها ثابت عشان يبقى مكان للتوقيع مهما طال الكشف
+   y+=22;T('استلمت المبلغ نقدًا: '+money(c.net)+' ريال',R,y+22,F(30,800));y+=58;
+   const dt=c.paid?c.s.payDate:sg&&sg.dt,col=(X,w,t,val)=>{T(t,X,y+18,F(25),'#5d6b68');if(val){let z=30;x.font=F(z,700);while(z>14&&x.measureText(val).width>w){z--;x.font=F(z,700)}T(val,X,y+72,F(z,700))}box(X-w,y+100,w,2,'#5d6b68')};
+   col(R,370,'الاسم',e.name);col(R-400,370,'التوقيع','');col(R-800,R-800-L,'التاريخ',dt?dshow(dt):'');y+=102}
+  return y};
+ const tr=[[1,1],[1,.8],[1,.6],[1,.45],[.94,.45],[.88,.45],[.82,.45]];for(let k=1;k>.1;k-=.03)tr.push([k,.45,1]);
+ const fit=tr.find(q=>draw(...q)<=END)||tr[tr.length-1];
+ /* الخط الصغير نرسمه بدقة مضاعفة عشان يبقى واضح في الطباعة والتكبير */
+ const z=fit[0]<.8?2:1,cv=document.createElement('canvas');cv.width=W*z;cv.height=H*z;x=cv.getContext('2d');x.scale(z,z);x.textBaseline='middle';dry=false;
+ box(0,0,W,H,'#fff');draw(...fit);T('طُبع بتاريخ '+stamp(),W/2,H-45,F(21),'#8a9693','center');
+ return [cv]}
 function jpgPdf(im){
  const en=new TextEncoder(),P=[],off=[];let n=0;const w=q=>{const b=typeof q==='string'?en.encode(q):q;P.push(b);n+=b.length},ob=(i,f)=>{off[i]=n;w(i+' 0 obj\n');f();w('\nendobj\n')};
  w('%PDF-1.4\n');ob(1,()=>w('<</Type/Catalog/Pages 2 0 R>>'));ob(2,()=>w(`<</Type/Pages/Count ${im.length}/Kids[${im.map((_,i)=>3+i*3+' 0 R').join(' ')}]>>`));
@@ -1988,7 +2055,7 @@ function lgVisit(){if(!CLOUD||!me)return;const k='asasi_lgv_'+me.id;try{if(Date.
  lgSend('دخل الموقع من '+lgDev())}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&me)lgVisit()});
 /* وصف العملية: نقارن قبل وبعد */
-const LGL={amount:'المبلغ',value:'القيمة',net:'الصافي',name:'الاسم',loc:'المكان',type:'النوع',date:'التاريخ',pdate:'تاريخ الشراء',cat:'التصنيف',count:'العدد',pay:'حساب الدفع',vat:'الضريبة',vatAmt:'مبلغ الضريبة',vatNo:'الرقم الضريبي',bank:'رقم الحساب البنكي',seller:'المورد',invNo:'رقم الفاتورة',acc:'الحساب',emp:'الموظف',note:'الملاحظة',basic:'الراتب الأساسي',housing:'بدل السكن',transport:'بدل النقل',other:'بدلات أخرى',start:'بداية العمل',stop:'آخر شهر له راتب',how:'طريقة التسديد',prev:'سلفة سابقة',payDate:'تاريخ الصرف',appr:'اللي يعتمد',role:'الدور',status:'الحالة',img:'صورة الفاتورة',rc:'إيصال التحويل'};
+const LGL={amount:'المبلغ',value:'القيمة',net:'الصافي',name:'الاسم',loc:'المكان',type:'النوع',date:'التاريخ',pdate:'تاريخ الشراء',cat:'التصنيف',count:'العدد',pay:'حساب الدفع',vat:'الضريبة',vatAmt:'مبلغ الضريبة',vatNo:'الرقم الضريبي',bank:'رقم الحساب البنكي',seller:'المورد',invNo:'رقم الفاتورة',acc:'الحساب',emp:'الموظف',note:'الملاحظة',basic:'الراتب الأساسي',housing:'بدل السكن',transport:'بدل النقل',other:'بدلات أخرى',start:'بداية العمل',stop:'آخر شهر له راتب',how:'طريقة التسديد',prev:'سلفة سابقة',payDate:'تاريخ الصرف',appr:'اللي يعتمد',role:'الدور',status:'الحالة',img:'صورة الفاتورة',rc:'إيصال التحويل',sig:'صورة الكشف الموقّع'};
 const LGM=new Set(['amount','value','net','basic','housing','transport','other','vatAmt']);
 function lgDesc(ops,now){
  const J=v=>{try{return JSON.parse(v)}catch(e){return {}}},find=p=>J(now.get(p)||LAST.get(p)||'{}'),nm=p=>find(p).name||'';
@@ -2005,10 +2072,10 @@ function lgDesc(ops,now){
  const kind=(col,o)=>col==='entries'?(o.ref?'مرجع ':'')+(o.due||o.hold?'سحب ':o.inh?'دخل من حوالة ':'')+(o.type==='in'?(o.inh?'':'دخل'):'مصروف'):col==='projects'?pLb(o):col==='assets'?'أصل':col==='sales'?'بيع أصل':col==='dues'?'استحقاق':col==='hacc'?(o.vf?'رقم ضريبي لحساب':'حساب شخص أو محل'):col==='users'?'حساب مستخدم':({emp:'موظف في الرواتب',adv:'سلفة',slip:'راتب',rep:'تسديد سلفة',hrec:'مبلغ في حساب شخص أو محل',iacc:'شخص في حوالات واردة',irec:'حوالة واردة',iret:'مرتجع حوالة'})[o.k]||'سجل';
  const frL=o=>(o.status==='pending'?'محجوز من الرصيد ':'خصم من الرصيد ')+o.fr.map(f=>{const r=find('payroll/'+f.r);return fmt(f.a)+(r.date?' من حوالة '+dshow(r.date):'')}).join(' + ');
  const info=(col,o)=>{const a=[];const m=o.amount??(col==='assets'||col==='sales'?o.value:o.k==='slip'?o.net:null);if(o.vf)a.push(nm('hacc/'+o.vf)+' '+(o.vatNo||''));if(o.name)a.push('«'+o.name+'»');if(m!=null)a.push(fmt(m)+' ر.س');
-  if(o.sec)a.push(place(o));if(o.acc)a.push(person(o));if(o.emp&&!o.name)a.push(nm('payroll/'+o.emp));if(o.month)a.push(mName(o.month));if(o.cat)a.push(o.cat);const d=o.date||o.pdate||o.payDate;if(d)a.push(dshow(d));if(o.att&&o.att.length)a.push('المرفقات '+o.att.length);if(col==='dues'&&o.fr&&o.fr.length&&o.status!=='rej')a.push((o.status==='ok'&&frLeft(o)<=0&&o.appr===o.by?'معتمد على طول · ':'')+frL(o));if(o.pay)a.push('من حساب '+V('pay',o.pay));if(o.count!=null)a.push('العدد '+o.count);if(o.note)a.push(o.note);return a.filter(Boolean).join(' · ')};
+  if(o.sec)a.push(place(o));if(o.acc)a.push(person(o));if(o.emp&&!o.name)a.push(nm('payroll/'+o.emp));if(o.month)a.push(mName(o.month));if(o.cat)a.push(o.cat);const d=o.date||o.pdate||o.payDate;if(d)a.push(dshow(d));if(o.att&&o.att.length)a.push('المرفقات '+o.att.length);if(col==='dues'&&o.fr&&o.fr.length&&o.status!=='rej')a.push((o.status==='ok'&&frLeft(o)<=0&&o.appr===o.by?'معتمد على طول · ':'')+frL(o));if(o.k==='slip'&&WAYN[o.way])a.push(WAYN[o.way]+(o.sig?' مع صورة الكشف الموقّع':''));if(o.pay)a.push('من حساب '+V('pay',o.pay));if(o.count!=null)a.push('العدد '+o.count);if(o.note)a.push(o.note);return a.filter(Boolean).join(' · ')};
  const diff=(col,a,b)=>{const L=[];if(a.sec!==b.sec||a.pid!==b.pid||a.bid!==b.bid||S_(a.locs||0)!==S_(b.locs||0))L.push('المكان: من '+(place(a)||'فاضي')+' إلى '+(place(b)||'فاضي'));
   if(col==='dues'&&S_(a.shr||0)!==S_(b.shr||0)&&dueKs(b).length>1)L.push('توزيع المبلغ: من '+(dueKs(a).length>1?dueShT(a):fmt(a.amount))+' إلى '+dueShT(b));
-  Object.keys(LGL).forEach(k=>{if(k==='loc'||S_(a[k]??'')===S_(b[k]??'')||(!a[k]&&!b[k]))return;if(k==='img'){L.push(b.img?(a.img?'غيّر صورة الفاتورة':'أضاف صورة الفاتورة'):'شال صورة الفاتورة');return}if(k==='rc'){L.push(b.rc?(a.rc?'بدّل إيصال التحويل':'أرفق إيصال التحويل'):'حذف إيصال التحويل');return}if(k==='status'&&col!=='users')return;L.push(LGL[k]+': من '+V(k,a[k],col,a)+' إلى '+V(k,b[k],col,b))});return L};
+  Object.keys(LGL).forEach(k=>{if(k==='loc'||S_(a[k]??'')===S_(b[k]??'')||(!a[k]&&!b[k]))return;if(k==='img'){L.push(b.img?(a.img?'غيّر صورة الفاتورة':'أضاف صورة الفاتورة'):'شال صورة الفاتورة');return}if(k==='rc'){L.push(b.rc?(a.rc?'بدّل إيصال التحويل':'أرفق إيصال التحويل'):'حذف إيصال التحويل');return}if(k==='sig'){L.push(b.sig?(a.sig?'غيّر صورة الكشف الموقّع':'أرفق صورة الكشف الموقّع'):'شال صورة الكشف الموقّع');return}if(k==='status'&&col!=='users')return;L.push(LGL[k]+': من '+V(k,a[k],col,a)+' إلى '+V(k,b[k],col,b))});return L};
  const out=[],refs=[];
  ops.forEach(([t,p,v])=>{const [col]=p.split('/');if(p==='meta/people')return;
   const old=LAST.has(p)?J(LAST.get(p)):null,nw=t==='set'?v:null;
