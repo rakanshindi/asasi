@@ -1461,19 +1461,17 @@ async function slipPages(e,m){
  const line=(Y,col)=>{x.fillStyle=col||'#cfd5cb';x.fillRect(L,Y,R-L,2)};
  const money=(v,sg)=>(sg||'')+(Math.round((+v||0)*100)/100).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
  page();
- T('شركة غسان القابضة',W/2,y+20,F(46,800),'#1f5c57','center');T('كشف راتب — '+mName(m),W/2,y+88,F(36,700),'#1d2a2a','center');y+=140;line(y,'#1f5c57');y+=34;
+ T('شركة غسان القابضة',W/2,y+20,F(46,800),'#9a6f1e','center');T('كشف راتب — '+mName(m),W/2,y+88,F(36,700),'#1d2a2a','center');y+=140;line(y,'#9a6f1e');y+=34;
  const nm=wrap(e.name,F(34,700),R-L-150);nm.forEach((t,i)=>{if(!i)T('الموظف:',R,y+22,F(30),'#5d6b68');T(t,R-140,y+22,F(34,700));y+=48});
  const st=c.paid?'تم الصرف بتاريخ '+dshow(c.s.payDate):'لم يُصرف';
  T('الحالة:',R,y+22,F(30),'#5d6b68');T(st,R-140,y+22,F(32,700),c.paid?'#22764a':'#b23a2a');y+=72;
- const head=t=>{need(130);x.fillStyle='#e9ebe4';x.fillRect(L,y,R-L,56);T(t,R-20,y+30,F(29,800),'#1f5c57');T('المبلغ (ريال)',L+20,y+30,F(25,700),'#5d6b68','left');y+=56};
+ const head=t=>{need(130);x.fillStyle='#f6eedb';x.fillRect(L,y,R-L,56);T(t,R-20,y+30,F(29,800),'#9a6f1e');T('المبلغ (ريال)',L+20,y+30,F(25,700),'#5d6b68','left');y+=56};
  const row=(t,sub,v,sg,col)=>{const a=wrap(t,F(30,700),R-L-320),b=sub?wrap(sub,F(25),R-L-320):[],h=26+a.length*40+b.length*34;need(h);const y0=y;y+=13;a.forEach(q=>{T(q,R-20,y+20,F(30,700));y+=40});b.forEach(q=>{T(q,R-20,y+16,F(25),'#5d6b68');y+=34});T(money(v,sg),L+20,y0+33,F(31,700),col,'left',1);y=y0+h;line(y-2)};
  const sub=q=>[q.date?dshow(q.date):'',q.days?fmt(q.days)+' يوم':'',q.note||''].filter(Boolean).join(' · ');
  head('الراتب');row('الراتب الأساسي','',c.basic);if(c.al)row('البدلات','',c.al);
  if(c.adds.length){y+=22;head('الإضافات');c.adds.forEach(q=>row(q.t||'إضافة',sub(q),q.amount,'+','#22764a'))}
  if(c.deds.length||c.i){y+=22;head('الخصومات');c.deds.forEach(q=>row(q.t||'خصم',sub(q),q.amount,'-','#b23a2a'));if(c.i)row('خصم من السلفة','',c.i,'-','#b23a2a')}
- y+=30;need(330);x.fillStyle='#1f5c57';x.fillRect(L,y,R-L,88);T('صافي الراتب',R-24,y+46,F(36,800),'#fff');T(money(c.net),L+24,y+46,F(42,800),'#fff','left',1);y+=140;
- if(c.paid)T('استلمت المبلغ الموضح أعلاه',R,y,F(27),'#5d6b68');y+=60;
- T('الاسم: ............................',R,y,F(27));T('التوقيع: ............................',R-370,y,F(27));T('التاريخ: ....................',R-750,y,F(27));
+ y+=30;need(100);x.fillStyle='#9a6f1e';x.fillRect(L,y,R-L,88);T('صافي الراتب',R-24,y+46,F(36,800),'#fff');T(money(c.net),L+24,y+46,F(42,800),'#fff','left',1);
  pages.forEach((k,i)=>{x=k.getContext('2d');T('طُبع بتاريخ '+stamp()+(pages.length>1?` · صفحة ${i+1} من ${pages.length}`:''),W/2,H-45,F(21),'#8a9693','center')});
  return pages}
 function jpgPdf(im){
