@@ -839,7 +839,7 @@ async function bkModal(id){const a=hdAcc(id);if(!a||!isAdmin())return;const p=bk
  <p class="rd" id="bk_s" style="margin:-4px 0 10px;font-size:13px;font-weight:700;min-height:20px"></p>
  <div class="mact"><button class="btn pri" data-act="bksave">حفظ</button>${p?`<button class="btn" data-act="bkign">${a.bank?'الرقم المسجل صحيح':'الصورة مو صحيحة'}</button>`:''}${a.bank&&!p?'<button class="btn" data-act="bkdel">حذف الرقم</button>':''}<button class="btn" data-act="close">إلغاء</button></div>`);
  if(!img)return;let u=null;try{u=await attGet({id:img})}catch(e){console.error(e)}const w=$('#bk_i');if(M!==m||!w)return;w.innerHTML=u?`<img src="${u}" alt="صورة الحساب البنكي" style="display:block;max-width:100%;margin:0 auto 10px;border-radius:10px;border:1px solid var(--line)">`:'<p class="cout">تعذر تحميل الصورة، تحقق من الاتصال.</p>'}
-document.addEventListener('input',e=>{if(e.target.id!=='bk_n')return;const t=e.target.value,s=$('#bk_s');if(t.replace(/\s/g,'').length<6){s.textContent='';return}const x=bkRead(t);s.className=x.err?'cout':x.no?'rd':'cin';s.textContent=x.err||(x.no?'هذا رقم حساب عادي مو آيبان':'✅ الآيبان صحيح')});
+document.addEventListener('input',e=>{const eb=e.target.id==='re_bk';if(!eb&&e.target.id!=='bk_n')return;const t=e.target.value,s=$(eb?'#re_bs':'#bk_s');if(t.replace(/\s/g,'').length<6){s.textContent='';return}const x=bkRead(t);s.className=x.err?'cout':x.no?'rd':'cin';s.textContent=(eb&&x.err?x.err.replace('، طابقه مع الصورة','، راجعه'):x.err)||(x.no?'هذا رقم حساب عادي مو آيبان':'✅ الآيبان صحيح')});
 /* زر تصوير الفاتورة وخانات الضريبة للقيد الموزّع والأصول */
 const pkHTML=x=>`<div id="du_pk"><label class="btn pri" style="width:100%;cursor:pointer;margin:0 0 6px">📷 صوّر الفاتورة أو ارفعها<input type="file" id="du_f" accept="image/*,application/pdf,.pdf" style="position:absolute;width:1px;height:1px;opacity:0"></label>
   <p class="rd" style="margin:0 0 10px;font-size:12px;text-align:center">صورة أو PDF <span id="e_il">(اختياري)</span> — تتعبّى البيانات من الباركود أو من الصورة</p>
@@ -1302,6 +1302,8 @@ function payrollHTML(){
  return top+`<div class="phead"><h2>الرواتب والخصومات</h2></div>
  <div class="tabs t3">${tb('run','مسيّر الشهر')}${tb('emps','الموظفون')}${tb('advs','السلف')}</div>${RV.tab==='emps'?prEmpsHTML():RV.tab==='advs'?prAdvsHTML():prRunHTML()}`;
 }
+/* رقم الحساب البنكي للموظف: للمدير بس، يظهر في المسيّر وقائمة الموظفين ونافذة الصرف */
+const empBk=e=>e&&e.bank?`<div class="bkn"><span>${/^SA/.test(e.bank)?'آيبان':'رقم الحساب'}: <b class="num" dir="ltr">${esc(bkFmt(e.bank))}</b></span><button type="button" class="btn sm" data-act="prbkcp" data-id="${e.id}">نسخ</button></div>`:'';
 function prRunHTML(){
  const m=RV.month,rows=monthRows(m),t=runSum(rows),un=rows.filter(x=>!x.c.paid);
  const box=(n,v,c)=>`<div class="sbox ${c||''}"><span>${n}</span><b class="num">${fmt(v)}</b></div>`;
@@ -1309,7 +1311,7 @@ function prRunHTML(){
  <div class="sum s4">${box('الرواتب والإضافات',t.g)}${box('الخصومات',t.d,'o')}${box('الصافي',t.n,'i')}${box('باقي بدون صرف',t.r)}</div>
  <div class="tools">${un.length?`<button class="btn pri" data-act="prpayall">صرف الجميع (${un.length})</button>`:''}<button class="btn xl" data-act="prxrun">تصدير إكسل</button></div>
  <div class="panel"><h3><span>مسيّر ${mName(m)}</span><span class="rd">${rows.length} موظف</span></h3>${rows.length?rows.map(({e,c})=>`<div class="prr${c.paid?' paid':''}">
-  <div class="prn"><span class="rc">${esc(e.name)}</span> <span class="tag ${c.paid?'ref':'pend'}">${c.paid?'تم الصرف '+dshow(c.s.payDate):'لم يُصرف'}</span>${c.paid&&c.s.old?' <span class="tag">مسجل من قبل</span>':''}${!c.paid&&e.start&&e.start.slice(0,7)===m&&+e.start.slice(8)>1?` <span class="tag">باشر ${dshow(e.start)}</span>`:''}${empBal(e.id)>0?`<br><span class="rn">باقي السلفة: <b class="num">${fmt(empBal(e.id))}</b>${c.i?` · مخصوم هذا الشهر: <b class="num">${fmt(c.i)}</b>`:''}</span>`:''}</div>
+  <div class="prn"><span class="rc">${esc(e.name)}</span> <span class="tag ${c.paid?'ref':'pend'}">${c.paid?'تم الصرف '+dshow(c.s.payDate):'لم يُصرف'}</span>${c.paid&&c.s.old?' <span class="tag">مسجل من قبل</span>':''}${!c.paid&&e.start&&e.start.slice(0,7)===m&&+e.start.slice(8)>1?` <span class="tag">باشر ${dshow(e.start)}</span>`:''}${empBal(e.id)>0?`<br><span class="rn">باقي السلفة: <b class="num">${fmt(empBal(e.id))}</b>${c.i?` · مخصوم هذا الشهر: <b class="num">${fmt(c.i)}</b>`:''}</span>`:''}${empBk(e)}</div>
   <div class="prv"><div>الراتب والبدلات<b class="num">${fmt(c.g)}</b></div><div>إضافات<b class="num cin">${fmt(c.a)}</b></div><div>خصومات<b class="num cout">${fmt(c.d+c.i)}</b></div><div>الصافي<b class="num ${c.net<0?'cout':''}">${fmt(c.net)}</b></div></div>
   <div class="pra"><button class="btn sm" data-act="prslip" data-id="${e.id}">${c.paid?'التفاصيل':'إضافة / خصم'}</button><button class="btn sm ghost" data-act="prsheet" data-id="${e.id}">كشف راتب</button>${c.paid?`<button class="btn sm ghost" data-act="prundo" data-id="${e.id}">إلغاء الصرف</button>`:`<button class="btn sm in" data-act="prpay" data-id="${e.id}">تم الصرف</button>`}</div></div>`).join(''):`<div class="empty" style="border:0">${PRL().emps.length?'ما فيه موظفين في هذا الشهر.':'أضف الموظفين أول من تبويب "الموظفون".'}</div>`}</div>`;
 }
@@ -1317,7 +1319,7 @@ function prEmpsHTML(){
  const cur=today().slice(0,7),L=PRL().emps.slice().sort((a,b)=>(a.stop?1:0)-(b.stop?1:0)||a.name.localeCompare(b.name,'ar'));
  return `<div class="tools"><button class="btn pri" data-act="premp">+ إضافة موظف</button></div>
  <div class="panel"><h3><span>الموظفون</span><span class="rd">${L.length}</span></h3>${L.length?L.map(e=>{const rem=empBal(e.id);
-  return `<div class="prr"><div class="prn"><span class="rc">${esc(e.name)}</span>${e.stop?` <span class="tag pend">موقوف — آخر راتب ${mName(e.stop)}</span>`:''}${empG(e)>0?'':' <span class="tag pend">الراتب غير مسجل</span>'}<br><span class="rn">${[e.start?'المباشرة: '+dshow(e.start):'',e.pay?'حساب الدفع: '+esc(e.pay):'',esc(e.note||'')].filter(Boolean).join(' · ')}</span></div>
+  return `<div class="prr"><div class="prn"><span class="rc">${esc(e.name)}</span>${e.stop?` <span class="tag pend">موقوف — آخر راتب ${mName(e.stop)}</span>`:''}${empG(e)>0?'':' <span class="tag pend">الراتب غير مسجل</span>'}<br><span class="rn">${[e.start?'المباشرة: '+dshow(e.start):'',e.pay?'حساب الدفع: '+esc(e.pay):'',esc(e.note||'')].filter(Boolean).join(' · ')}</span>${empBk(e)}</div>
   <div class="prv"><div>الأساسي<b class="num">${fmt(e.basic)}</b></div><div>البدلات<b class="num">${fmt(empAl(e))}</b></div><div>الإجمالي<b class="num">${fmt(empG(e))}</b></div><div>باقي السلف<b class="num ${rem?'cout':''}">${fmt(rem)}</b></div></div>
   <div class="pra"><button class="btn sm xl" data-act="prxemp" data-id="${e.id}">كشف إكسل</button><button class="btn sm ghost" data-act="prstop" data-id="${e.id}">${e.stop?'إعادة تفعيل':'إيقاف'}</button><button class="icon-b" data-act="premp" data-id="${e.id}" aria-label="تعديل">${ICON.edit}</button><button class="icon-b" data-act="prempdel" data-id="${e.id}" aria-label="حذف">${ICON.del}</button></div></div>`}).join(''):'<div class="empty" style="border:0">ما فيه موظفين.</div>'}</div>`;
 }
@@ -1345,6 +1347,7 @@ function prEmpModal(id){
  modal(`<h3>${e?'تعديل موظف':'إضافة موظف'}</h3><label class="fld">الاسم<input id="re_n" value="${esc(e?.name||'')}"></label>
  <div class="g2">${f('re_b','الراتب الأساسي',e?.basic)}${f('re_h','بدل سكن',e?.housing)}${f('re_t','بدل نقل',e?.transport)}${f('re_o','بدلات أخرى',e?.other)}</div>
  <div class="g2"><label class="fld">تاريخ المباشرة<input type="date" id="re_s" value="${e?.start||''}"></label><label class="fld">حساب الدفع<select id="re_p">${prPayOpts(e?.pay||'')}</select></label></div>
+ <label class="fld">رقم الحساب البنكي (آيبان) — اختياري<input id="re_bk" dir="ltr" inputmode="text" autocomplete="off" maxlength="40" placeholder="SA" value="${esc(bkFmt(e?.bank||''))}"></label><p class="rd" id="re_bs" style="margin:-4px 0 10px;font-size:13px;font-weight:700"></p>
  <label class="fld">ملاحظة<textarea id="re_no" rows="2">${esc(e?.note||'')}</textarea></label>${e?'<p class="rd" style="font-size:13px">تغيير الراتب ينطبق على الشهور غير المصروفة فقط.</p>':''}
  <div class="mact"><button class="btn pri" data-act="prempsave">حفظ</button><button class="btn" data-act="close">إلغاء</button></div>`);
 }
@@ -1387,10 +1390,12 @@ const prAct={
  prmon:d=>{RV.month=mStep(RV.month,+d.n);render()},
  premp:d=>prEmpModal(d.id),
  prempsave:()=>{const id=M.eid,v=i=>r2(toNum($(i).value)),rec={name:$('#re_n').value.trim(),basic:v('#re_b'),housing:v('#re_h'),transport:v('#re_t'),other:v('#re_o'),start:$('#re_s').value,pay:$('#re_p').value,note:$('#re_no').value.trim()};
+  const bt=$('#re_bk').value.trim(),bk=bt?bkRead(bt):{v:''};if(bk.err)return toast(bk.err.replace('، طابقه مع الصورة','، راجعه'));if(bk.v||id&&empOf(id).bank)rec.bank=bk.v;
   if(!rec.name)return toast('اكتب اسم الموظف');if([rec.basic,rec.housing,rec.transport,rec.other].some(x=>x<0))return toast('المبلغ ما يكون بالسالب');
   if(PRL().emps.some(x=>x.id!==id&&catN(x.name)===catN(rec.name)))return toast('فيه موظف مسجل بنفس الاسم');
   conf(!!id,`${id?'حفظ تعديل':'إضافة الموظف'} "${rec.name}" ${empG(rec)>0?'براتب إجمالي '+fmt(empG(rec)):'بدون راتب (ما يظهر في المسيّر)'}؟`,id?'حفظ التعديل':'إضافة',()=>{
    if(id)Object.assign(empOf(id),rec,{editedBy:me.name});else PRL().emps.push({id:uid(),...rec,stop:'',by:me.name,at:Date.now()});save();closeM();render();toast('تم الحفظ')})},
+ prbkcp:async d=>{const e=empOf(d.id);if(!e||!e.bank)return;try{await navigator.clipboard.writeText(e.bank);toast('انتسخ رقم حساب '+e.name)}catch(x){toast('ما انتسخ، انسخه بيدك')}},
  prstop:d=>{const e=empOf(d.id);if(e.stop)return ask(`إعادة تفعيل "${e.name}"؟ بيرجع يظهر في كل الشهور بعد ${mName(e.stop)}.`,'إعادة تفعيل',()=>{empOf(d.id).stop='';save();render();toast('تم التفعيل')});
   const rem=empBal(e.id);M={eid:d.id};
   modal(`<h3>إيقاف ${esc(e.name)}</h3><div class="fld">آخر شهر له راتب${mSel('rs',today().slice(0,7))}</div>${rem>0?`<div class="danger">باقي عليه سلف: ${fmt(rem)}</div>`:''}<p class="rd">سجله ورواتبه السابقة تبقى كما هي.</p><div class="mact"><button class="btn out" data-act="prstopok">إيقاف</button><button class="btn" data-act="close">إلغاء</button></div>`)},
@@ -1424,7 +1429,7 @@ const prAct={
   ask(`${add?'إضافة':'خصم'} ${t}${day?' '+fmt(x.days)+' يوم':''} بمبلغ ${fmt(day?dayAmt(x,empOf(eid)):x.amount)} ${add?'لراتب':'من راتب'} ${empOf(eid).name}؟`,add?'إضافة':'خصم',()=>{if(isPaid(slipOf(eid,m)))return toast('راتب هذا الشهر مصروف');ensSlip(eid,m)[add?'adds':'deds'].push(x);save();render();prSlipModal(eid,add?'add':'ded');toast('تم الحفظ')})},
  pritdel:d=>{const eid=M.slip,m=M.month;ask2('حذف هذا البند؟','حذف',()=>{const s=slipOf(eid,m);if(!s||isPaid(s))return;s[d.g].splice(+d.i,1);save();render();prSlipModal(eid);toast('تم الحذف')})},
  prpay:d=>{const e=empOf(d.id),m=RV.month,c=calcSlip(e,m);if(c.net<0)return toast('الخصومات أكبر من الراتب، عدّلها أول');M={pay1:e.id,month:m};
-  modal(`<h3>صرف راتب ${esc(e.name)}</h3><div class="sli tot" style="margin-bottom:12px"><span>صافي ${mName(m)}</span><b class="num">${fmt(c.net)}</b></div><div class="g2"><label class="fld">تاريخ الصرف<input type="date" id="rp_d" value=""></label><label class="fld">حساب الدفع<select id="rp_p">${prPayOpts(e.pay||'')}</select></label></div>${oldChk}<div class="mact" style="margin-top:14px"><button class="btn in" data-act="prpayok">تم الصرف</button><button class="btn" data-act="close">إلغاء</button></div>`)},
+  modal(`<h3>صرف راتب ${esc(e.name)}</h3><div class="sli tot" style="margin-bottom:12px"><span>صافي ${mName(m)}</span><b class="num">${fmt(c.net)}</b></div>${empBk(e)}<div class="g2"><label class="fld">تاريخ الصرف<input type="date" id="rp_d" value=""></label><label class="fld">حساب الدفع<select id="rp_p">${prPayOpts(e.pay||'')}</select></label></div>${oldChk}<div class="mact" style="margin-top:14px"><button class="btn in" data-act="prpayok">تم الصرف</button><button class="btn" data-act="close">إلغاء</button></div>`)},
  prpayok:()=>{const id=M.pay1,m=M.month,dt=$('#rp_d').value,pay=$('#rp_p').value,old=$('#rp_o').checked,c=calcSlip(empOf(id),m);if(!dt)return toast('اختر تاريخ الصرف');
   const dp=old||!(c.net>0)?[]:dupAll({type:'out',date:dt,amount:c.net});
   withDup(dp,'يوجد قيد مشابه مسجّل مسبقاً',dp.map(dupCard),()=>ask(`تأكيد صرف راتب ${empOf(id).name} لشهر ${mName(m)} بمبلغ ${fmt(c.net)}؟${old?' (ما يُحسب مصروفًا)':''}`,'تم الصرف',()=>{const ok=paySlip(id,m,dt,pay,old);if(ok)save();closeM();render();toast(ok?'تم الصرف':'راتب هذا الشهر مصروف من قبل')}))},
@@ -1496,18 +1501,18 @@ document.addEventListener('input',e=>{if(e.target.id==='rk_d')prKindQ()});
 
 const itTxt=a=>(a||[]).map(x=>x.t+(x.date?' '+dshow(x.date):'')+(x.days?' '+fmt(x.days)+' يوم':'')+' '+fmt(x.amount)+(x.note?' ('+x.note+')':'')).join(' · ');
 function runWS(m){
- const R=monthRows(m),t=runSum(R),sh=Sheet(11);sh.title(`${CO} — مسيّر رواتب ${mName(m)}`).info(`تاريخ التصدير: ${stamp()}`).blank().head(['الموظف','الأساسي','البدلات','الإضافات','الخصومات','خصم السلفة','الصافي','الحالة','تاريخ الصرف','حساب الدفع','التفاصيل']);
+ const R=monthRows(m),t=runSum(R),sh=Sheet(12);sh.title(`${CO} — مسيّر رواتب ${mName(m)}`).info(`تاريخ التصدير: ${stamp()}`).blank().head(['الموظف','الأساسي','البدلات','الإضافات','الخصومات','خصم السلفة','الصافي','الحالة','تاريخ الصرف','حساب الدفع','رقم الحساب البنكي','التفاصيل']);
  const T={b:0,l:0,a:0,d:0,i:0};R.forEach(({e,c},ix)=>{const z=c.paid?'DCEBDF':(ix%2?'F5F5F0':null);T.b+=c.basic;T.l+=c.al;T.a+=c.a;T.d+=c.d;T.i+=c.i;
-  sh.row([withFill(tx(e.name),z),nN(c.basic,0,z),nN(c.al,0,z),nIn(c.a,z),nOut(c.d,z),nOut(c.i,z),nN(c.net,1,z),withFill(ct(c.paid?'تم الصرف':'لم يُصرف'),z),withFill(ct(c.paid?dshow(c.s.payDate):''),z),withFill(ct(c.paid?c.s.pay:e.pay),z),withFill(tx([itTxt(c.adds),itTxt(c.deds)].filter(Boolean).join(' · ')),z)])});
- sh.row([withFill(tx('المجموع'),TOT),nN(T.b,1,TOT),nN(T.l,1,TOT),nN(T.a,1,TOT),nN(T.d,1,TOT),nN(T.i,1,TOT),nN(t.n,1,TOT),...Array(4).fill(0).map(()=>withFill(ct(''),TOT))]);
- return sh.build([24,13,13,13,13,13,14,12,13,18,40]);
+  sh.row([withFill(tx(e.name),z),nN(c.basic,0,z),nN(c.al,0,z),nIn(c.a,z),nOut(c.d,z),nOut(c.i,z),nN(c.net,1,z),withFill(ct(c.paid?'تم الصرف':'لم يُصرف'),z),withFill(ct(c.paid?dshow(c.s.payDate):''),z),withFill(ct(c.paid?c.s.pay:e.pay),z),withFill(ct(bkFmt(e.bank)),z),withFill(tx([itTxt(c.adds),itTxt(c.deds)].filter(Boolean).join(' · ')),z)])});
+ sh.row([withFill(tx('المجموع'),TOT),nN(T.b,1,TOT),nN(T.l,1,TOT),nN(T.a,1,TOT),nN(T.d,1,TOT),nN(T.i,1,TOT),nN(t.n,1,TOT),...Array(5).fill(0).map(()=>withFill(ct(''),TOT))]);
+ return sh.build([24,13,13,13,13,13,14,12,13,18,34,40]);
 }
 function slipsWS(list,ttl){
- const sh=Sheet(10);sh.title(`${CO} — ${ttl||'الرواتب المصروفة'}`).info(`تاريخ التصدير: ${stamp()}`).blank().head(['الشهر','الموظف','الراتب والبدلات','الإضافات','الخصومات','خصم السلفة','الصافي','تاريخ الصرف','حساب الدفع','التفاصيل']);
+ const sh=Sheet(11);sh.title(`${CO} — ${ttl||'الرواتب المصروفة'}`).info(`تاريخ التصدير: ${stamp()}`).blank().head(['الشهر','الموظف','الراتب والبدلات','الإضافات','الخصومات','خصم السلفة','الصافي','تاريخ الصرف','حساب الدفع','رقم الحساب البنكي','التفاصيل']);
  const T=[0,0,0,0,0];list.slice().sort((a,b)=>a.month.localeCompare(b.month)||(a.name||'').localeCompare(b.name||'','ar')).forEach((s,ix)=>{const z=ix%2?'F5F5F0':null,v=[empG(s),sumA(s.adds),sumA(s.deds),sumA(s.inst),+s.net||0];v.forEach((x,i)=>T[i]+=x);
-  sh.row([withFill(ct(mName(s.month)),z),withFill(tx(empOf(s.emp)?.name||s.name),z),nN(v[0],0,z),nIn(v[1],z),nOut(v[2],z),nOut(v[3],z),nN(v[4],1,z),withFill(ct(dshow(s.payDate)),z),withFill(ct(s.pay),z),withFill(tx([itTxt(s.adds),itTxt(s.deds),s.old?'مسجل من قبل، غير محسوب في الرئيسية':''].filter(Boolean).join(' · ')),z)])});
- sh.row([withFill(tx('المجموع'),TOT),withFill(ct(list.length+' راتب'),TOT),...T.map(x=>nN(x,1,TOT)),withFill(ct(''),TOT),withFill(ct(''),TOT),withFill(ct(''),TOT)]);
- return sh.build([16,24,16,13,13,13,14,13,18,40]);
+  sh.row([withFill(ct(mName(s.month)),z),withFill(tx(empOf(s.emp)?.name||s.name),z),nN(v[0],0,z),nIn(v[1],z),nOut(v[2],z),nOut(v[3],z),nN(v[4],1,z),withFill(ct(dshow(s.payDate)),z),withFill(ct(s.pay),z),withFill(ct(bkFmt(empOf(s.emp)?.bank)),z),withFill(tx([itTxt(s.adds),itTxt(s.deds),s.old?'مسجل من قبل، غير محسوب في الرئيسية':''].filter(Boolean).join(' · ')),z)])});
+ sh.row([withFill(tx('المجموع'),TOT),withFill(ct(list.length+' راتب'),TOT),...T.map(x=>nN(x,1,TOT)),withFill(ct(''),TOT),withFill(ct(''),TOT),withFill(ct(''),TOT),withFill(ct(''),TOT)]);
+ return sh.build([16,24,16,13,13,13,14,13,18,34,40]);
 }
 function advSumWS(){
  const L=PRL().emps.filter(e=>empAdv(e.id).length||PRL().reps.some(x=>x.emp===e.id)).sort((a,b)=>empBal(b.id)-empBal(a.id)),sh=Sheet(4),T=[0,0,0];sh.title(`${CO} — ملخص السلف`).info(`تاريخ التصدير: ${stamp()}`).blank().head(['الموظف','أخذ سلفة','سدّد','الباقي']);
