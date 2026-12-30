@@ -20,6 +20,19 @@ export function leaseEnd(a) {
 const uno = s => String(s || "").replace(/^\s*(شقة|شقه|وحدة|وحده)\s*/, "").trim() || "بدون رقم";
 // رقم حساب الكهرباء: على الشقة (u.ea) وعلى العمارة للخدمة (b.sea). الفاضي ما ينكتب
 const ea = (k, v) => { const s = String(v ?? "").trim(); return s ? { [k]: s } : {}; };
+// الإيجار اليومي: الاسم والجوال والمدة على العقار (props.dly)، والمبالغ والملاحظة مع مبالغ العقار (propfin.dly) لأن الموظف بدون صلاحية المبالغ ما يقراها.
+// الرقم k من محتوى السجل نفسه، فالمبلغ ما يركب على شخص ثاني. الحوالات الواردة (_ext) ما تنتقل
+const clip = s => String(s ?? "").trim().slice(0, 300);
+export function daily(b) {
+  const us = new Set((b.u || []).map(u => u.id)), who = [], amt = [], seen = {};
+  for (const y of b.y || []) {
+    if (!y || y._ext) continue;
+    const i = y.ins || {}, m = N(i.m), st = i.st || "held", ded = st === "ded" ? Math.min(N(i.ded), m) : 0, h = hash([b.id, y]).slice(0, 12), k = h + (seen[h] = (seen[h] || 0) + 1);
+    who.push({ k, u: us.has(y.uid) ? "g_" + y.uid : "", n: clip(y.tn), ph: phone(y.tp) || clip(y.tp), s: dt(y.d), e: leaseEnd({ s: y.d, mo: y.mo, dy: y.dy }), c: clip(y.k), ...(y.lk === false ? {} : { x: true }) });
+    amt.push({ k, r: N(y.r), dp: N(y.dp), ex: N(y.e), ...(m ? { im: m, is: st, id: ded } : {}), ...(clip(y.t) ? { t: clip(y.t) } : {}) });
+  }
+  return who.length ? [{ dly: who }, { dly: amt }] : [{}, {}];
+}
 // يبني المستندات المطلوبة من بيانات العقارات. have: الأشخاص والعقود الموجودة في إدارة الأملاك
 export function plan(src, ids, have) {
   const out = { props: {}, propfin: {}, units: {}, cons: {}, fin: {}, people: {} }, files = {}, own = [OWN], moved = [];
@@ -41,7 +54,7 @@ export function plan(src, ids, have) {
   }
   const taken = new Set();
   for (const b of list) {
-    const p = "g_" + b.id; out.props[p] = { name: b.n || "بدون اسم", city: "", own, sh: { [OWN]: 100 }, on: { [OWN]: OWN_NAME }, ts: 0 }; out.propfin[p] = { fee: 0, own, ...ea("sea", b.sea) };
+    const p = "g_" + b.id, [dw, da] = daily(b); out.props[p] = { name: b.n || "بدون اسم", city: "", own, sh: { [OWN]: 100 }, on: { [OWN]: OWN_NAME }, ts: 0, ...dw }; out.propfin[p] = { fee: 0, own, ...ea("sea", b.sea), ...da };
     for (const u of b.u || []) out.units["g_" + u.id] = { p, no: uno(u.n), own, ...ea("ea", u.ea) };
   }
   for (const { b, a, ph, id, t } of rows) {
@@ -65,7 +78,7 @@ export async function sync(src, dst, log = console.log) {
   const live = (await src.doc("akar/live").get()).data(); if (!live?.json) return log("العقارات: ما فيه بيانات");
   const D = JSON.parse(live.json); if (!Array.isArray(D.b) || !D.b.length) return log("العقارات: البيانات فاضية، ما تغير شي");
   const cfg = (await dst.doc("sync/cfg").get()).data() || {}, st = (await dst.doc("sync/state").get()).data() || {}, ids = D.b.map(b => b.id);
-  const key = hash([live.json, ids, 4]); if (st.key === key) return log("العقارات: ما فيه جديد");
+  const key = hash([live.json, ids, 5]); if (st.key === key) return log("العقارات: ما فيه جديد");
   const [cons, people] = await Promise.all([all(dst.collection("cons").where("own", "array-contains", OWN)), all(dst.collection("people"))]);
   const { out, files, moved } = plan(D, ids, { cons, people }), names = D.b.map(b => ({ id: b.id, n: b.n || "بدون اسم" }));
   const now = { cons, people }; for (const c of ["props", "propfin", "units", "fin"]) now[c] = await all(dst.collection(c).where("own", "array-contains", OWN));
