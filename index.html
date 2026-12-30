@@ -2454,7 +2454,7 @@ const trName=(W,aid,n)=>{const T=new Set(W.filter(x=>x._ten).map(x=>x.id));if(T.
 /* خانة «ينزل على» في نافذة السحب: اللي طابق، أو يختار العمارة بنفسه (iw_mn): يومي، مستأجر موجود، مستأجر جديد */
 const trKey=x=>x.b.id+'|'+x.a.id;
 const trBtn=(act,k,on,x,bn,dis)=>`<button type="button" data-act="${act}" data-k="${esc(k)}" class="${on?'on':''}" ${dis?'disabled':''}><b>${esc(trTn(x.b,x.a))}</b><small>${bn?esc(x.b.n)+' · ':''}عقد ${esc(x.a.tc||'بدون رقم')} · ${x.un>0?'باقي عليه '+fmt(x.un):'ما بقى عليه دفعات'}</small></button>`;
-const trPv=(a,un)=>{const m=r2(toNum($('#iw_a').value));return !(m>0)?'':m>un?`<p class="cout" style="margin:6px 0 0;font-size:13px;font-weight:700">المبلغ أكبر من الدفعات الباقية عليه (${fmt(un)})</p>`:`<p class="rd" style="margin:6px 0 0;font-size:13px">${esc(trPlanTx(trPlan(a,m)))}</p>`};
+const trPv=(a,un)=>{if(exCalc(a).on)return '';const m=r2(toNum($('#iw_a').value));return !(m>0)?'':m>un?`<p class="cout" style="margin:6px 0 0;font-size:13px;font-weight:700">المبلغ أكبر من الدفعات الباقية عليه (${fmt(un)})</p>`:`<p class="rd" style="margin:6px 0 0;font-size:13px">${esc(trPlanTx(trPlan(a,m)))}</p>`};
 function inTenUI(){const el=$('#iw_tn'),mn=$('#iw_mn');if(!el)return;const k=$('#iw_k').value,ib=k.startsWith('b:')&&M.iwt==='in';el.hidden=!ib;if(!ib||M.iwx)mn.hidden=true;if(!ib)return;
  if(M.iwx){el.innerHTML='<p class="rd" style="margin:0 0 10px;font-size:13px">هذا السحب ينزل في اليومي. لو تبغاه على عقد مستأجر، احذف السحب واسحبه من جديد.</p>';return}
  const r=HD().irec.find(x=>x.id===M.iwr),m=trMatch('*',[r.note||'',$('#iw_n').value],inAcc(r.acc)?.name||''),keys=m.L.map(trKey),sg='>'+keys.join();
@@ -2496,13 +2496,14 @@ function inTenModal(x){const r=HD().irec.find(y=>y.id===x.inh);if(!r)return;M={i
  <div class="g2"><label class="fld">المبلغ<input id="iw_a" inputmode="decimal" value="${x.amount}"></label><label class="fld">التاريخ<input type="date" id="iw_d" value="${x.date}"></label></div>
  <label class="fld">ملاحظة<textarea id="iw_n" rows="2">${esc(x.note)}</textarea></label>
  <div class="mact"><button class="btn pri" data-act="inwsave">حفظ التعديل</button><button class="btn" data-act="close">إلغاء</button></div>`)}
-function inTenSave(r,x,bid,aid,base,ed){const b=akB(bid),a=b?.a.find(y=>y.id===aid);if(!a)return toast('المستأجر غير موجود، حدّث الصفحة');
+function inTenSave(r,x,bid,aid,base,ed,fee){const b=akB(bid),a=b?.a.find(y=>y.id===aid);if(!a)return toast('المستأجر غير موجود، حدّث الصفحة');
  let P;try{P=trPlan(a,base.amount,x?.id)}catch(e){return toast(e.message||'تعذر التوزيع')}
  const w=x?x.id:M.iww||(M.iww=uid()),nm=trTn(b,a),tr={w,inh:r.id,inAcc:r.acc,inName:base.inName,d:base.date,n:base.note,by:x?.by||me.name,at:x?.at||Date.now()},sg=JSON.stringify(P);
  const go=()=>trRun(d=>{const b1=d.b.find(y=>y.id===bid),a1=b1?.a.find(y=>y.id===aid);if(!a1)throw {stop:1,message:'المستأجر انحذف من جهاز ثاني'};
    trUndo(a1,w);let q;q=trPut(a1,base.amount,tr);if(JSON.stringify(q)!==sg)throw {stop:1,message:'دفعات المستأجر تغيّرت من جهاز ثاني. راجعها واسحب مرة ثانية'};a1.ub=akStamp();
-   return `${x?'عدّل سحب':'سحب'} حوالة واردة من «${base.inName}» على عقد ${nm} — ${b.n}: ${fmt(base.amount)} (${trPlanTx(P)})`},()=>{closeM();render();toast(x?'تم التعديل':'تم السداد على عقد '+(a.tn||''))});
- const t=`${fmt(base.amount)} من حوالة "${base.inName}" على ${nm} — ${b.n}، عقد ${a.tc||'بدون رقم'}. ${trPlanTx(P)}`;
+   return `${x?'عدّل سحب':'سحب'} حوالة واردة من «${base.inName}» على عقد ${nm} — ${b.n}: ${fmt(base.amount)} (${trPlanTx(P)})`},()=>{if(fee){const L=S.ledgers.office;if(fee.cat&&!L.cats.includes(fee.cat))L.cats.push(fee.cat);L.items.push({id:uid(),...fee,by:me.name,at:Date.now()});save()}
+   closeM();render();toast(x?'تم التعديل':'تم السداد على عقد '+(a.tn||'')+(fee?'، والأتعاب في المكتب':''))});
+ const t=`${fmt(base.amount)} من حوالة "${base.inName}" على ${nm} — ${b.n}، عقد ${a.tc||'بدون رقم'}. ${trPlanTx(P)}${fee?`. وأتعاب ${fmt(fee.amount)} دخل في المكتب — ${fee.cat}${fee.vat?' — شامل ضريبة '+fmt(fee.vat):' — بدون ضريبة'}`:''}`;
  return x?ed(`حفظ التعديل: ${t}؟`,go):ask(`سحب ${t}؟`,'سحب',go)}
 const inAccs=()=>HD().iacc.slice().sort((a,b)=>a.name.localeCompare(b.name,'ar'));
 const inRecs=aid=>HD().irec.filter(r=>r.acc===aid).sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.at||0)-(a.at||0));
@@ -2585,6 +2586,26 @@ function inRecModal(id,pick){
 }
 /* أول ما تنفتح نافذة السحب: لو المرسل مستأجر عندنا (برقم العقد أو الاسم) يطلع مربع واضح فوق.
  M.sg = نتيجة البحث، M.sgs = '' ما قرر بعد، 'yes' هذا هو (M.sgk العمارة|المستأجر)، 'no' مكان ثاني. ما ينحفظ شي إلا بزر السحب */
+/* المبلغ أكبر من أقرب دفعة: يختار وين تروح الزيادة. M.sx = '' ما اختار، 'fee' أتعاب للمكتب، 'next' الدفعة الجاية، 'keep' تبقى في الحوالة. M.sxf مبلغ الأتعاب لو عدّله */
+const exTen=()=>{if(M.iwx||M.iwt!=='in'||!$('#iw_ex'))return null;if(sgOn())return M.sgs==='yes'?sgGet(M.sgk):null;if($('#iw_k').value!=='b:*')return null;if(M.iwc&&M.iwc!=='man')return sgGet(M.iwc);return M.iwc==='man'&&M.iww2==='old'&&M.iwe?sgGet(M.iwb+'|'+M.iwe):null};
+function exCalc(a){const A=r2(toNum($('#iw_a')?.value)),p=trUn(a)[0],f=p?r2(akN(p.m)):0;if(M.iwx||!p||!(trC(A)>trC(f)))return {on:false};
+ const o={on:true,A,f,ex:r2(A-f),md:M.sx||'',fee:0,rent:A};if(o.md==='fee'){o.fee=M.sxf==null?o.ex:r2(toNum(M.sxf));o.rent=r2(A-o.fee)}else if(o.md==='keep')o.rent=f;return o}
+const exCat=()=>canonCat('أتعاب',S.ledgers.office);
+function exErr(c,un){if(!c.md)return 'اختر وين تروح الزيادة';if(c.md==='fee'){if(!(c.fee>0))return 'اكتب مبلغ الأتعاب';if(!(c.rent>0))return 'الأتعاب لازم تكون أقل من مبلغ السحب'}
+ return trC(c.rent)>trC(un)?`الباقي للإيجار ${fmt(c.rent)} أكبر من الدفعات الباقية عليه (${fmt(un)})`:''}
+function exPv(){const e=$('#ex_pv'),x=exTen();if(!e||!x)return;const c=exCalc(x.a),er=c.on&&c.md?exErr(c,x.un):'';
+ e.innerHTML=!c.on||!c.md?'':er?`<p class="cout" style="font-weight:700">${esc(er)}</p>`:`<p><b>على المستأجر ${fmt(c.rent)}</b><br>${esc(trPlanTx(trPlan(x.a,c.rent)))}</p>${c.md==='fee'?`<p><b>دخل في المكتب ${fmt(c.fee)}</b> · ${esc(exCat())}${M.sxv==='y'?' · شامل ضريبة '+fmt(vatOf(c.fee)):''}</p>`:c.md==='keep'?`<p><b>يبقى في الحوالة ${fmt(c.ex)}</b> من هذا المبلغ</p>`:''}`}
+function exUI(){const el=$('#iw_ex');if(!el)return;const x=exTen(),k=x?trKey(x):'';if(k!==M.sxk){M.sxk=k;M.sx='';M.sxf=null;M.sxv=''}
+ const c=x?exCalc(x.a):{on:false};el.hidden=!c.on;if(!c.on){el.innerHTML='';return}
+ const nx=trC(x.un)>=trC(c.A);if(M.sx==='next'&&!nx){M.sx='';c.md=''}
+ const bt=(v,t,d,dis)=>`<button type="button" data-act="sxm" data-k="${v}" class="${c.md===v?'on':''}" ${dis?'disabled':''}><b>${t}</b><small>${d}</small></button>`;
+ el.innerHTML=`<h4>الدفعة ${fmt(c.f)}، وفيه زيادة ${fmt(c.ex)}. وين تروح؟</h4><div class="trl">${bt('fee','أتعاب للمكتب','دخل في المكتب بتصنيف '+esc(exCat()))}${bt('next','على الدفعة الجاية',nx?'دافع مقدم من الإيجار':'ما عليه دفعات تكفي',!nx)}${bt('keep','تبقى في الحوالة','تسحبها بعدين')}</div>${c.md==='fee'?`<label class="fld" style="margin-top:8px">مبلغ الأتعاب<input id="ex_f" inputmode="decimal" value="${esc(M.sxf==null?c.ex:M.sxf)}"></label><label class="fld" style="margin-bottom:6px">ضريبة الأتعاب</label><div class="seg">${[['y','يوجد ضريبة (شامل الضريبة)'],['n','لا يوجد ضريبة']].map(([v,t])=>`<button type="button" data-act="sxv" data-k="${v}" class="p ${M.sxv===v?'on':''}">${t}</button>`).join('')}</div>`:''}<div id="ex_pv" style="margin-top:8px"></div>`;exPv()}
+/* حفظ السحب على المستأجر مع الزيادة: الإيجار ينحفظ أول، وبعده الأتعاب. لو ما انحفظت الأتعاب يبقى مبلغها في الحوالة */
+function exSave(r,bid,aid,base,ed){const x=sgGet(bid+'|'+aid),c=x?exCalc(x.a):{on:false};if(!c.on)return inTenSave(r,null,bid,aid,base,ed);
+ const er=exErr(c,x.un);if(er)return toast(er);const b2={...base,amount:c.rent};if(c.md!=='fee')return inTenSave(r,null,bid,aid,b2,ed);
+ if(!M.sxv)return toast('اختر ضريبة الأتعاب: يوجد أو لا يوجد');
+ const rec={type:'in',...base,amount:c.fee,cat:exCat(),pay:'',vat:M.sxv==='y'?vatOf(c.fee):0},dd=dupAll(rec,null);
+ withDup(dd,'يوجد دخل مشابه للأتعاب مسجّل مسبقاً',dd.map(dupCard),()=>inTenSave(r,null,bid,aid,b2,ed,rec))}
 function sgInit(r,nm){M.sg=null;M.sgs='no';M.sgk='';if(!S.akOk||!S.ak)return;const m=trMatch('*',[r.note||''],nm);if(!m.L.length)return;
  M.sg={how:m.how,k:m.L.map(trKey)};if(m.L.some(x=>x.un>0))M.sgs=''}
 const sgGet=k=>{const [b,a]=String(k).split('|'),B=akB(b),A=B&&B.a.find(y=>y.id===a);return A?{b:B,a:A,un:trRest(A)}:null};
@@ -2610,6 +2631,7 @@ function inWModal(rid,x){
  <div id="iw_tn" hidden></div><div id="iw_mn" hidden></div>
  <div id="iw_cv"><label class="fld" style="margin-bottom:6px">الضريبة</label><div class="seg" id="iw_vs"><button data-act="inwv" data-v="y" class="p">يوجد ضريبة (شامل الضريبة)</button><button data-act="inwv" data-v="n" class="p">لا يوجد ضريبة</button></div>
  <label class="fld">التصنيف${cbxHTML(x&&x._k||'',x&&x.cat||'')}</label></div></div>
+ ${x?'':'<div id="iw_ex" class="sg lk" hidden></div>'}
  <div id="iw_rt"><p class="rd" style="margin:0 0 8px;font-size:13px">لو رجّع من الفلوس اللي حوّلناها له: ينقص رصيده في حسابات الأشخاص والمحلات، وما تنحسب دخل.</p>
  <label class="fld">الشخص أو المحل<select id="iw_r"><option value="">— اختر —</option>${hs.map(a=>`<option value="${a.id}" ${a.id===same?'selected':''}>${esc(a.name)} — الرصيد ${fmt(hdAccRem(a.id,x?.id))}</option>`).join('')}</select></label></div>
  <label class="fld">ملاحظة<textarea id="iw_n" rows="2">${esc(x?x.note||'':r.note||'')}</textarea></label>
@@ -2617,16 +2639,16 @@ function inWModal(rid,x){
  CBX.e_c=x&&x._k||'';inWUI();
 }
 function inWUI(){const k=$('#iw_k')?.value||'';$('#iw_in').hidden=M.iwt!=='in'||sgOn();sgUI();$('#iw_rt').hidden=M.iwt!=='ret';$('#iw_cv').hidden=k.startsWith('b:');inTenUI();
- document.querySelectorAll('#iwseg button').forEach(b=>b.classList.toggle('on',b.dataset.t===M.iwt));document.querySelectorAll('#iw_vs button').forEach(b=>b.classList.toggle('on',b.dataset.v===M.iwv))}
+ document.querySelectorAll('#iwseg button').forEach(b=>b.classList.toggle('on',b.dataset.t===M.iwt));document.querySelectorAll('#iw_vs button').forEach(b=>b.classList.toggle('on',b.dataset.v===M.iwv));exUI()}
 const inEModal=id=>{const x=inAll().find(y=>y.id===id);if(x&&!inLk([x]))x._ten?inTenModal(x):inWModal(x.inh,x)};
 document.addEventListener('change',e=>{
  if(e.target.id==='ix_a')$('#ix_nw').hidden=e.target.value!=='__new';
  if(e.target.id==='ia_s')$('#ia_nw').hidden=e.target.value!=='__new';
  if(e.target.id==='ha_s')$('#ha_nw').hidden=e.target.value!=='__new';
- if(e.target.id==='iw_b'){M.iwb=e.target.value;M.iwe='';inManKeep();if(M.nt)M.nt.u='';$('#iw_mn').innerHTML='';inManUI()}
+ if(e.target.id==='iw_b'){M.iwb=e.target.value;M.iwe='';inManKeep();if(M.nt)M.nt.u='';$('#iw_mn').innerHTML='';inManUI();exUI()}
  if(e.target.id==='iw_k'){CBX.e_c=e.target.value;const i=$('#e_c');if(i){i.value='';$('#e_c_l').hidden=true}inWUI()}
 });
-document.addEventListener('input',e=>{if((e.target.id==='iw_n'||e.target.id==='iw_a')&&$('#iw_tn')){inTenUI();if(e.target.id==='iw_a'&&M.sgs==='yes')sgUI()}});
+document.addEventListener('input',e=>{if((e.target.id==='iw_n'||e.target.id==='iw_a')&&$('#iw_tn')){inTenUI();if(e.target.id==='iw_a'&&M.sgs==='yes')sgUI();exUI()}if(e.target.id==='ex_f'){M.sxf=e.target.value;exPv()}});
 document.addEventListener('mousedown',e=>{const it=e.target.closest?.('.sxo[data-v="__new"]'),i=it&&$({ia_s:'#ia_n',ha_s:'#ha_n'}[it.closest('.cbx')?.parentElement?.querySelector('select')?.id]||'#ix_n');if(i){const t=it.closest('.cbx').querySelector('.sxi').value.trim();if(t)i.value=t}},true);
 const inAct={
  inaccm:d=>{if(S.prOk&&isAdmin())inAccModal(d.id)},
@@ -2664,11 +2686,13 @@ const inAct={
  inwt:d=>{M.iwt=d.t;inWUI()},
  inwv:d=>{M.iwv=d.v;inWUI()},
  sgyes:d=>{M.sgs='yes';M.sgk=d.k;inWUI()},
+ sxm:d=>{M.sx=d.k;M.sxf=null;exUI()},
+ sxv:d=>{M.sxv=d.k;exUI()},
  sgno:()=>{M.sgs='no';M.sgk='';inWUI()},
  sgback:()=>{M.sgs='';M.sgk='';inWUI()},
- inwc:d=>{M.iwc=d.k;M.iwman=d.k==='man';inTenUI()},
- inwm2:d=>{M.iww2=d.v;inManUI()},
- inwe:d=>{M.iwe=d.k;const l=$('.trs'),t=l?.scrollTop||0;inManUI();if($('.trs'))$('.trs').scrollTop=t},
+ inwc:d=>{M.iwc=d.k;M.iwman=d.k==='man';inTenUI();exUI()},
+ inwm2:d=>{M.iww2=d.v;inManUI();exUI()},
+ inwe:d=>{M.iwe=d.k;const l=$('.trs'),t=l?.scrollTop||0;inManUI();if($('.trs'))$('.trs').scrollTop=t;exUI()},
  inwedit:d=>{if(isAdmin())inEModal(d.id)},
  inwsave:()=>{if(!S.akOk)return toast('انتظر تحميل العقارات');const r=HD().irec.find(x=>x.id===M.iwr);if(!r)return;const xid=M.iwx,x=xid&&inAll().find(y=>y.id===xid);if(xid&&!x)return;
   const a=r2(toNum($('#iw_a').value)),rem=inRem(r,xid),nm=inAcc(r.acc)?.name||'',base={amount:a,date:$('#iw_d').value,note:$('#iw_n').value.trim(),inh:r.id,inAcc:r.acc,inName:nm};
@@ -2680,11 +2704,11 @@ const inAct={
    const rec={...base,hacc:h};
    if(x)return edAsk(`حفظ التعديل: مرتجع ${fmt(a)} ← رصيد ${ha.name}؟`,()=>{const it=HD().iret.find(y=>y.id===xid);if(it){Object.assign(it,rec,{editedBy:me.name});done('تم التعديل')}});
    return ask(`مرتجع ${fmt(a)} من "${nm}"؟ ينقص رصيد "${ha.name}" من ${fmt(hr)} إلى ${fmt(r2(hr-a))}، وما ينحسب دخل.`,'سحب',()=>{HD().iret.push({id:uid(),...rec,by:me.name,at:Date.now()});done('تم، ونقص رصيد '+ha.name)})}
-  if(!x&&sgOn()){if(M.sgs!=='yes')return toast('اختر المستأجر، أو اضغط: لا، مكان ثاني');const [tb,ta]=M.sgk.split('|');return inTenSave(r,null,tb,ta,base,edAsk)}
+  if(!x&&sgOn()){if(M.sgs!=='yes')return toast('اختر المستأجر، أو اضغط: لا، مكان ثاني');const [tb,ta]=M.sgk.split('|');return exSave(r,tb,ta,base,edAsk)}
   let k=$('#iw_k').value;if(!k)return toast('اختر المكان');const ib=k.startsWith('b:');
-  if(ib&&!x){inTenUI();if(!M.iwc)return toast('اختر ينزل على مين');if(M.iwc!=='man'){const [tb,ta]=M.iwc.split('|');return inTenSave(r,null,tb,ta,base,edAsk)}
+  if(ib&&!x){inTenUI();if(!M.iwc)return toast('اختر ينزل على مين');if(M.iwc!=='man'){const [tb,ta]=M.iwc.split('|');return exSave(r,tb,ta,base,edAsk)}
    if(!akB(M.iwb))return toast('اختر العمارة');if(!M.iww2)return toast('اختر: يومي أو مستأجر موجود أو مستأجر جديد');
-   if(M.iww2==='old')return M.iwe?inTenSave(r,null,M.iwb,M.iwe,base,edAsk):toast('اختر المستأجر');if(M.iww2==='new')return inNewSave(r,base);k='b:'+M.iwb}
+   if(M.iww2==='old')return M.iwe?exSave(r,M.iwb,M.iwe,base,edAsk):toast('اختر المستأجر');if(M.iww2==='new')return inNewSave(r,base);k='b:'+M.iwb}
   const L=getL(k);if(!L||locked(k))return toast('المكان غير متاح');
   if(!ib&&!M.iwv)return toast('اختر: يوجد ضريبة أو لا يوجد ضريبة');
   const c=ib?'':canonCat($('#e_c').value,L),rec={type:'in',...base,cat:c,pay:'',vat:!ib&&M.iwv==='y'?vatOf(a):0},tx=`${locName(k)}${c?' — '+c:''}${rec.vat?' — شامل ضريبة '+fmt(rec.vat):''}`;
