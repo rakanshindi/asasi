@@ -64,4 +64,20 @@
     clearTimeout(back); lock(true); R.classList.add("kb-type"); fit(); setTimeout(show, 350);
   });
   document.addEventListener("focusout", function () { later(300); });
+
+  /* اختيار اسم من قائمة البحث يقفل القائمة فتصغر النافذة، وتصير الضغطة نفسها برّا النافذة فتقفلها.
+     فالنافذة ما تتقفل إلا إذا بدأت الضغطة نفسها من برّاها، وضغطة الاختيار ما توصل لشي ثاني تحتها */
+  var from = null, pick = 0;
+  document.addEventListener("mousedown", function (e) {
+    from = e.target; pick = from.closest && from.closest(".sxo") ? Date.now() : 0;
+  }, true);
+  document.addEventListener("click", function (e) {
+    var t = e.target, out = t.matches && t.matches(".ov,.ovk") && from && from !== t;
+    var after = pick && Date.now() - pick < 700 && !(t.closest && t.closest(".sxo"));
+    /* زر النافذة لو تحرّك من تحت الإصبع (لأن خانة الكتابة رجعت لحجمها) تنحسب ضغطته بدل ما تضيع */
+    var b = e.detail && from && from.closest && from.closest(".ov button,.ovk button"), lost = b && b.isConnected && t !== b && t.contains(b);
+    if (e.detail && (out || after || lost)) { e.preventDefault(); e.stopImmediatePropagation(); }
+    from = null; pick = 0;
+    if (lost && !b.disabled) b.click();
+  }, true);
 })();
