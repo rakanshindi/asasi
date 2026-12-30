@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="kb.js?v=1"></script>
 <title>عقارات شركة غسان القابضة</title>
 <link rel="manifest" href="/rawabit/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/rawabit/icons/apple-touch-icon.png">
@@ -1015,7 +1016,7 @@ const cleanCode=c=>latin(c).trim().toUpperCase().replace(/[^A-Z0-9]/g,'');
 window.FBX={latin,logout(){location.href='./'}};
 
 
-function md(html){const o=document.createElement('div');o.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:50;display:flex;align-items:center;justify-content:center;padding:14px';
+function md(html){const o=document.createElement('div');o.className='ovk';o.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:50;display:flex;align-items:center;justify-content:center;padding:14px';
   o.innerHTML='<div class="ac" style="width:100%;max-width:400px;max-height:90vh;overflow:auto">'+html+'<div class="ib2" style="margin-top:14px"><button class="p" data-k="ok" style="flex:1">حفظ</button><button data-k="no">إلغاء</button></div></div>';
   document.body.appendChild(o);o.querySelector('[data-k=no]').onclick=()=>o.remove();return o}
 const V=(o,k)=>o.querySelector('[data-f='+k+']').value;
