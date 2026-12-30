@@ -1310,7 +1310,7 @@ function prRunHTML(){
  <div class="panel"><h3><span>مسيّر ${mName(m)}</span><span class="rd">${rows.length} موظف</span></h3>${rows.length?rows.map(({e,c})=>`<div class="prr${c.paid?' paid':''}">
   <div class="prn"><span class="rc">${esc(e.name)}</span> <span class="tag ${c.paid?'ref':'pend'}">${c.paid?'تم الصرف '+dshow(c.s.payDate):'لم يُصرف'}</span>${c.paid&&c.s.old?' <span class="tag">مسجل من قبل</span>':''}${!c.paid&&e.start&&e.start.slice(0,7)===m&&+e.start.slice(8)>1?` <span class="tag">باشر ${dshow(e.start)}</span>`:''}${empBal(e.id)>0?`<br><span class="rn">باقي السلفة: <b class="num">${fmt(empBal(e.id))}</b>${c.i?` · مخصوم هذا الشهر: <b class="num">${fmt(c.i)}</b>`:''}</span>`:''}</div>
   <div class="prv"><div>الراتب والبدلات<b class="num">${fmt(c.g)}</b></div><div>إضافات<b class="num cin">${fmt(c.a)}</b></div><div>خصومات<b class="num cout">${fmt(c.d+c.i)}</b></div><div>الصافي<b class="num ${c.net<0?'cout':''}">${fmt(c.net)}</b></div></div>
-  <div class="pra"><button class="btn sm" data-act="prslip" data-id="${e.id}">${c.paid?'التفاصيل':'إضافة / خصم'}</button>${c.paid?`<button class="btn sm ghost" data-act="prundo" data-id="${e.id}">إلغاء الصرف</button>`:`<button class="btn sm in" data-act="prpay" data-id="${e.id}">تم الصرف</button>`}</div></div>`).join(''):`<div class="empty" style="border:0">${PRL().emps.length?'ما فيه موظفين في هذا الشهر.':'أضف الموظفين أول من تبويب "الموظفون".'}</div>`}</div>`;
+  <div class="pra"><button class="btn sm" data-act="prslip" data-id="${e.id}">${c.paid?'التفاصيل':'إضافة / خصم'}</button><button class="btn sm ghost" data-act="prsheet" data-id="${e.id}">كشف راتب</button>${c.paid?`<button class="btn sm ghost" data-act="prundo" data-id="${e.id}">إلغاء الصرف</button>`:`<button class="btn sm in" data-act="prpay" data-id="${e.id}">تم الصرف</button>`}</div></div>`).join(''):`<div class="empty" style="border:0">${PRL().emps.length?'ما فيه موظفين في هذا الشهر.':'أضف الموظفين أول من تبويب "الموظفون".'}</div>`}</div>`;
 }
 function prEmpsHTML(){
  const cur=today().slice(0,7),L=PRL().emps.slice().sort((a,b)=>(a.stop?1:0)-(b.stop?1:0)||a.name.localeCompare(b.name,'ar'));
@@ -1367,7 +1367,7 @@ function prSlipModal(eid,kind){
  ${c.paid?(c.i?`<div class="sli"><span><b>خصم من السلفة</b></span><b class="num cout">−${fmt(c.i)}</b></div>`:''):bal>0?`<div class="sli"><span><b>خصم من السلفة</b><br><span class="rn">الباقي عليه: <b class="num">${fmt(bal)}</b></span></span><input class="insi" id="rk_cut" inputmode="decimal" value="${c.i||0}" aria-label="خصم من السلفة"></div>`:''}
  <div class="sli tot"><span>الصافي</span><b class="num ${c.net<0?'cout':''}">${fmt(c.net)}</b></div>
  ${c.paid?`<p class="rd">تم الصرف ${dshow(c.s.payDate)}${c.s.pay?' · حساب الدفع: '+esc(c.s.pay):''}${c.s.old?' · مسجل من قبل، غير محسوب في الرئيسية':''}</p>`:`<div class="paddf"><div class="seg" id="rkseg"><button data-act="prkind" data-k="ded" class="o ${M.kind==='ded'?'on':''}">خصم</button><button data-act="prkind" data-k="add" class="i ${M.kind==='add'?'on':''}">إضافة</button></div><div id="rkf"></div><button class="btn pri" style="width:100%" data-act="pritadd">إضافة للمسيّر</button></div>`}
- <div class="mact" style="margin-top:12px">${c.paid?'':`<button class="btn in" data-act="prpay" data-id="${e.id}">تم الصرف</button>`}<button class="btn" data-act="closecats">إغلاق</button></div>`);
+ <div class="mact" style="margin-top:12px">${c.paid?'':`<button class="btn in" data-act="prpay" data-id="${e.id}">تم الصرف</button>`}<button class="btn" data-act="prsheet" data-id="${e.id}">كشف راتب</button><button class="btn" data-act="closecats">إغلاق</button></div>`);
  if(!c.paid)prKindF();
 }
 function prKindF(){const T=M.kind==='add'?ADDT:DEDT;
@@ -1436,8 +1436,55 @@ const prAct={
   s.status='draft';['name','basic','housing','transport','other','inst','net','payDate','pay','old','paidAt'].forEach(k=>delete s[k]);save();render();toast('تم إلغاء الصرف')})},
  prxrun:()=>saveWB([['مسيّر '+mName(RV.month),runWS(RV.month)]],`مسير رواتب ${mName(RV.month)}`),
  prxadv:()=>saveWB([['ملخص السلف',advSumWS()],['حركات السلف',advWS(PRL().emps)]],`سلف الموظفين ${today()}`),
- prxemp:d=>{const e=empOf(d.id);saveWB([['الرواتب',slipsWS(PRL().slips.filter(s=>s.emp===e.id&&isPaid(s)),'كشف رواتب '+e.name)],['السلف',advWS([e],'سلف '+e.name)]],`كشف ${e.name} ${today()}`)}
+ prxemp:d=>{const e=empOf(d.id);saveWB([['الرواتب',slipsWS(PRL().slips.filter(s=>s.emp===e.id&&isPaid(s)),'كشف رواتب '+e.name)],['السلف',advWS([e],'سلف '+e.name)]],`كشف ${e.name} ${today()}`)},
+ prsheet:async d=>{const e=empOf(d.id),m=RV.month;if(!e)return;
+  try{const pg=await slipPages(e,m),pdf=jpgPdf(pg.map(c=>({w:c.width,h:c.height,b:Uint8Array.from(atob(c.toDataURL('image/jpeg',.9).split(',')[1]),z=>z.charCodeAt(0))})));
+   const name=`كشف راتب ${e.name} ${mName(m)}`.replace(/[\\\/:*?"<>|#&'()]/g,' ').replace(/\s+/g,' ').trim()+'.pdf';
+   SLP={f:new File([pdf],name,{type:'application/pdf'}),name};
+   let can=false;try{can=!!navigator.canShare&&navigator.canShare({files:[SLP.f]})}catch(_){}
+   modal(`<h3>كشف راتب ${esc(e.name)} — ${mName(m)}</h3>${pg.map(c=>`<img src="${c.toDataURL('image/jpeg',.8)}" alt="كشف راتب ${esc(e.name)}" style="display:block;width:100%;border:1px solid var(--line);border-radius:8px;margin-bottom:10px">`).join('')}
+   <div class="mact"><button class="btn pri" data-act="prshdl">تنزيل PDF</button>${can?'<button class="btn in" data-act="prshsend">إرسال</button>':''}<button class="btn" data-act="closecats">إغلاق</button></div>`)}
+  catch(x){console.error('slip',x);toast('تعذر تجهيز الكشف، جرب مرة ثانية')}},
+ prshdl:()=>{if(!SLP)return;lgSend('نزّل '+SLP.name);const a=document.createElement('a');a.href=URL.createObjectURL(SLP.f);a.download=SLP.name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);toast('تم تنزيل الكشف')},
+ prshsend:async()=>{if(!SLP)return;try{await navigator.share({files:[SLP.f]});lgSend('أرسل '+SLP.name)}catch(e){if(e.name==='AbortError')return;console.error('share',e);prAct.prshdl();toast('الإرسال غير متاح هنا، نزّلنا لك الكشف')}}
 };
+/* كشف راتب موظف واحد لشهر واحد: ورقة A4 تنرسم صورة وتنحط في PDF (ما تغيّر أي بيانات) */
+let SLP=null;
+async function slipPages(e,m){
+ const F=(z,w)=>`${w||500} ${z}px Tajawal,"Segoe UI",Tahoma,sans-serif`;
+ try{await Promise.race([Promise.all([500,700,800].map(w=>document.fonts.load(F(30,w),'راتب 12'))),new Promise(r=>setTimeout(r,2500))])}catch(_){}
+ const W=1240,H=1754,R=W-90,L=90,c=calcSlip(e,m),pages=[];let x,y;
+ const page=()=>{const k=document.createElement('canvas');k.width=W;k.height=H;x=k.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,W,H);x.textBaseline='middle';pages.push(k);y=90};
+ const T=(t,X,Y,f,col,al,ltr)=>{x.font=f;x.fillStyle=col||'#1d2a2a';x.direction=ltr?'ltr':'rtl';x.textAlign=al||'right';x.fillText(t,X,Y)};
+ const wrap=(t,f,w)=>{x.font=f;const o=[];String(t).split(/\s+/).forEach(q=>{while(x.measureText(q).width>w){let n=q.length-1;while(n>1&&x.measureText(q.slice(0,n)).width>w)n--;o.push(q.slice(0,n));q=q.slice(n)}const l=o.length-1;if(l>=0&&x.measureText(o[l]+' '+q).width<=w)o[l]+=' '+q;else o.push(q)});return o};
+ const need=h=>{if(y+h>H-90)page()};
+ const line=(Y,col)=>{x.fillStyle=col||'#cfd5cb';x.fillRect(L,Y,R-L,2)};
+ const money=(v,sg)=>(sg||'')+(Math.round((+v||0)*100)/100).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+ page();
+ T('شركة غسان القابضة',W/2,y+20,F(46,800),'#1f5c57','center');T('كشف راتب — '+mName(m),W/2,y+88,F(36,700),'#1d2a2a','center');y+=140;line(y,'#1f5c57');y+=34;
+ const nm=wrap(e.name,F(34,700),R-L-150);nm.forEach((t,i)=>{if(!i)T('الموظف:',R,y+22,F(30),'#5d6b68');T(t,R-140,y+22,F(34,700));y+=48});
+ const st=c.paid?'تم الصرف بتاريخ '+dshow(c.s.payDate):'لم يُصرف';
+ T('الحالة:',R,y+22,F(30),'#5d6b68');T(st,R-140,y+22,F(32,700),c.paid?'#22764a':'#b23a2a');y+=72;
+ const head=t=>{need(130);x.fillStyle='#e9ebe4';x.fillRect(L,y,R-L,56);T(t,R-20,y+30,F(29,800),'#1f5c57');T('المبلغ (ريال)',L+20,y+30,F(25,700),'#5d6b68','left');y+=56};
+ const row=(t,sub,v,sg,col)=>{const a=wrap(t,F(30,700),R-L-320),b=sub?wrap(sub,F(25),R-L-320):[],h=26+a.length*40+b.length*34;need(h);const y0=y;y+=13;a.forEach(q=>{T(q,R-20,y+20,F(30,700));y+=40});b.forEach(q=>{T(q,R-20,y+16,F(25),'#5d6b68');y+=34});T(money(v,sg),L+20,y0+33,F(31,700),col,'left',1);y=y0+h;line(y-2)};
+ const sub=q=>[q.date?dshow(q.date):'',q.days?fmt(q.days)+' يوم':'',q.note||''].filter(Boolean).join(' · ');
+ head('الراتب');row('الراتب الأساسي','',c.basic);if(c.al)row('البدلات','',c.al);
+ if(c.adds.length){y+=22;head('الإضافات');c.adds.forEach(q=>row(q.t||'إضافة',sub(q),q.amount,'+','#22764a'))}
+ if(c.deds.length||c.i){y+=22;head('الخصومات');c.deds.forEach(q=>row(q.t||'خصم',sub(q),q.amount,'-','#b23a2a'));if(c.i)row('خصم من السلفة','',c.i,'-','#b23a2a')}
+ y+=30;need(330);x.fillStyle='#1f5c57';x.fillRect(L,y,R-L,88);T('صافي الراتب',R-24,y+46,F(36,800),'#fff');T(money(c.net),L+24,y+46,F(42,800),'#fff','left',1);y+=140;
+ if(c.paid)T('استلمت المبلغ الموضح أعلاه',R,y,F(27),'#5d6b68');y+=60;
+ T('الاسم: ............................',R,y,F(27));T('التوقيع: ............................',R-370,y,F(27));T('التاريخ: ....................',R-750,y,F(27));
+ pages.forEach((k,i)=>{x=k.getContext('2d');T('طُبع بتاريخ '+stamp()+(pages.length>1?` · صفحة ${i+1} من ${pages.length}`:''),W/2,H-45,F(21),'#8a9693','center')});
+ return pages}
+function jpgPdf(im){
+ const en=new TextEncoder(),P=[],off=[];let n=0;const w=q=>{const b=typeof q==='string'?en.encode(q):q;P.push(b);n+=b.length},ob=(i,f)=>{off[i]=n;w(i+' 0 obj\n');f();w('\nendobj\n')};
+ w('%PDF-1.4\n');ob(1,()=>w('<</Type/Catalog/Pages 2 0 R>>'));ob(2,()=>w(`<</Type/Pages/Count ${im.length}/Kids[${im.map((_,i)=>3+i*3+' 0 R').join(' ')}]>>`));
+ im.forEach((g,i)=>{const a=3+i*3,s='q 595 0 0 842 0 0 cm /I Do Q';
+  ob(a,()=>w(`<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]/Resources<</XObject<</I ${a+2} 0 R>>>>/Contents ${a+1} 0 R>>`));
+  ob(a+1,()=>w(`<</Length ${s.length}>>stream\n${s}\nendstream`));
+  ob(a+2,()=>{w(`<</Type/XObject/Subtype/Image/Width ${g.w}/Height ${g.h}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${g.b.length}>>stream\n`);w(g.b);w('\nendstream')})});
+ const x0=n;w(`xref\n0 ${off.length}\n0000000000 65535 f \n`+off.slice(1).map(o=>String(o).padStart(10,'0')+' 00000 n \n').join('')+`trailer<</Size ${off.length}/Root 1 0 R>>\nstartxref\n${x0}\n%%EOF`);
+ return new Blob(P,{type:'application/pdf'})}
 const oldChk='<label class="chk"><input type="checkbox" id="rp_o"><span>مسجل من قبل في قسم ثاني <span class="rd">(ما يُحسب مصروفًا مرة ثانية)</span></span></label>';
 document.addEventListener('change',e=>{const t=e.target;
  if(t.id==='rm_m'||t.id==='rm_y'){RV.month=mGet('rm');render()}
