@@ -2255,8 +2255,8 @@ const akCard=()=>{if(!isAdmin())return '';/* الموظف يدخلها من صف
 const akStamp=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');return {n:me.name,r:isAdmin()?'manager':'viewer',t:d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+' '+p(d.getHours())+':'+p(d.getMinutes())}};
 async function akMut(fn){const ref=db.collection('akar').doc('live');
  if(navigator.onLine===false)throw {code:'offline',message:'ما فيه اتصال بالإنترنت'};
- akLm='';const s=await ref.get({source:'server'});if(!s.exists)throw new Error('بيانات العقارات ما وصلت');const d=JSON.parse(s.data().json);const r=fn(d);
- await ref.set({json:JSON.stringify(d),upd:firebase.firestore.FieldValue.serverTimestamp(),by:me.name});if(akLm){lgSend(akLm);akLm=''}return r}
+ let r;await db.runTransaction(async tx=>{akLm='';const s=await tx.get(ref);if(!s.exists)throw new Error('بيانات العقارات ما وصلت');const d=JSON.parse(s.data().json);r=fn(d);
+ tx.set(ref,{json:JSON.stringify(d),upd:firebase.firestore.FieldValue.serverTimestamp(),by:me.name})});if(akLm){lgSend(akLm);akLm=''}return r}
 const akFind=(b,id)=>{let i=b.x.findIndex(z=>z.id===id);const p='ax_'+b.id+'_';if(i<0&&String(id).startsWith(p)){const j=+String(id).slice(p.length);if(b.x[j]&&!b.x[j].id)i=j}return i};
 let akLm='';const akLog=(d,m)=>{akLm='العقارات: '+m};
 function akPut(bid,rec,base){return akMut(d=>{const b=(d.b||[]).find(z=>z.id===bid);if(!b)throw new Error('العمارة غير موجودة');b.x=b.x||[];
