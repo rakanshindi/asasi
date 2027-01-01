@@ -262,7 +262,7 @@ const RNB=a=>a.rn?'<span class="rnb">عقد مجدد</span>':'';
 const PP=a=>(a.p||[]).filter(p=>p.ok);
 /* عدد الدفعات المدفوعة: الدفعة المقسومة (نفس g) تنحسب وحدة إذا تسدد كل جزء منها. tr = مسددة من حوالة واردة في أساسي */
 const PPn=a=>{const L=a.p||[];return L.filter((p,i)=>p.ok&&(!p.g||(L.findIndex(z=>z.g===p.g)===i&&L.every(z=>z.g!==p.g||z.ok)))).length};
-const trOn=a=>(a.p||[]).some(p=>p.ok&&p.tr),TRX='هذي الدفعة مسددة من حوالة واردة. تعديلها أو إلغاؤها من أساسي: حوالات واردة، افتح الشخص، وعدّل السحب أو احذفه.';
+const dpT=a=>Math.round(sum((a.dpt||[]).map(z=>z.m))*100)/100,trOn=a=>(a.p||[]).some(p=>p.ok&&p.tr)||dpT(a)>0,TRX='هذي الدفعة مسددة من حوالة واردة. تعديلها أو إلغاؤها من أساسي: حوالات واردة، افتح الشخص، وعدّل السحب أو احذفه.';
 /* hw = دفعة إيجار شركة مسددة بسحب من حساب في أساسي */
 const hwOn=p=>!!(p&&p.ok&&p.hw),HWX='هذي الدفعة مسددة بسحب من حساب في أساسي. لو تبي تلغيها افتح أساسي: حسابات الأشخاص والمحلات، وادخل الحساب، واحذف السحب.';
 const vat=m=>Math.round(N(m)*15/115*100)/100;
@@ -475,6 +475,7 @@ const FW={
     if(c.C.some(x=>x.k=='uid')&&!n.o.lk&&!uFree(n.b,v.uid,n.o)){alert(UBUSY);return false}fPut(n.o,v,c.C);fCat('cy',n.o.k);stamp(n.o);logA('عدّل إيجار يومي — '+recDesc(n.b,'y',n.o)+' ('+c.T.join('، ')+')');fDone(n.o,'✓ تم حفظ التعديل')},YL)},
   feA:(b,i)=>{const R=fRef(b,(z,l)=>l?z.a:z.a[i]),a=R.o,n=a.ins||{};
     frm('✏️ تعديل بيانات المستأجر',[{k:'uid',t:'الوحدة',v:a.uid,o:uOpt(b,a.uid,'بدون وحدة'),w:1},{k:'tn',t:'اسم المستأجر',v:a.tn,w:1,q:1},{k:'tid',t:'الهوية',y:'l',v:a.tid},{k:'tp',t:'الجوال',y:'l',v:a.tp},{k:'tb',t:'تاريخ الميلاد',y:'d',v:a.tb},{k:'tc',t:'رقم العقد',v:a.tc},{k:'rn',t:'علامة «عقد مجدد»',v:a.rn?'1':'',o:[['','لا'],['1','نعم']],w:1},{h:'المدة'},{k:'s',t:'بداية الإيجار',y:'d',v:a.s,w:1},{k:'yr',t:'سنة',y:'i',v:a.yr},{k:'mo',t:'شهر',y:'i',v:a.mo},{k:'dy',t:'يوم',y:'i',v:a.dy},{h:'المبالغ'},{k:'r',t:'قيمة الإيجار',y:'n',v:a.r},{k:'dp',t:'العربون',y:'n',v:a.dp},{k:'np',t:'عدد الدفعات',y:'i',v:a.np},...(n.on?[{k:'im',t:'التأمين',y:'n',v:n.m}]:[]),...FD_(n),{k:'t',t:'ملاحظة',v:a.t,w:1}],(v,E)=>{
+      if(dpT(a)>0&&N(v.dp)<dpT(a)){alert('العربون مربوط بحوالة واردة بمبلغ '+f(dpT(a))+'، وما يصير أقل منها. لو تبغى تغيّره، احذف السحب أول من أساسي: حوالات واردة.');return false}
       const w=[],C0=fChg(v,E);if(C0.some(x=>x.k=='tc')&&v.tc)D.b.forEach(z=>z.a.forEach(y=>{if(y.id!=a.id&&String(y.tc||'').trim()==v.tc)w.push('رقم العقد مسجل على مستأجر ثاني: '+recDesc(z,'a',y))}));
       const c=fEdit('تأكيد تعديل '+(a.tn||'المستأجر')+':',v,E,w);if(c===null)return;if(!c)return false;const m=R.now();if(!m){alert(LOST);return}
       const uc=c.C.some(x=>x.k=='uid');if(uc&&!m.o.cl&&!uFree(m.b,v.uid,m.o)){alert(UBUSY);return false}
@@ -825,7 +826,7 @@ function apt(bi,i){const a=D.b[bi].a[i],P=`b.${bi}.a.${i}`;
   <div class="r"><div style="grid-column:1/-1"><label>الوحدة (الشقة)</label>${ro('',u0?uTxt(u0):a.un)}${uBtn(D.b[bi],a)}</div><div><label>رقم العقد</label>${ro(P+'.tc',a.tc)}</div><div style="grid-column:1/-1"><label>اسم المستأجر ${RNB(a)}</label>${ro(P+'.tn',a.tn)}</div><div><label>الهوية</label>${ro(P+'.tid',a.tid)}</div><div><label>تاريخ الميلاد</label>${ro(P+'.tb',a.tb,'d')}</div><div><label>الجوال</label>${ro(P+'.tp',a.tp)}</div><div><label>عدد دفعات الإيجار</label>${ro(P+'.np',a.np,'n')}</div>${phW(a.tp)}</div>
   <div class="r"><div style="grid-column:1/-1"><label>بداية الإيجار</label>${ro(P+'.s',a.s,'d')}</div></div>
   <div class="r r3"><div><label>مدة: سنة</label>${ro(P+'.yr',a.yr,'n')}</div><div><label>شهر</label>${ro(P+'.mo',a.mo,'n')}</div><div><label>يوم</label>${ro(P+'.dy',a.dy,'n')}</div></div>
-  <div class="r"><div style="grid-column:1/-1"><label>ملاحظة</label>${ro(P+'.t',a.t)}</div><div><label>قيمة الإيجار</label>${ro(P+'.r',a.r,'n')}</div><div><label>العربون</label>${ro(P+'.dp',a.dp,'n')}</div></div><div class="lz" id="al${i}"></div>
+  <div class="r"><div style="grid-column:1/-1"><label>ملاحظة</label>${ro(P+'.t',a.t)}</div><div><label>قيمة الإيجار</label>${ro(P+'.r',a.r,'n')}</div><div><label>العربون</label>${ro(P+'.dp',a.dp,'n')}</div></div>${(a.dpt||[]).map(z=>`<div class="lz">↩ العربون وصل بحوالة واردة من ${esc(z.inName||'')}: <b>${f(z.m)}</b>${z.d?' · '+esc(z.d):''}</div>`).join('')}<div class="lz" id="al${i}"></div>
   <h4 class="g">دفعات الإيجار <span class="fi">${a.p.length?`<button data-act="feP" data-i="${i}">✏️ تعديل</button>`:''}<button data-act="addP" data-i="${i}">+ دفعة</button></span></h4><div class="lz" id="pc${i}"></div>${pr}
   <h4 class="o">مصروف الشقة <button data-act="addE" data-i="${i}">+ مصروف</button></h4>${er}
   ${insBlock(a,'a',i,P)}
