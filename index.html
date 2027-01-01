@@ -175,7 +175,7 @@ form label input,.fld input,.fld select,.fld textarea{margin-top:4px;color:var(-
 <style>
 .ulist .row{grid-template-columns:minmax(0,1fr) auto}
 .tag{display:inline-block;font-size:12px;padding:1px 9px;border-radius:20px;background:var(--card2);font-weight:700;margin-inline-start:4px}
-.tag.adm{background:var(--gold);color:#fff}.tag.ref{background:var(--inBg,#e3f1e6);color:var(--in,#22764A)}.rn.rpay b{color:var(--ink)}.tag.pend{background:var(--outBg);color:var(--out)}
+.tag.adm{background:var(--gold);color:#fff}.tag.ref{background:var(--inBg,#e3f1e6);color:var(--in,#22764A)}.rn.rpay b{color:var(--ink)}.tag.pend{background:var(--outBg);color:var(--out)}.tag.tnt{background:#c62828;color:#fff}
 .perms{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}
 .chk{display:flex;align-items:center;gap:8px;background:var(--card2);border-radius:10px;padding:8px 12px;font-weight:700;color:var(--ink);font-size:15px;cursor:pointer}
 .chk input{width:20px;height:20px;min-height:0;margin:0}
@@ -2600,13 +2600,15 @@ const inHit=(Q,...t)=>{const h=t.map(inNorm).join(' ');return Q.every(w=>h.inclu
 const inQBox=(ph,n)=>{const v=view.arg?INQ.one:INQ.all;return n?`<div class="inq"><input id="in_q" type="text" enterkeyhint="search" autocomplete="off" placeholder="${ph}" aria-label="${ph}" value="${esc(v)}"><button class="icon-b" id="in_qx" data-act="inqx" aria-label="مسح البحث" ${v?'':'hidden'}>✕</button></div>`:''};
 const inNums=(a,o,r,n)=>`<div class="prv t3"><div>${n}<b class="num">${fmt(a)}</b></div><div>المسحوب<b class="num">${fmt(o)}</b></div><div>الباقي<b class="num ${r?'cin':''}">${fmt(r)}</b></div></div>`;
 const inPaint=()=>{const l=$('#in_list');if(l)l.innerHTML=view.name==='dues'?duesHTML(1):view.name==='holds'?hdListHTML():inListHTML();const x=$('#in_qx');if(x)x.hidden=!$('#in_q').value};
+/* علامة حمراء برّا في القائمة: اسم صاحب الحوالة نفس اسم مستأجر في العقارات (نفس مطابقة نافذة السحب، بالاسم بس) */
+const inTnt=n=>!!S.ak&&trMatch('*',[],n).L.some(x=>!x.a.cl||x.un>0);
 function inListHTML(){
  const acc=view.arg&&inAcc(view.arg),m=inMap(),nums=inNums;
  if(!acc){
   const Q=inQ(INQ.all),all=inAccs();
   const L=all.map(a=>{const R=inRecs(a.id);if(!Q.length)return {a,R,hit:[]};if(inHit(Q,a.name,a.note))return {a,R,hit:R};return {a,R,hit:R.filter(r=>inHit(Q,a.name,a.note,r.note))}}).filter(x=>!Q.length||x.hit.length||inHit(Q,x.a.name,x.a.note));
   return `<div class="panel"><h3><span>الأشخاص</span><span class="rd">${Q.length?L.length+' من '+all.length:all.length}</span></h3>${L.length?L.map(({a,R,hit})=>{const s=inAccT(a.id,m);
-   return `<div class="prr"><div class="prn"><button class="rc lnk" data-act="go" data-v="ins" data-k="${a.id}">${esc(a.name)}</button> <span class="tag">${R.length} حوالة</span>${lkH(a)}${a.note?`<br><span class="rn">${esc(a.note)}</span>`:''}</div>${nums(s.a,s.o,s.r,'المحوَّل')}
+   return `<div class="prr"><div class="prn"><button class="rc lnk" data-act="go" data-v="ins" data-k="${a.id}">${esc(a.name)}</button> <span class="tag">${R.length} حوالة</span>${s.r>0&&inTnt(a.name)?' <span class="tag tnt">الاسم مطابق لمستأجر في العقارات</span>':''}${lkH(a)}${a.note?`<br><span class="rn">${esc(a.note)}</span>`:''}</div>${nums(s.a,s.o,s.r,'المحوَّل')}
    <div class="pra"><button class="btn sm pri" data-act="go" data-v="ins" data-k="${a.id}">فتح</button></div>${hit.length?`<div class="hdw">${hit.map(r=>`<div class="hdl"><span style="overflow-wrap:anywhere">${dshow(r.date)} · <b class="num">${fmt(r.amount)}</b>${r.note?' · '+esc(r.note):''}</span></div>`).join('')}</div>`:''}</div>`}).join(''):`<div class="empty" style="border:0">${Q.length?'ما فيه نتائج للبحث.':'ما فيه أشخاص. اضغط "+ إضافة شخص".'}</div>`}</div>`;
  }
  const Q=inQ(INQ.one),all=inRecs(acc.id),R=Q.length?all.filter(r=>inHit(Q,r.note)):all;
